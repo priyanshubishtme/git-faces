@@ -1,6 +1,8 @@
+import {editionStyles} from "./editions.ts";
 import {artStyles} from "./motion-themes.ts";
 // Shared by the preview frame, downloadable site and public profile.
 const themes = new Map([
+ ...editionStyles,
  ...artStyles,
   [
     "kinetic-editorial",

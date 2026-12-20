@@ -1,3 +1,4 @@
+import {editionArt} from "./editions.ts";
 import { portfolioStyles } from "./portfolio-styles.ts";
 import { getPortfolioSkin } from "./skin-catalog.ts";
 import type { Goal, ProfileData, Tone } from "./types.ts";
@@ -165,6 +166,7 @@ export function buildStaticPortfolioHtml(params: {
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
+      ${editionArt(slug,profile)}
       <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
       <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
       <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>

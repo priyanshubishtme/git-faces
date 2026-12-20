@@ -5,25 +5,24 @@ import { renderWidgetSvg, type WidgetType } from "@/lib/svg-widgets";
 import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
-const ALLOWED: Set<WidgetType> = new Set([
-  "stats","snake","pulse","spotlight",
-  "streak",
-  "languages",
-  "typing",
-  "heatmap",
-  "trophies",
-]);
+import {cards} from "@/lib/chart-cards"
+import {statsThemes} from "@/lib/stats-themes"
 
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ type: string; filename: string }> },
 ) {
   const { type, filename } = await context.params;
-  const widgetType = (ALLOWED.has(type as WidgetType) ? type : "stats") as WidgetType;
-  const username = sanitizeUsername(filename.replace(/\.svg$/i, "")) || "priyanshubishtme";
+  const theme=request.nextUrl.searchParams.get("theme")||undefined
+  const repo=request.nextUrl.searchParams.get("repo")||undefined
+  if(!Object.hasOwn(cards,type)||!/^[-a-z0-9]{1,39}\.svg$/i.test(filename)||(theme&&!Object.hasOwn(statsThemes,theme))){
+    return NextResponse.json({error:"Invalid card, username or theme"},{status:400})
+  }
+  const widgetType=type as WidgetType
+  const username = sanitizeUsername(filename.replace(/\.svg$/i, ""));
   const palette = (request.nextUrl.searchParams.get("palette") || "dark") as PaletteId;
   const accent = (request.nextUrl.searchParams.get("accent") || "copper") as AccentId;
-  const text = request.nextUrl.searchParams.get("text") || undefined;
+  const text = request.nextUrl.searchParams.get("text")?.slice(0,100) || undefined;
   const mode = request.nextUrl.searchParams.get("mode");
 
   let profile;
@@ -37,7 +36,8 @@ export async function GET(
     }
   }
 
-  const svg = renderWidgetSvg(widgetType, profile, { palette, accent, text });
+  if(type==="pin"&&repo&&!profile.repos.some(r=>r.name===repo))return NextResponse.json({error:"Repository unavailable"},{status:404})
+  const svg = renderWidgetSvg(widgetType, profile, { palette, accent, text, theme, repo });
 
   return new NextResponse(svg, {
     status: 200,

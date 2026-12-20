@@ -1,17 +1,10 @@
+import {chart,cardTheme,type CardId} from "./chart-cards.ts";
 import {activityArt} from "./activity-art.ts";
 import { resolveTheme } from "./palettes.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml, formatCompact, truncate } from "./utils.ts";
 
-export type WidgetType =
-  | "snake" | "pulse" | "spotlight"
-  | "stats"
-  | "streak"
-  | "languages"
-  | "typing"
-  | "heatmap"
-  | "trophies";
-
+export type WidgetType = CardId;
 function computeGrade(profile: ProfileData): { grade: string; pct: number } {
   const score =
     Math.min(40, profile.contributions.total / 25) +
@@ -33,13 +26,23 @@ export function renderWidgetSvg(
     palette?: PaletteId;
     accent?: AccentId;
     text?: string;
+    theme?:string;repo?:string;
   },
 ): string {
-  const t = resolveTheme(options?.palette ?? "dark", options?.accent ?? "copper");
+  const t = cardTheme(resolveTheme(options?.palette ?? "dark", options?.accent ?? "copper"),options?.theme);
+  const svg = body();
+  const note=profile.source==="sample"?"Sample data":profile.contributions.estimated&& !["pin","spotlight","typing"].includes(type)?"Estimated activity &amp; language data":""
+  if(!note||type==="typing")return svg;
+  const match=svg.match(/viewBox="0 0 (\d+) (\d+)"/)
+  if(!match)return svg
+  const [,w,h]=match
+  return svg.replace(match[0],`viewBox="0 0 ${w} ${Number(h)+22}"`).replace(`height="${h}"`,`height="${Number(h)+22}"`).replace("</svg>",`<rect y="${h}" width="${w}" height="22" fill="${t.bg}"/><text x="15" y="${Number(h)+15}" font-family="monospace" font-size="11" fill="${t.ink}">${note}</text></svg>`)
+  function body():string {
   const name = escapeXml(truncate(profile.name, 26));
   const login = escapeXml(profile.login);
 
   switch (type) {
+    case "overview": case "rhythm": case "pin": case "ring": return chart(type,profile,t,options?.repo)
     case "snake": case "pulse": case "spotlight": return activityArt(type,profile,t)
     case "stats": {
       const { grade, pct } = computeGrade(profile);
@@ -201,4 +204,5 @@ export function renderWidgetSvg(
       </svg>`;
     }
   }
+}
 }

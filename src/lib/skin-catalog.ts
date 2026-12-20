@@ -1,3 +1,4 @@
+import {editions} from "./editions.ts";
 import {motionThemes} from "./motion-themes.ts";
 import { COMMUNITY } from "./community.ts";
 import type { PortfolioSkinMeta, ProfileData, ReadmeSkinMeta } from "./types.ts";
@@ -259,6 +260,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
 ];
 
 export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
+  ...editions,
   ...motionThemes,
   {
     slug: "kinetic-editorial",
