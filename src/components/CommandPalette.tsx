@@ -14,15 +14,15 @@ type CommandItem = {
 };
 
 const QUICK_ROUTES: CommandItem[] = [
-  { id: "r-templates", label: "README Builder", description: "Preview and publish a profile README", group: "Pages", href: "/templates" },
-  { id: "r-custom", label: "Custom README Studio", description: "Mix, reorder, and edit custom blocks & widgets", group: "Pages", href: "/builder" },
-  { id: "r-portfolio", label: "Portfolio Gallery", description: "Browse portfolio templates", group: "Pages", href: "/portfolio" },
+  { id: "r-templates", label: "README Templates", description: "Preview and pick a profile README design", group: "Pages", href: "/templates" },
+  { id: "r-custom", label: "Custom Studio", description: "Mix, reorder, and edit custom blocks & widgets", group: "Pages", href: "/builder" },
+  { id: "r-portfolio", label: "Portfolio Gallery", description: "Browse portfolio website templates", group: "Pages", href: "/portfolio" },
   { id: "r-wizard", label: "Portfolio Builder Wizard", description: "Build and export a static portfolio", group: "Pages", href: "/portfolio/builder" },
   { id: "r-wrapped", label: "GitHub Wrapped", description: "Your year on GitHub as a story", group: "Tools", href: "/tools/github-wrapped" },
   { id: "r-avatars", label: "Developer Avatars", description: "Profile pictures in every theme", group: "Tools", href: "/tools/avatars" },
   { id: "r-agent", label: "README Agent", description: "Ask for a README, watch it build live", group: "Tools", href: "/tools/readme-agent" },
-  { id: "r-community", label: "Community Marketplace", description: "Templates shared by developers", group: "Pages", href: "/community" },
   { id: "r-pricing", label: "Pricing", description: "Compare Free and Pro plans", group: "Pages", href: "/pricing" },
+  { id: "r-signin", label: "Sign in", description: "Sign in to save drafts and publish", group: "Pages", href: "/signin" },
 ];
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {

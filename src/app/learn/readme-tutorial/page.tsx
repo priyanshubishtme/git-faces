@@ -1,53 +1,74 @@
 import Link from "next/link";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 const STEPS = [
-  { num: "01", title: "Enter your GitHub username", body: "Type your public handle on the README builder. No sign-in is needed to preview." },
-  { num: "02", title: "Pick a skin and palette", body: "Compare animated and minimal layouts with your real repos, stars, and language stats." },
-  { num: "03", title: "Review Markdown & SVG", body: "Toggle Preview / Code to inspect the exact README.md file that will be created." },
-  { num: "04", title: "Publish safely via Pull Request", body: "Click Publish to GitHub to open a PR on username/username. Nothing changes until you merge it." },
+  {
+    num: "01",
+    title: "Enter your public GitHub username",
+    body: "GitFaces reads your repositories, top languages, stars, and 12-month contribution graph directly from GitHub's public API. No sign-in required.",
+    img: "/api/skin/recruiter-ready/octocat.svg?palette=warm&accent=copper&mode=sample",
+    alt: "Example recruiter-ready README card",
+  },
+  {
+    num: "02",
+    title: "Pick a skin or assemble custom blocks",
+    body: "Start from any of 17 pre-built SVG skins in Templates, or open Custom Studio to mix stats, streaks, language bars, typing headers, tech stack icons, and diagrams.",
+    img: "/api/widget/stats/octocat.svg?palette=dark&accent=copper&mode=sample",
+    alt: "Example dynamic GitHub stats SVG widget",
+  },
+  {
+    num: "03",
+    title: "Inspect Preview & Markdown Code",
+    body: "GitHub strips scripts from README files, so every animated block renders as a clean self-contained SVG image. Toggle Code anytime to verify what gets saved.",
+    img: "/api/widget/streak/octocat.svg?palette=dark&accent=copper&mode=sample",
+    alt: "Example GitHub streak SVG widget",
+  },
+  {
+    num: "04",
+    title: "Publish safely via Pull Request",
+    body: "Copy the Markdown, download README.md, or open a pull request on username/username. Nothing changes on main until you review and merge it.",
+    img: "/api/skin/pixel-studio/octocat.svg?palette=dark&accent=copper&mode=sample",
+    alt: "Example Pixel Studio animated room README card",
+  },
 ];
 
 export default function ReadmeTutorialPage() {
   return (
-    <div className="mx-auto max-w-[920px] px-5 sm:px-8 pt-24 pb-20 grid gap-10">
-      <div className="grid gap-3 border-b border-[var(--hairline)] pb-8">
-        <span className="micro-label text-[var(--accent)]">Guide · 2 min</span>
-        <h1 className="text-[36px] sm:text-[46px] font-medium tracking-[-0.03em] leading-[1.06]">
-          README tutorial
+    <div className="mx-auto max-w-[1040px] px-6 lg:px-10 pt-28 pb-24 grid gap-14">
+      <div className="grid gap-4 border-b border-[var(--hairline)] pb-10">
+        <span className="micro-label text-[var(--accent)]">Visual Guide · README</span>
+        <h1 className="text-[36px] sm:text-[48px] font-medium tracking-[-0.03em] leading-[1.05]">
+          How to build a great GitHub README
         </h1>
-        <p className="text-[16px] text-[var(--ink-soft)] max-w-[52ch]">
-          Go from a blank GitHub profile to a live, data-backed README in four calm steps.
+        <p className="text-[17px] text-[var(--ink-soft)] max-w-[56ch] leading-[1.55]">
+          Four calm steps from a blank profile to a crisp, data-backed README rendered with GitHub-safe SVGs.
         </p>
       </div>
 
-      <div className="aspect-video bg-[#171715] text-[#FBF6EC] rounded-[4px] border border-[var(--ink)] flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <span className="w-12 h-12 rounded-[3px] border border-white/30 flex items-center justify-center">
-          <Play className="w-5 h-5" />
-        </span>
-        <p className="font-mono text-[12px] uppercase tracking-[0.08em]">
-          2-minute walkthrough video placeholder
-        </p>
-        <p className="text-[13px] text-white/65 max-w-[40ch]">
-          Embed your Loom, YouTube, or hosted MP4 tutorial right here when ready.
-        </p>
-      </div>
-
-      <ol className="grid gap-4">
+      <div className="grid gap-10">
         {STEPS.map((s) => (
-          <li key={s.num} className="hairline-card p-5 flex gap-4 items-start">
-            <span className="font-mono text-[12px] text-[var(--accent)] pt-0.5">{s.num}</span>
-            <div className="grid gap-1">
-              <h2 className="text-[18px] font-medium">{s.title}</h2>
-              <p className="text-[14px] text-[var(--ink-soft)]">{s.body}</p>
+          <article
+            key={s.num}
+            className="hairline-card p-6 sm:p-8 grid md:grid-cols-[1fr_1.15fr] gap-8 items-center"
+          >
+            <div className="grid gap-3">
+              <span className="font-mono text-[12px] text-[var(--accent)]">{s.num}</span>
+              <h2 className="text-[24px] font-medium tracking-[-0.02em]">{s.title}</h2>
+              <p className="text-[15px] text-[var(--ink-soft)] leading-[1.6]">{s.body}</p>
             </div>
-          </li>
+            <div className="rounded-[6px] border border-[var(--hairline)] bg-[#0B0F14] overflow-hidden p-2">
+              <img src={s.img} alt={s.alt} className="w-full h-auto rounded-[4px]" loading="lazy" />
+            </div>
+          </article>
         ))}
-      </ol>
+      </div>
 
-      <div>
+      <div className="flex flex-wrap gap-3 pt-4">
         <Link href="/templates" className="btn-primary">
-          Open README builder <ArrowRight className="w-4 h-4 btn-arrow" />
+          Browse README templates <ArrowRight className="w-4 h-4 btn-arrow" />
+        </Link>
+        <Link href="/builder" className="btn-secondary">
+          Open Custom Studio
         </Link>
       </div>
     </div>
