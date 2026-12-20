@@ -10,7 +10,7 @@ export default async function TemplatesPage({
   return <>
     <TemplatesBuilder
       initialUsername={params.u || ""}
-      initialSkinSlug={params.skin || "pixel-studio"}
+      initialSkinSlug={params.skin || "afterglow"}
     />
   <Faq kind="readme"/></>
 }

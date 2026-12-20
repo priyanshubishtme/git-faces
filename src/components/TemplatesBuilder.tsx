@@ -1,500 +1,624 @@
 "use client";
-import {exportCode} from "@/lib/portable"
-import { PublishReadme } from "./PublishReadme";
-
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
-  ArrowRight,
   Bookmark,
-  Check,
-  Copy,
-  Download,
-
-  Play,
-  Plus,
   Search,
+  Check,
+  SlidersHorizontal,
+  ChevronDown,
+  Copy,
+  ArrowRight,
+  Download,
+  Play,
+  Pause,
+  LayoutGrid,
   Sparkles,
 } from "lucide-react";
-import { buildReadmeMarkdown } from "@/lib/readme-markdown";
-import {ProjectOptions} from "./ProjectOptions"
-import {ReadmePreview} from "./ReadmePreview"
-import {LiveProfile} from "@/components/LiveProfile";
+
+import { useProfileName } from "./useProfileName";
+import { useAccess } from "./Access";
+import { ReadmePreview } from "./ReadmePreview";
+import { ProjectOptions } from "./ProjectOptions";
+import { PublishReadme } from "./PublishReadme";
+import { recipe } from "@/lib/collections";
 import {
-  computeMatchScore,
   getReadmeSkin,
-  rankSimilarToReadme,
   README_SKINS,
+  rankSimilarToReadme,
+  computeMatchScore,
 } from "@/lib/skin-catalog";
+import { buildReadmeMarkdown } from "@/lib/readme-markdown";
+import { exportCode } from "@/lib/portable";
 import {
   ACCENT_TOKENS,
   PALETTE_LABELS,
-  type AccentId,
-  type PaletteId,
   type ProfileData,
+  type PaletteId,
+  type AccentId,
 } from "@/lib/types";
+import type { Layout } from "@/lib/projects";
 
-
-const FILTER_CHIPS = [
-  "All templates",
+const filters = [
+  "All",
   "Animated",
   "Static",
-  "Community",
-  "Hiring",
-  "Open source",
   "Creative",
   "Technical",
+  "Hiring",
+  "Community",
+  "Open source",
   "Saved",
-] as const;
+];
+const labels = {
+  hero: "Banner",
+  about: "About",
+  insight: "Activity panel",
+  languages: "Languages",
+  repos: "Projects",
+  focus: "Currently building",
+  snake: "Snake",
+  heatmap: "Heatmap",
+  diagram: "Workflow",
+};
+const palettes: Record<PaletteId, string> = {
+  dark: "#141824",
+  light: "#fff",
+  terminal: "#0d3723",
+  jewel: "#492575",
+  warm: "#f4dabb",
+};
 
-const PALETTES: PaletteId[] = ["dark", "light", "terminal", "jewel", "warm"];
-
-type Props={
+export function TemplatesBuilder({
+  initialUsername,
+  initialSkinSlug,
+}: {
   initialUsername?: string;
   initialSkinSlug?: string;
-}
-export function TemplatesBuilder(props:Props){
-return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
-}
-function Workbench({data,
-
-  initialSkinSlug = "pixel-studio",
-}: Props & {data:ProfileData}) {
-  const profile=data
-  const [selectedSlug, setSelectedSlug] = useState(() =>
-    getReadmeSkin(initialSkinSlug) ? initialSkinSlug : "pixel-studio",
-  );
-  const [palette, setPalette] = useState<PaletteId>(
-    () => getReadmeSkin(initialSkinSlug)?.previewTheme ?? "dark",
-  );
-  const [accent, setAccent] = useState<AccentId>("copper");
+}) {
+  const remembered=useProfileName()
+  const [profile,set]=useState<ProfileData>()
+  const [entered,change]=useState("")
+  const [error,fail]=useState("")
+  const name=entered||initialUsername||remembered
+  const slug=getReadmeSkin(initialSkinSlug||"")?.slug||"afterglow"
   useEffect(()=>{
-    const selected=getReadmeSkin(initialSkinSlug)
-    if(selected){
-      setSelectedSlug(selected.slug)
-      setPalette(selected.previewTheme)
-    }
-  },[initialSkinSlug])
-  const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState<string>("All templates");
-  const [sortBy, setSortBy] = useState<"featured" | "name" | "match">("featured");
-  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
-  const [similarBoost, setSimilarBoost] = useState<Record<string, number> | null>(null);
-
-  const [previewTab, setPreviewTab] = useState<"preview" | "code" | "both">("preview");
-  const [includeDiagram, setIncludeDiagram] = useState(false);
-  const [extraSections, setExtraSections] = useState<string[]>([]);
-  const [isLocal,setLocal]=useState(false)
-  useEffect(()=>setLocal(["127.0.0.1","localhost","[::1]"].includes(location.hostname)),[])
-  const [snippet,setSnippet]=useState(false)
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("gitfaces_saved_readme") || "[]");
-      if (Array.isArray(saved)) setSavedSlugs(saved);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
-  function toggleSave(slug: string) {
-    setSavedSlugs((prev) => {
-      const next = prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug];
-      try {
-        localStorage.setItem("gitfaces_saved_readme", JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }
-
-const rankedSkins = useMemo(() => {
-    const scores = new Map<string, number>();
-    for (const s of README_SKINS) {
-      const base = computeMatchScore(s, profile);
-      const sim = similarBoost?.[s.slug] ?? 0;
-      scores.set(s.slug, Math.min(99, base + sim));
-    }
-
-    const q = search.trim().toLowerCase();
-    const list = README_SKINS.filter((s) => {
-      if(activeFilter==="Static"&&s.animated)return false;
-      if (activeFilter === "Animated" && !s.animated) return false;
-      if (activeFilter === "Saved" && !savedSlugs.includes(s.slug)) return false;
-      if (
-        !["All templates", "Static", "Animated", "Saved"].includes(activeFilter) &&
-        !s.tags.includes(activeFilter)
-      ) {
-        return false;
-      }
-      if (q) {
-        return (
-          s.name.toLowerCase().includes(q) ||
-          s.description.toLowerCase().includes(q) ||
-          s.tags.some((t) => t.toLowerCase().includes(q))
-        );
-      }
-      return true;
-    });
-
-    list.sort((a, b) => {
-      if (sortBy === "name") return a.name.localeCompare(b.name);
-      if (sortBy === "match") return (scores.get(b.slug) ?? 0) - (scores.get(a.slug) ?? 0);
-      return b.featuredScore - a.featuredScore;
-    });
-
-    return list.map((skin) => ({ skin, match: scores.get(skin.slug) ?? 72 }));
-  }, [activeFilter, profile, savedSlugs, search, similarBoost, sortBy]);
-
-  const selectedSkin = getReadmeSkin(selectedSlug) ?? README_SKINS[0];
-  const community=selectedSkin.tags.includes("Community")
-  const [about,showAbout]=useState(true)
-  const [stats,showStats]=useState(false)
-  const [showProjects,toggleProjects]=useState(true)
-  const [selected,select]=useState<string[]>([])
-  const [layout,setLayout]=useState<"table"|"cards"|"list">("table")
-  const [motion,setMotion]=useState(true)
-  useEffect(()=>{setMotion(!matchMedia("(prefers-reduced-motion: reduce)").matches)},[])
-  const baseUrl =
-    typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
-
-  const svgUrl = `/api/skin/${selectedSkin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}`;
-
-  const markdown = useMemo(
-    () =>
-      buildReadmeMarkdown({
-        profile,
-        slug: selectedSkin.slug,
-        palette,
-        accent,
-        baseUrl,
-        includeDiagram,
-        extraSections,layout,selected,showProjects,about,stats,
-      }),
-    [profile, selectedSkin.slug, palette, accent, baseUrl, includeDiagram, extraSections,layout,selected,showProjects,about,stats],
+    const abort=new AbortController()
+    fail("")
+    fetch("/api/github/"+encodeURIComponent(name||"octocat"),{signal:abort.signal}).then(async r=>{
+      const data=await r.json()
+      if(!r.ok)throw Error(data.error||"Unable to load this profile.")
+      if(!abort.signal.aborted)set(data)
+    }).catch(e=>{if(!abort.signal.aborted)fail(e.message)})
+    return ()=>abort.abort()
+  },[name])
+  if(error)return <div className="accessLanding wrap"><p role="alert">{error}</p><button className="btn-primary" onClick={()=>change("octocat")}>Open demo</button><a href="/">Try another username</a></div>
+  if(!profile)return <div className="accessLanding wrap" role="status">Loading public GitHub projects…</div>
+  return <Workbench key={slug} profile={profile} demo={!name||profile.login.toLowerCase()!==name.toLowerCase()} load={change} initial={slug}/>
+}
+function Workbench({
+  profile,
+  demo,
+  initial,
+  load,
+}: {
+  profile: ProfileData;
+  demo: boolean;
+  initial: string;
+  load: (s: string) => void;
+}) {
+  const { session, ask } = useAccess();
+  const [slug, pick] = useState(initial);
+  const [palette, tint] = useState<PaletteId>(
+    getReadmeSkin(initial)!.previewTheme,
   );
-
-  function reveal(section:string){
-    if(previewTab==="code")setPreviewTab("preview")
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      const heading=Array.from(document.querySelectorAll("#preview .markdown-body h3")).find(h=>h.textContent?.includes(section))
-      heading?.scrollIntoView({block:"nearest"})
-      if(heading)heading.closest(".thin-scroll")?.scrollTo({top:heading.getBoundingClientRect().top-heading.closest(".thin-scroll")!.getBoundingClientRect().top+heading.closest(".thin-scroll")!.scrollTop-8})
-    }))
+  const [accent, color] = useState<AccentId>(recipe(initial).accent);
+  const [sections, include] = useState<string[]>(recipe(initial).sections);
+  const [layout, arrange] = useState<Layout>(recipe(initial).layout);
+  const [selected, select] = useState<string[]>([]);
+  const [search, find] = useState("");
+  const [filter, narrow] = useState("All");
+  const [sort, order] = useState("Featured");
+  const [tab, view] = useState("Preview");
+  const [settings, configure] = useState(false);
+  const [playing, animate] = useState(true);
+  const [saved, save] = useState<string[]>([]);
+  const [notice, report] = useState("");
+  const [busy, wait] = useState(false);
+  const preview = useRef<HTMLDivElement>(null);
+  const gallery = useRef<HTMLDivElement>(null);
+  const skin = getReadmeSkin(slug)!;
+  const origin = typeof window === "undefined" ? "" : location.origin;
+  const md = buildReadmeMarkdown({
+    profile,
+    slug,
+    palette,
+    accent,
+    sections,
+    baseUrl: origin,
+    layout,
+    selected,
+  });
+  const code = exportCode(md, origin);
+  const studio =
+    "/builder?" +
+    new URLSearchParams({
+      skin: slug,
+      palette,
+      accent,
+      format: layout,
+      sections: sections.join(","),
+      projects: selected.join(","),
+      u: demo ? "" : profile.login,
+    });
+  useEffect(() => {
+    animate(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+    try {
+      const list = JSON.parse(
+        localStorage.getItem("gitfaces_saved_readme") || "[]",
+      );
+      if (Array.isArray(list)) save(list);
+    } catch {}
+  }, []);
+  const skins = useMemo(() => {
+    const matches = rankSimilarToReadme(
+      profile.currentReadme || profile.bio || "",
+    );
+    const score = (s: typeof skin) =>
+      computeMatchScore(s, profile) + (matches[s.slug] || 0);
+    return README_SKINS.filter(
+      (s) =>
+        (filter === "All" ||
+          (filter === "Saved"
+            ? saved.includes(s.slug)
+            : filter === "Animated"
+              ? s.animated
+              : filter === "Static"
+                ? !s.animated
+                : s.tags.includes(filter))) &&
+        search
+          .trim()
+          .toLowerCase()
+          .split(/\s+/)
+          .every((q) =>
+            [s.name, s.description, ...s.tags]
+              .join(" ")
+              .toLowerCase()
+              .includes(q),
+          ),
+    ).sort((a, b) =>
+      sort === "A–Z"
+        ? a.name.localeCompare(b.name)
+        : sort === "Best match"
+          ? score(b) - score(a)
+          : b.featuredScore - a.featuredScore,
+    );
+  }, [filter, search, sort, saved, profile]);
+  function choose(id: string) {
+    const next = getReadmeSkin(id)!;
+    if (slug !== id) {
+      pick(id);
+      tint(next.previewTheme);
+      color(recipe(id).accent);
+      include(recipe(id).sections);
+      arrange(recipe(id).layout);
+    }
+    configure(false);
+    view("Preview");
+    const url = new URL(location.href);
+    url.searchParams.set("skin", id);
+    history.replaceState(null, "", url);
+    preview.current?.scrollTo(0, 0);
+    if (innerWidth <= 960)
+      document.getElementById("preview")?.scrollIntoView({ block: "start" });
   }
-  const code=exportCode(markdown,baseUrl)
-  async function copyMarkdown() {
-    try {await navigator.clipboard.writeText(code)} catch {window.prompt("Copy your Markdown",code); return}
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+  function bookmark() {
+    const list = saved.includes(slug)
+      ? saved.filter((v) => v !== slug)
+      : [...saved, slug];
+    try {
+      localStorage.setItem("gitfaces_saved_readme", JSON.stringify(list));
+      save(list);
+    } catch {
+      report("Browser storage unavailable");
+    }
   }
-
-  function downloadMarkdown() {
-    const blob = new Blob([code], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
+  function guard(action: () => void) {
+    if(demo){ask("login",()=>report("Your template is ready. Review your profile before exporting."));return}
+    if (session?.account) action();
+    else ask("login", action);
+  }
+  function toggle(id: string) {
+    include((old) =>
+      old.includes(id)
+        ? old.filter((s) => s !== id)
+        : id === "hero"
+          ? [id, ...old]
+          : [...old, id],
+    );
+    view("Preview");
+  }
+  async function check(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const login = String(new FormData(e.currentTarget).get("u"))
+      .trim()
+      .replace(/^@/, "");
+    if (!/^[a-z0-9-]{1,39}$/i.test(login)) {
+      report("Check the GitHub username.");
+      return;
+    }
+    wait(true);
+    report("");
+    try {
+      const r = await fetch("/api/github/" + login);
+      const p = await r.json();
+      if (!r.ok) throw Error(p.error || "Couldn’t find that GitHub account.");
+      load(p.login);
+      select([]);
+      const url = new URL(location.href);
+      url.searchParams.set("u", p.login);
+      history.replaceState(null, "", url);
+    } catch (err) {
+      report(err instanceof Error ? err.message : "Try again later.");
+    } finally {
+      wait(false);
+    }
+  }
+  function download() {
     const a = document.createElement("a");
-    a.href = url;
+    a.href = URL.createObjectURL(new Blob([code], { type: "text/markdown" }));
     a.download = "README.md";
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-
   return (
-    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-12">
-      {/* Header row */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--hairline)]">
-        <div className="grid gap-2">
-          <div className="flex items-center gap-3">
-            <span className="micro-label text-[var(--accent)]">README Builder</span>
-            <Link
-              href="/learn/readme-tutorial"
-              className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)] border border-[var(--hairline)] rounded-[2px] px-2 py-0.5"
-            >
-              <Play className="w-3 h-3" /> How it works · 2 min
-            </Link>
-          </div>
-          <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.06]">
-            Design your README
-          </h1>
-          <p className="text-[15px] text-[var(--ink-soft)]">
-            Choose a template, adjust the colors and preview your profile.
+    <div className="readmeRoom">
+      <div className="roomHead">
+        <div>
+          <h1>README templates</h1>
+          <p>
+            {demo
+              ? "Live demo with @octocat. Try your own public profile."
+              : "Previewing @" +
+                profile.login +
+                " · " +
+                profile.publicRepos +
+                " repositories · " +
+                profile.totalStars +
+                " stars"}
           </p>
         </div>
-
-        <Link className="profileShortcut" href="/signin">Editing @{profile.login} · Change profile ↗</Link>
+        <form onSubmit={check}>
+          <span>@</span>
+          <input
+            name="u"
+            aria-label="GitHub username"
+            placeholder="GitHub username"
+            key={profile.login}
+            defaultValue={demo ? "" : profile.login}
+            required
+          />
+          <button disabled={busy}>
+            {busy ? "Loading…" : "Preview profile"}
+          </button>
+        </form>
       </div>
-      <div className="templateLinks">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            target="_blank" rel="noopener" href={"/builder?"+new URLSearchParams({palette,accent,skin:selectedSkin.slug,u:profile.login,format:layout,projects:selected.join(","),sections:["hero",about&&"about",stats&&"stats",extraSections.length&&"focus",showProjects&&"repos",includeDiagram&&"diagram"].filter(Boolean).join(",")})}
-            className="btn-primary !py-1.5 !px-3 text-[12px]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Edit in studio
-          </Link>
-          <Link className="btn-secondary !py-1.5" target="_blank" rel="noopener" href={"/builder?tab=import"+("&u="+profile.login)}>Import README</Link>
-          <Link className="btn-secondary !py-1.5" href={"/tools/stats"+("?u="+profile.login)}>Stats cards ↗</Link>
-          <Link className="btn-secondary !py-1.5" href={"/inspiration?u="+profile.login}>Inspiration ↗</Link>
+      {notice && (
+        <div role="status" onClick={() => report("")}>
+          {notice}
         </div>
-      </div>
-
-      {/* Main two-column workspace */}
-      <div className="workspace grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-6 pt-6 items-start">
-        <div className="jump xl:hidden"><a href="#choices">Templates</a><a href="#preview">Preview &amp; export ↓</a></div>
-        <section id="choices" className="hairline-card p-4 sm:p-5 grid gap-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-2.5">
-              <h2 className="text-[18px] font-medium">Templates</h2>
-              <span className="font-mono text-[12px] text-[var(--ink-mute)]">
-                {rankedSkins.length} of {README_SKINS.length}
-              </span>
-            </div>
+      )}
+      <div className="roomGrid">
+        <aside id="catalog" ref={gallery}>
+          <div className="roomLine">
+            <strong>
+              Designs{" "}
+              <small>
+                {skins.length} / {README_SKINS.length}
+              </small>
+            </strong>
             <select
               aria-label="Sort templates"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "featured" | "name" | "match")}
-              className="bg-transparent border border-[var(--hairline)] rounded-[3px] px-2.5 py-1 text-[12px] font-mono text-[var(--ink-soft)] focus:border-[var(--ink)] focus:outline-none"
+              value={sort}
+              onChange={(e) => order(e.target.value)}
             >
-              <option value="featured">Sort: Featured</option>
-              <option value="name">Sort: A–Z</option>
-              <option value="match">Sort: Best match</option>
+              {["Featured", "A–Z", "Best match"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
             </select>
           </div>
-
-          <div className="relative">
-            <Search className="w-4 h-4 text-[var(--ink-mute)] absolute left-3 top-1/2 -translate-y-1/2" />
+          <label className="roomSearch">
+            <Search size={17} />
             <input
-              type="text"
+              type="search"
+              placeholder="Search designs"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search templates…"
-              className="w-full bg-white/75 border border-[var(--hairline)] rounded-[3px] py-2 pl-9 pr-3 text-[14px] focus:border-[var(--ink)] focus:outline-none"
+              onChange={(e) => find(e.target.value)}
             />
-          </div>
-
-          {/* Filter chips */}
-          <div className="flex flex-wrap gap-1.5">
-            {FILTER_CHIPS.map((chip) => (
+          </label>
+          <div className="roomFilters">
+            {filters.map((f) => (
               <button
-                key={chip}
-                type="button"
-                onClick={() => setActiveFilter(chip)}
-                className={`px-2.5 py-1 rounded-[2px] text-[11px] font-mono uppercase tracking-[0.05em] border transition-colors cursor-pointer ${
-                  activeFilter === chip
-                    ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                    : "bg-transparent text-[var(--ink-soft)] border-[var(--hairline)] hover:border-[var(--ink)]"
-                }`}
+                key={f}
+                aria-pressed={filter === f}
+                onClick={() => {
+                  narrow(f);
+                  gallery.current?.scrollTo(0, 0);
+                }}
               >
-                {chip}
+                {f}
               </button>
             ))}
           </div>
-
-          {/* Find templates like my current README */}
-          <button
-            type="button"
-            onClick={() => {
-              const source = profile.currentReadme || `${profile.bio || ""} ${profile.languages.map((l) => l.name).join(" ")} stats graph`;
-              setSimilarBoost(rankSimilarToReadme(source));
-              setSortBy("match");
-            }}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[3px] border border-[var(--git-add)]/40 bg-[var(--git-add)]/8 text-[#1E6334] text-[13px] font-medium hover:bg-[var(--git-add)]/12 transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5" />
-              Find templates like my current README
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-
-          <div className="shelfTools"><span>{rankedSkins.length} designs</span><button aria-pressed={motion} onClick={()=>setMotion(!motion)}>{motion?"Pause animation":"Play animation"}</button></div>
-          {!rankedSkins.length&&<button className="btn-secondary" onClick={()=>{setSearch("");setActiveFilter("All templates")}}>No matches · Clear filters</button>}
-          {/* Template grid */}
-          <div className="choices grid grid-cols-2 gap-3 max-h-[680px] overflow-y-auto thin-scroll pr-1">
-            {rankedSkins.map(({ skin, match }) => {
-              const isSelected = skin.slug === selectedSkin.slug;
-              const isSaved = savedSlugs.includes(skin.slug);
-
-              return (
-                <div
-                  key={skin.slug}
-                  role="button" aria-pressed={isSelected}
-                  tabIndex={0}
-                  onClick={() => {
-                    setSelectedSlug(skin.slug);setPreviewTab("preview");document.getElementById("preview")?.scrollTo(0,0);
-                    setPalette(skin.previewTheme);
-                    if(matchMedia("(max-width:1079px)").matches)document.getElementById("preview")?.scrollIntoView();
-                  }}
-                  onKeyDown={(e) => {
-                    if(e.target!==e.currentTarget)return;
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedSlug(skin.slug);setPreviewTab("preview");document.getElementById("preview")?.scrollTo(0,0);
-                      setPalette(skin.previewTheme);
-                    if(matchMedia("(max-width:1079px)").matches)document.getElementById("preview")?.scrollIntoView();
-                    }
-                  }}
-                  className={`group rounded-[4px] border overflow-hidden text-left transition-colors cursor-pointer bg-[#FBF6EC] ${
-                    isSelected
-                      ? "border-[var(--ink)] ring-1 ring-[var(--ink)]"
-                      : "border-[var(--hairline)] hover:border-[var(--ink)]"
-                  }`}
-                >
-                  <div className="coverFrame">
-                    <img
-                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${skin.previewTheme}&accent=copper&still=1`}
-                      alt={skin.name}
-                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                      loading="lazy"
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSave(skin.slug);
-                      }}
-                      aria-label={isSaved ? `Unsave ${skin.name}` : `Save ${skin.name}`}
-                      className="absolute top-2 right-2 p-1 rounded-[2px] bg-[#0A0A0A]/75 text-white hover:bg-[#0A0A0A] cursor-pointer"
-                    >
-                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-white" : ""}`} />
-                    </button>
-                  </div>
-                  <div className="skinCaption"><strong>{skin.name}</strong>
-                  <span>{sortBy==="match"?match+"% match":skin.animated?"Animated":"Static"}</span></div>
-                </div>
-              )
-            })}
+          <div className="roomLine">
+            <Link href={"/inspiration" + (demo ? "" : "?u=" + profile.login)}>
+              <Sparkles size={15} /> Inspiration
+            </Link>
+            <button onClick={() => animate(!playing)}>
+              {playing ? <Pause size={15} /> : <Play size={15} />}{" "}
+              {playing ? "Pause" : "Play"} motion
+            </button>
           </div>
-        </section>
-
-        {/* RIGHT: Sticky live preview window */}
-        <aside id="preview" className="xl:sticky xl:top-24 hairline-card p-5 grid gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div className="grid gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[22px] font-medium tracking-[-0.02em]">
-                  {selectedSkin.name}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => toggleSave(selectedSkin.slug)}
-                  className="badge hover:border-[var(--ink)] cursor-pointer gap-1"
-                >
-                  <Bookmark
-                    className={`w-3 h-3 ${savedSlugs.includes(selectedSkin.slug) ? "fill-current" : ""}`}
-                  />
-                  {savedSlugs.includes(selectedSkin.slug) ? "Saved" : "Save"}
-                </button>
-                {community&&<a href={selectedSkin.author?.url} className="badge" target="_blank" rel="noreferrer">Community · MIT ↗</a>}
-              </div>
-              <p className="text-[13px] text-[var(--ink-soft)] max-w-[54ch]">
-                {selectedSkin.description}
-              </p>
-            </div>
-          </div>
-
-          {!community&&<>
-          <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-y border-[var(--hairline)]">
-            <div className="flex flex-wrap gap-1.5">
-              {PALETTES.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPalette(p)}
-                  className={`px-2 py-0.5 text-[11px] font-mono rounded-[2px] border cursor-pointer ${
-                    palette === p
-                      ? "border-[var(--ink)] bg-black/5 text-[var(--ink)] font-medium"
-                      : "border-transparent text-[var(--ink-mute)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {PALETTE_LABELS[p]}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5" aria-label="Accent color">
-              {ACCENT_TOKENS.map((tok) => (
-                <button
-                  key={tok.id}
-                  type="button"
-                  title={tok.label}
-                  onClick={() => setAccent(tok.id)}
-                  className={`w-4 h-4 rounded-full border cursor-pointer transition-transform ${
-                    accent === tok.id ? "scale-125 border-[var(--ink)]" : "border-black/15"
-                  }`}
-                  style={{ backgroundColor: tok.hex }}
-                  aria-label={`Accent ${tok.label}`}
+          <div className="designWall">
+            {skins.map((s) => (
+              <button
+                key={s.slug}
+                aria-pressed={s.slug === slug}
+                onClick={() => choose(s.slug)}
+              >
+                <img
+                  loading="lazy"
+                  src={
+                    "/api/skin/" +
+                    s.slug +
+                    "/" +
+                    profile.login +
+                    ".svg?palette=" +
+                    s.previewTheme +
+                    "&accent=" +
+                    recipe(s.slug).accent +
+                    "&still=1"
+                  }
+                  alt=""
                 />
-              ))}
-            </div>
+                <b>
+                  {s.name}
+                  {slug === s.slug && <Check size={15} />}
+                </b>
+                <small>
+                  {recipe(s.slug).sections.length} sections ·{" "}
+                  {s.animated ? "Animated" : "Static"}
+                </small>
+              </button>
+            ))}
           </div>
-
-</>}
-          <div className="includeTools"><strong>Include in README</strong>
-          <div>{[["About",about,showAbout],["GitHub activity",stats,showStats],["Projects",showProjects,toggleProjects],["Workflow",includeDiagram,setIncludeDiagram]] .map(([title,on,change])=><label key={String(title)}><input type="checkbox" checked={Boolean(on)} onChange={e=>{(change as (v:boolean)=>void)(e.target.checked);if(e.target.checked)reveal(title==="Projects"?"Featured":title==="Workflow"?"How I ship":String(title))}}/>{String(title)}</label>)}
-          <label><input type="checkbox" checked={!!extraSections.length} onChange={e=>{setExtraSections(e.target.checked?["currently-building"]:[]);if(e.target.checked)reveal("Currently building")}}/>Currently building</label></div>
-          {includeDiagram&&<small>Workflow adds a Branch → Review → Merge diagram. It describes a process, separate from the daily update automation.</small>}
-          {showProjects&&<ProjectOptions profile={profile} layout={layout} choose={v=>{setLayout(v);reveal("Featured")}} selected={selected} select={v=>{select(v);reveal("Featured")}}/>}</div>
-          {/* Action bar */}
-          <div className="flex flex-wrap items-center gap-2">
-            <PublishReadme username={profile.login} markdown={markdown}/>
-            <button type="button" onClick={copyMarkdown} className="btn-secondary text-[13px]">
-              {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
-              {copied ? "Copied" : "Copy README"}
+          {!skins.length && (
+            <button
+              className="emptyRoom"
+              onClick={() => {
+                find("");
+                narrow("All");
+              }}
+            >
+              No designs found · Reset filters
             </button>
-            <button type="button" onClick={downloadMarkdown} className="btn-secondary text-[13px]">
-              <Download className="w-3.5 h-3.5" />
-              Markdown
-            </button>
-          </div>
-
-          <div className="svgActions">
-          <a download={isLocal?"card-1.svg":profile.login+"-"+selectedSkin.slug+".svg"} href={svgUrl}><Download size={15}/> Save SVG</a>
-          <button onClick={async()=>{const embed=`![${selectedSkin.name}](${isLocal?"gitfaces/card-1.svg":baseUrl+svgUrl})`;try{await navigator.clipboard.writeText(embed);setSnippet(true);setTimeout(()=>setSnippet(false),1800)}catch{window.prompt("Copy image Markdown",embed)}}}>{snippet?"Copied ✓":"Copy image Markdown"}</button>
-          </div>
-          <small className="exportHint">{isLocal?"An SVG is a scalable image. Save SVG gives a snapshot. For daily updates, export the ZIP once and add all files, including .github/workflows, to your profile repository.":"Copy image Markdown embeds the hosted SVG image. For daily updates in your repository, export the ZIP once with its GitHub Actions workflow."}</small>
-          {/* README preview */}
-          <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="flex gap-1.5" aria-hidden="true">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
-                </span>
-                <span className="font-mono text-[12px] text-[#8B949E] truncate">
-                  {profile.login} / README.md
-                </span>
-              </div>
-              <div className="flex border border-[#30363D] rounded-[3px] overflow-hidden text-[11px] font-mono">
-                <button
-                  type="button"
-                  onClick={() => setPreviewTab("preview")}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    previewTab === "preview" ? "bg-[#30363D] text-white" : "text-[#8B949E] hover:text-white"
-                  }`}
-                >
-                  Preview
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewTab("code")}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    previewTab === "code" ? "bg-[#30363D] text-white" : "text-[#8B949E] hover:text-white"
-                  }`}
-                >
-                  Code
-                </button>
-                <button className="px-2" aria-pressed={previewTab==="both"} onClick={()=>setPreviewTab("both")}>Split</button>
-              </div>
-            </div>
-
-            <div key={selectedSlug} className={"p-5 max-h-[540px] overflow-y-auto thin-scroll "+(previewTab==="both"?"sideCode":"")}>
-              {previewTab !== "code" && <ReadmePreview markdown={motion?markdown:markdown.replace(svgUrl,svgUrl+"&still=1")}/>}{previewTab!=="preview"&&<pre className="whitespace-pre-wrap break-words text-xs">{code}</pre>}
-            </div>
-          </div>
+          )}
         </aside>
+        <section id="preview" className="designStage">
+          <div className="roomLine">
+            <div>
+              <h2>{skin.name}</h2>
+              <p>{skin.description}</p>
+            </div>
+            <button
+              className="roomSave"
+              aria-label="Save template"
+              aria-pressed={saved.includes(slug)}
+              onClick={bookmark}
+            >
+              <Bookmark
+                size={18}
+                fill={saved.includes(slug) ? "currentColor" : "none"}
+              />
+            </button>
+          </div>
+          <div className="roomActions">
+            <a
+              className="btn-primary"
+              href={studio}
+              target="_blank"
+              rel="noopener"
+            >
+              Use template <ArrowRight size={16} />
+            </a>
+            <button
+              aria-expanded={settings}
+              onClick={() => configure((v) => !v)}
+            >
+              <SlidersHorizontal size={16} />
+              Customize <ChevronDown size={14} />
+            </button>
+            {demo?<button className="btn-green" onClick={()=>ask("login",()=>report("Your design is ready. Review your profile, then export."))}>Export README</button>:<PublishReadme username={profile.login} markdown={md}/> }
+            <a href="#catalog" className="backWall">
+              <LayoutGrid size={15} />
+              Designs
+            </a>
+          </div>
+          {settings && (
+            <div className="optionsTray">
+              <div className="toneRow">
+                {skin.tags.includes("Community") ? (
+                  <small>Original artwork · Colors apply to components</small>
+                ) : null}
+                <div>
+                  {Object.entries(palettes).map(([id, hex]) => (
+                    <button
+                      key={id}
+                      title={PALETTE_LABELS[id as PaletteId]}
+                      aria-label={PALETTE_LABELS[id as PaletteId]}
+                      aria-pressed={palette === id}
+                      style={{ background: hex }}
+                      onClick={() => tint(id as PaletteId)}
+                    />
+                  ))}
+                </div>
+                <div>
+                  {ACCENT_TOKENS.map((a) => (
+                    <button
+                      key={a.id}
+                      aria-label={"Accent " + a.label}
+                      title={a.label}
+                      aria-pressed={accent === a.id}
+                      style={{ background: a.hex }}
+                      onClick={() => color(a.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="roomFilters">
+                {Object.entries(labels).map(([id, title]) => (
+                  <button
+                    key={id}
+                    aria-pressed={sections.includes(id)}
+                    disabled={sections.length === 1 && sections.includes(id)}
+                    onClick={() => toggle(id)}
+                  >
+                    {sections.includes(id) && <Check size={13} />}
+                    {title}
+                  </button>
+                ))}
+              </div>
+              {sections.includes("repos") && (
+                <ProjectOptions
+                  profile={profile}
+                  layout={layout}
+                  choose={(v) => {
+                    arrange(v);
+                    view("Preview");
+                    setTimeout(() => {
+                      const h = Array.from(
+                        preview.current?.querySelectorAll("h3") || [],
+                      ).find((e) =>
+                        e.textContent?.includes("Featured repositories"),
+                      );
+                      if (h && preview.current)
+                        preview.current.scrollTop +=
+                          h.getBoundingClientRect().top -
+                          preview.current.getBoundingClientRect().top -
+                          12;
+                    }, 100);
+                  }}
+                  selected={selected}
+                  select={select}
+                />
+              )}
+              {sections.includes("diagram") && (
+                <small>
+                  Workflow adds a Mermaid diagram showing how you ship code.
+                </small>
+              )}
+              <button
+                className="resetRoom"
+                onClick={() => {
+                  include(recipe(slug).sections);
+                  arrange(recipe(slug).layout);
+                  select([]);
+                  color(recipe(slug).accent);
+                  tint(skin.previewTheme);
+                }}
+              >
+                Reset design
+              </button>
+            </div>
+          )}
+          <div className="repoWindow">
+            <div className="repoBar">
+              <span>
+                <img alt="" src={profile.avatarUrl} />
+                {profile.login} / README.md
+              </span>
+              <div>
+                {["Preview", "Code", "Split"].map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={tab === t}
+                    onClick={() =>
+                      t === "Preview" ? view(t) : guard(() => view(t))
+                    }
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div
+              className={"repoScroll " + (tab === "Split" ? "sideCode" : "")}
+              ref={preview}
+              key={slug}
+            >
+              {tab !== "Code" && (
+                <ReadmePreview
+                  markdown={
+                    playing
+                      ? md
+                      : md.replace(/(src="[^"]+\.svg\?[^"]+)"/g, '$1&still=1"')
+                  }
+                />
+              )}
+              {tab !== "Preview" && <pre>{code}</pre>}
+            </div>
+          </div>
+          <div className="roomBottom">
+            <button
+              onClick={() =>
+                guard(async () => {
+                  try {
+                    await navigator.clipboard.writeText(code);
+                    report(
+                      "Markdown copied. Include the image files from the ZIP.",
+                    );
+                  } catch {
+                    window.prompt("Copy README", code);
+                  }
+                })
+              }
+            >
+              <Copy size={15} /> Copy README
+            </button>
+            <button onClick={() => guard(download)}>
+              <Download size={15} /> Markdown
+            </button>
+            {sections.includes("hero") && (
+              <button
+                onClick={() =>
+                  guard(() => {
+                    const a = document.createElement("a");
+                    a.href =
+                      "/api/skin/" +
+                      slug +
+                      "/" +
+                      profile.login +
+                      ".svg?palette=" +
+                      palette +
+                      "&accent=" +
+                      accent;
+                    a.download = "card-1.svg";
+                    a.click();
+                  })
+                }
+              >
+                <Download size={15} /> Banner SVG
+              </button>
+            )}
+            <Link href="/learn/readme-tutorial">Setup guide ↗</Link>
+          </div>
+          <p className="roomHelp">
+            {session?.account
+              ? "Export README includes all image files and a daily GitHub Actions workflow. Markdown alone needs its image files."
+              : "Preview freely. Sign in to use a design or export the complete README."}
+          </p>
+        </section>
       </div>
     </div>
-  )
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 import {DraftButton} from "./Account"
 import {studio} from "@/lib/draft"
+import {recipe} from "@/lib/collections"
 import {focusSection,layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
 import {ProjectOptions} from "./ProjectOptions"
 import {ReadmePreview} from "./ReadmePreview"
@@ -36,7 +37,7 @@ import {profileLayouts} from "@/lib/profile-layouts"
 import {savedDesign,readDesigns,presets,type Design} from "@/lib/design"
 import { escapeXml,sanitizeUsername } from "@/lib/utils";
 
-type BlockId = "focus"| "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
+type BlockId = "insight"|"focus"| "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -76,6 +77,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "languages", label: "Most Used Languages", desc: "Real language share bar & breakdown", enabled: true },
   { id: "heatmap", label: "Contribution Heatmap", desc: "Last 40 weeks of commit density", enabled: false },
   { id: "trophies", label: "Milestone Trophies", desc: "Rank badges for stars, repos & streak", enabled: false },
+  {id:"insight",label:"Activity panel",desc:"Match your stats graphic to your banner",enabled:false},
   {id:"focus",label:"Currently building",desc:"Highlight the leading repository",enabled:false},
   { id: "repos", label: "Featured Repositories", desc: "Table, list or cards · choose projects", enabled: true },
   { id: "whoami", label: "whoami Code Block", desc: "TypeScript developer profile snippet", enabled: false },
@@ -130,10 +132,10 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
 
   // Editable custom text fields
-  const [bio,setBio]=useState(data.bio||"")
-  const [customRole, setCustomRole] = useState("Developer");
+  const [bio,setBio]=useState(data.bio||data.name)
+  const [customRole, setCustomRole] = useState(initialOptions.sections?"":"Developer");
   const [typingLine, setTypingLine] = useState("Building fast web apps and developer tools.");
-  const [workingOn, setWorkingOn] = useState(data.repos[0]?.name||"Open source");
+  const [workingOn, setWorkingOn] = useState(initialOptions.sections?"":data.repos[0]?.name||"");
   const [mantra, setMantra] = useState("Make useful things, then make them clear.");
   const [website, setWebsite] = useState(data.blog||"");
   const [twitter, setTwitter] = useState("");
@@ -217,7 +219,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   },[savedName,layout,widget,phrase])
   function saveDesign(){
     const parsed=savedDesign.safeParse({format,theme:cardColor,repo:pinName,name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
-      blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note"&&b.id!=="focus").map(b=>b.id)})
+      blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note").map(b=>b.id)})
     if(!parsed.success){setNotice("Choose a block and use short plain text for the name, role and typing phrase.");return}
     const list=[parsed.data,...readDesigns().filter(d=>d.name!==parsed.data.name)].slice(0,12)
     try{localStorage.setItem("gitfaces_designs",JSON.stringify(list));setSaved(list);setNotice("Layout saved on this device.")}catch{setNotice("Browser storage is unavailable.")}
@@ -292,6 +294,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           break
         case "imported":parts.push(imported);break
         case "note":parts.push(note);break
+        case "insight":parts.push('<p align="center">\n  '+makeImgTag("/api/skin/insight-"+recipe(heroSlug).type+"/"+profile.login+".svg","GitHub activity")+'\n</p>');break
         case "hero":
           parts.push(
             `<p align="center">\n  ${makeImgTag(`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg`, `${escapeXml(profile.name)} banner`)}\n</p>`,
@@ -304,7 +307,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           break;
         case "about":
           parts.push(
-            ["### About",`**${escapeXml(profile.name)}**${customRole?" — "+customRole:""}`,bio,workingOn?"Currently working on **"+workingOn+"**":"",profile.location?"Location · "+escapeXml(profile.location):""].filter(Boolean).join("\n\n"),
+            ["### About",customRole?`**${escapeXml(profile.name)}**${customRole?" — "+customRole:""}`:"",bio,workingOn?"Currently working on **"+workingOn+"**":"",profile.location?"Location · "+escapeXml(profile.location):""].filter(Boolean).join("\n\n"),
           );
           break;
         case "social": {
@@ -381,7 +384,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       }
     }
 
-    parts.push(`---\n_Built with [GitFaces](${baseUrl})_`);
+
     return parts.join("\n\n");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);

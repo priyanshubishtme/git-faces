@@ -19,7 +19,7 @@ function preview(markdown:string){
  const visual='<div class="shipFlow"><span>Branch</span> → <span>Commit</span> → <span>Pull request</span> → <span>Review</span> → <span>Merge</span></div>'
  return sanitize(parser.render(markdown.replaceAll(diagram,visual)),{
  allowedTags:[...sanitize.defaults.allowedTags,"img","picture","source","details","summary","del","kbd"],
- allowedAttributes:{a:["href","target","rel"],img:["src","alt","width","height"],source:["srcset","media"],p:["align"],div:["align","class"],th:["align"],td:["align","width"],code:["class"]},
+ allowedAttributes:{a:["href","target","rel"],img:["src","alt","width","height"],source:["srcset","media"],p:["align"],div:["align","class"],th:["align"],td:["align","width","colspan"],code:["class"]},
  allowProtocolRelative:false,
  allowedClasses:{div:["shipFlow"]},
  allowedSchemes:["http","https","mailto"],

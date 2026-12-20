@@ -1,3 +1,4 @@
+import {collections} from "./collections.ts";
 import {editions} from "./editions.ts";
 import {motionThemes} from "./motion-themes.ts";
 import { series } from "./banner-series.ts";
@@ -5,6 +6,7 @@ import { COMMUNITY } from "./community.ts";
 import type { PortfolioSkinMeta, ProfileData, ReadmeSkinMeta } from "./types.ts";
 
 export const README_SKINS: ReadmeSkinMeta[] = [
+  ...collections,
   ...series,
   ...COMMUNITY,
   {

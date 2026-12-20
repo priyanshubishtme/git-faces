@@ -3,6 +3,7 @@ import { README_SKINS } from "./skin-catalog.ts";
 
 export const widgets = [
   "hero",
+  "insight","focus",
   "typing",
   "about",
   "social",

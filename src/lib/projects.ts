@@ -48,11 +48,12 @@ export function projectSection(
     for (let i = 0; i < repos.length; i += 2) {
       lines.push("<tr>");
       for (const r of repos.slice(i, i + 2)) {
+        const width=i+1===repos.length?'width="100%" colspan="2"':'width="50%"'
         lines.push(
-          `<td width="50%"><a href="${escapeXml(r.url)}"><strong>${text(r.name)}</strong></a><br/>${text(truncate(r.description || "View project on GitHub", 105))}<br/><br/><code>${text(r.language || "Code")}</code> · ★ ${r.stars} · ${r.forks} forks</td>`,
+          `<td ${width}><a href="${escapeXml(r.url)}"><strong>${text(r.name)}</strong></a><br/>${text(truncate(r.description || "View project on GitHub", 105))}<br/><br/><code>${text(r.language || "Code")}</code> · ★ ${r.stars} · ${r.forks} forks</td>`,
         );
       }
-      if (i + 1 === repos.length) lines.push("<td></td>");
+
       lines.push("</tr>");
     }
     lines.push("</table>");

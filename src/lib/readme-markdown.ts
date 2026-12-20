@@ -1,6 +1,7 @@
 import { focusSection,projectSection, workflowDiagram } from "./projects.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml } from "./utils.ts";
+import {recipe} from "./collections.ts"
 import { getReadmeSkin } from "./skin-catalog.ts";
 
 export function buildReadmeMarkdown(params: {
@@ -9,6 +10,7 @@ export function buildReadmeMarkdown(params: {
   palette: PaletteId;
   accent: AccentId;
   baseUrl?: string;
+  sections?:string[];
   about?: boolean;
   stats?: boolean;
   showProjects?: boolean;
@@ -35,6 +37,20 @@ export function buildReadmeMarkdown(params: {
     .map((l) => `\`${l.name} (${l.percent}%)\``)
     .join(" · ");
 
+  if(params.sections){
+    const output:string[]=[]
+    for(const section of params.sections){
+      if(section==="hero"||section==="insight"||section==="languages"||section==="snake"||section==="heatmap"||section==="stats"){
+       const path=section==="hero"?"skin/"+slug:section==="insight"?"skin/insight-"+recipe(slug).type:"widget/"+section
+       const url=baseUrl+"/api/"+path+"/"+encodeURIComponent(profile.login)+".svg?palette="+palette+"&accent="+accent
+       output.push('<p align="center">\n  <img width="100%" src="'+url+'" alt="'+escapeXml(profile.login+" "+(section==="hero"?"profile":section==="insight"?"GitHub activity":section))+'" />\n</p>')
+      }else if(section==="about")output.push(["### About",escapeXml(profile.bio||profile.name),profile.location?"Location · "+escapeXml(profile.location):""].filter(Boolean).join("\n\n"))
+      else if(section==="repos")output.push(projectSection(profile,params.layout,params.selected))
+      else if(section==="focus")output.push(focusSection(profile))
+      else if(section==="diagram")output.push(workflowDiagram())
+    }
+    return output.join("\n\n")
+  }
   const lines: string[] = [
     `<p align="center">`,
     `  <img src="${svgUrl}" alt="${escapeXml(profile.name)} GitHub profile card" width="100%" />`,

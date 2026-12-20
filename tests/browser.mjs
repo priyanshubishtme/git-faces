@@ -23,10 +23,6 @@ try {
   const errors = [];
   const blocked = await page.request.post("/api/account",{headers:{Origin:"https://example.org"},data:{action:"logout"}})
   assert.equal(blocked.status(),403)
-  async function enterProfile(){
-    await page.getByLabel("GitHub username").fill("priyanshubishtme")
-    await button("Load profile").click()
-  }
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name) => page.getByRole("button", { name }).first();
   async function download(name) {
@@ -60,15 +56,18 @@ try {
   const field = page.getByRole("dialog").getByRole("textbox");
   await field.fill("Commit Grid");
   await field.press("Enter");
-  await page.waitForURL("**/templates?skin=commit-grid");await enterProfile()
+  await page.waitForURL("**/templates?skin=commit-grid");await page.locator(".repoBar").getByText(/octocat/).waitFor()
+  await page.getByLabel("GitHub username").fill("priyanshubishtme")
+  await button("Preview profile").click()
+  await page.locator(".repoBar").getByText(/priyanshubishtme/).waitFor()
   await page
     .locator("#preview")
     .getByText("Commit Grid", { exact: true })
     .first()
     .waitFor();
-  await page.locator(".choices img").first().waitFor();
+  await page.locator(".designWall img").first().waitFor();
   const broken = await page
-    .locator(".choices img")
+    .locator(".designWall img")
     .evaluateAll(async (images) => {
       await Promise.all(
         images.map((img) => {
@@ -79,12 +78,12 @@ try {
       return images.filter((img) => !img.naturalWidth).map((img) => img.src);
     });
   assert.deepEqual(broken, []);
+  await button("Customize").click()
   for(const [layout,selector] of [["list","ul a strong"],["cards","td[width]"],["table","th"]]){
     await page.locator(".layoutOptions button").filter({hasText:layout}).click()
     await page.locator("#preview .markdown-body "+selector).first().waitFor()
   }
-  await button("Split").click()
-  await page.locator(".sideCode pre").first().waitFor()
+  await button("Customize").click()
   assert.equal((await page.request.get("/api/refresh-kit")).status(),401)
   await button("Export README").click()
   const modal=page.locator("dialog.authSheet[open]")
@@ -106,6 +105,8 @@ try {
     /Commit Grid/,
   );
   await page.keyboard.press("Escape");
+  await button("Split").click()
+  await page.locator(".sideCode pre").first().waitFor()
   await page.goto("/builder?u=priyanshubishtme");
   await button("Mobile canvas").click()
   await page.waitForFunction(()=>document.querySelector(".paper")?.clientWidth<=375)
@@ -256,11 +257,11 @@ try {
     .click();
   await page.getByRole("link",{name:"README designs",exact:true}).first().click()
   await page.waitForURL(/\/templates(\?u=priyanshubishtme)?$/);
-  const firstCard=page.locator(".choices > [role=button]").first()
+  const firstCard=page.locator(".designWall button").first()
   await firstCard.waitFor()
-  assert.ok(await firstCard.evaluate(e=>e.clientHeight>=120 && e.scrollHeight<=e.clientHeight+1),"Mobile template collapsed")
-  await page.locator(".jump a").last().click();
-  await page.waitForURL(/\/templates.*#preview/);
+  assert.ok(await firstCard.evaluate(e=>e.clientHeight>=102 && e.scrollHeight<=e.clientHeight+1),"Mobile template collapsed")
+  await firstCard.click()
+  await page.locator("#preview").waitFor()
   for (const url of [
     "/portfolio/builder?u=priyanshubishtme",
     "/portfolio",
