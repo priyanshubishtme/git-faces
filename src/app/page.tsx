@@ -37,10 +37,10 @@ export default function Home() {
       </section>
       <section className="wrap workspaceGuide" id="workspace">
         <div><div className="eyebrow"><span/>Your workspace</div>
-        <h2>Where does my work go?</h2>
-        <Link href="/signin">Manage my profile <ArrowRight size={16}/></Link></div>
-        <div><h3>Private mode</h3><p>Start with a public GitHub username. Your profile choice, bookmarks and saved layouts stay in this browser. GitFaces reads public GitHub data.</p></div>
-        <div><h3>Free account</h3><p>Sign up once, then sign in on another device. Choose Save draft to store edits on the server. Only you decide when to publish.</p></div>
+        <h2>Try a design for free.</h2>
+        <Link href="/signin">Open my account <ArrowRight size={16}/></Link></div>
+        <div><h3>Preview without signing in</h3><p>Browse the demo or enter a public GitHub username to see designs with real projects and stats.</p></div>
+        <div><h3>Free account</h3><p>Sign up to apply a design and export it. Save a draft to resume on another device. GitFaces never publishes for you.</p></div>
       </section>
       <section className="wrap freePlan" id="pricing">
         <div>
@@ -69,7 +69,7 @@ export default function Home() {
               " portfolio designs",
             "Unlimited edits and downloads",
             "SVG artwork and self-contained ZIP files",
-            "No GitHub sign-in needed to design",
+            "Free previews without an account",
           ].map((t) => (
             <p key={t}>
               <Check size={17} />

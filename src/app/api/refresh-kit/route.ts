@@ -1,8 +1,13 @@
+import {requireAccount} from "@/lib/access"
+import type {NextRequest} from "next/server"
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMMUNITY } from "@/lib/community";
 export const dynamic = "force-dynamic";
-export function GET(request:Request) {
+export function GET(request:NextRequest) {
+  const denial=requireAccount(request)
+  if(denial)return denial
+
   const files: Record<string, string> = {};
   const read = (path: string) =>
     readFileSync(join(process.cwd(), path), "utf8");

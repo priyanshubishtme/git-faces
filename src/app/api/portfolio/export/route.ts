@@ -1,3 +1,4 @@
+import {requireAccount} from "@/lib/access"
 import { NextRequest, NextResponse } from "next/server";
 import JSZip from "jszip";
 import { z } from "zod";
@@ -27,6 +28,9 @@ const ExportBodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const denial=requireAccount(request)
+  if(denial)return denial
+
   try {
     const body = await request.json();
     const parsed = ExportBodySchema.safeParse(body);

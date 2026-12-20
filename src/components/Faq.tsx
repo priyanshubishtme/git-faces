@@ -42,7 +42,7 @@ const home = [
   ],
   [
     "Can I try a template before signing in?",
-    "Yes. Browse designs or type any public GitHub username. My profile remembers your preferred username on this device.",
+    "Yes. Browse designs or type any public GitHub username. Sign in to apply a design, save drafts or export a complete project.",
   ],
   readme[0],
   readme[2],

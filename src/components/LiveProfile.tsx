@@ -78,8 +78,7 @@ export function LiveProfile({
         <div className="eyebrow">GitHub profile</div>
         <h1>Whose work should we show?</h1>
         <p>
-          Load a public GitHub username to personalize this workspace. Continue
-          privately without an account.
+          Enter a public GitHub username to load projects and activity.
         </p>
         <form
           onSubmit={(e) => {
@@ -102,7 +101,7 @@ export function LiveProfile({
           <button className="btn-primary">Load profile</button>
         </form>
         {error && <p role="alert">{error}</p>}
-        <a
+        {!stored&&<a
           href={
             "/signin?next=" +
             encodeURIComponent(
@@ -111,7 +110,7 @@ export function LiveProfile({
           }
         >
           Sign in or create a free account to sync drafts ↗
-        </a>
+        </a>}
         <a href="/inspiration">Browse inspiration ↗</a>
       </div>
     );

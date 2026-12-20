@@ -1,4 +1,5 @@
 "use client";
+import {useAccess} from "./Access"
 import {remembered} from "./session"
 import { useEffect, useState } from "react";
 import {ThemeSwitch} from "./ThemeSwitch"
@@ -27,6 +28,7 @@ export function Brand() {
   );
 }
 export function Navbar() {
+  const {session}=useAccess()
   const [search, setSearch] = useState(false);
   const [menu, setMenu] = useState(false);
   const [templates,setTemplates]=useState(false)
@@ -94,12 +96,12 @@ export function Navbar() {
           <Brand />
           <nav className={menu ? "links expanded" : "links"}>
             <div className="tools templateMenu">
-              {links[0]}<button aria-label="Template options" aria-expanded={templates} onClick={()=>{setTools(false);setTemplates(!templates)}}><ChevronDown size={15}/></button>
+              <button aria-label="Template options" aria-expanded={templates} onClick={()=>{setTools(false);setTemplates(!templates)}}>Templates <ChevronDown size={15}/></button>
               {templates&&<div className="dropdown"><Link href={destination("/templates")}>README designs</Link><Link href={destination("/inspiration")}>Inspiration ↗</Link></div>}
             </div>
             {links.slice(1,3)}
             <Link className="profileLink" href="/signin">
-              My profile
+              {session?.account?"My profile":"Sign in"}
             </Link>
             <div className="tools">
               <button aria-expanded={tools} onClick={() => {setTemplates(false);setTools(!tools)}}>
@@ -123,10 +125,10 @@ export function Navbar() {
               <kbd>Ctrl K</kbd>
             </button>
             <Link href="/signin" className="login">
-              My profile
+              {session?.account?"My profile":"Sign in"}
             </Link>
-            <Link href={handle?destination("/templates"):"/signin?next=/templates"} className="start">
-              Get started <ArrowUpRight size={16} />
+            <Link href={session?.account?destination("/templates"):"/signin?mode=register"} className="start">
+              {session?.account?"Create":"Sign up"} <ArrowUpRight size={16} />
             </Link>
             <button
               className="mobileToggle"

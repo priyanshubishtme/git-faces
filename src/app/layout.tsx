@@ -11,7 +11,9 @@ import "./workbench.css";
 import "./custom-studio.css";
 import "./revamp.css";
 import "./refine.css";
+import "./finish.css";
 
+import {Access} from "@/components/Access";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
@@ -30,10 +32,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Navbar />
+        <Access><Navbar />
         <main className="min-h-screen">{children}</main>
         <Footer />
-        <FeedbackWidget />
+        <FeedbackWidget /></Access>
       </body>
     </html>
   );

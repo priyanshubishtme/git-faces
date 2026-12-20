@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { chromium } from "playwright";
 
+import {randomUUID} from "node:crypto"
+import {DatabaseSync} from "node:sqlite"
+import {join} from "node:path"
+const testAccount="qa_"+randomUUID().slice(0,18)
+const password=randomUUID()
+const baseURL=process.env.GITFACES_URL||"http://127.0.0.1:3150"
+assert.ok(["localhost","127.0.0.1"].includes(new URL(baseURL).hostname),"Run account tests against a local server")
 const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
@@ -78,7 +85,15 @@ try {
   }
   await button("Split").click()
   await page.locator(".sideCode pre").first().waitFor()
-  await button("Export README").click();
+  assert.equal((await page.request.get("/api/refresh-kit")).status(),401)
+  await button("Export README").click()
+  const modal=page.locator("dialog.authSheet[open]")
+  await modal.getByRole("button",{name:"Sign up"}).click()
+  await modal.locator("[name=account]").fill(testAccount)
+  await modal.locator("[name=login]").fill("priyanshubishtme")
+  await modal.locator("[name=password]").fill(password)
+  await modal.locator("form button").click()
+  await modal.waitFor({state:"hidden"})
   const zip = await download("Download ZIP");
   assert.ok(zip.file(".github/workflows/gitfaces.yml"))
   assert.ok(zip.file("gitfaces/refresh.mjs"))
@@ -144,14 +159,14 @@ try {
     });
   });
   await button("Connect OpenAI").click()
-  await page.locator("input[type=password]").fill(fake)
+  await page.locator(".aiPane input[type=password]").fill(fake)
   await button("Use key").click()
   await page.locator(".aiPane textarea:visible").fill("Show projects");
   await button("Generate with my key").click();
   await button("Apply layout").click();
   assert.equal(calls, 1);
   await button("Clear key").click();
-  assert.equal(await page.locator("input[type=password]").inputValue(), "");
+  assert.equal(await page.locator(".aiPane input[type=password]").inputValue(), "");
   await page.locator(".savedLayouts summary").click();
   await button("Save layout").click();
   assert.ok(
@@ -239,6 +254,7 @@ try {
     .getByRole("navigation")
     .getByText("Templates", { exact: true })
     .click();
+  await page.getByRole("link",{name:"README designs",exact:true}).first().click()
   await page.waitForURL(/\/templates(\?u=priyanshubishtme)?$/);
   const firstCard=page.locator(".choices > [role=button]").first()
   await firstCard.waitFor()
@@ -283,4 +299,8 @@ try {
   );
 } finally {
   await browser.close();
+  const db=new DatabaseSync(join(process.env.GITFACES_DATA_DIR||".gitfaces-cache","workspace.sqlite"),{readOnly:false})
+  db.exec("PRAGMA foreign_keys=ON")
+  db.prepare("DELETE FROM users WHERE account=?").run(testAccount)
+  db.close()
 }

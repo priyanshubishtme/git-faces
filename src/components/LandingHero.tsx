@@ -42,7 +42,7 @@ export function LandingHero() {
               onChange={(e) => setUser(e.target.value.trim())}
             />
             <button>
-              Start free <ArrowRight size={18} />
+              Preview <ArrowRight size={18} />
             </button>
           </form>
           <div className="alternate"><a href="#features">All tools ↓</a><i/>
@@ -52,7 +52,7 @@ export function LandingHero() {
             <i />
             <a
               href={
-                "/portfolio/builder" +
+                "/portfolio" +
                 (username ? "?u=" + encodeURIComponent(username) : "")
               }
             >

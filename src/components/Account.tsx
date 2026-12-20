@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import type { ProfileData } from "@/lib/types";
 import { WorkspaceShelf } from "./WorkspaceShelf";
-import { remember, remembered } from "./session";
+import { remember } from "./session";
 type Draft = {
   kind: string;
   login: string;
@@ -32,14 +32,12 @@ export async function account(data?: unknown): Promise<Session> {
   return result;
 }
 export function Account() {
-  const [mode, switchMode] = useState("private");
   const [session, update] = useState<Session>({ account: null });
   const [name, edit] = useState("");
   const [goal, select] = useState("open-source");
   const [profile, set] = useState<ProfileData>();
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
-  const [next, path] = useState("/templates");
   async function load(login: string) {
     const res = await fetch("/api/github/" + encodeURIComponent(login));
     const p = await res.json();
@@ -47,20 +45,12 @@ export function Account() {
     return p as ProfileData;
   }
   useEffect(() => {
-    const to = new URLSearchParams(location.search).get("next");
-    if (
-      to &&
-      /^\/(templates|portfolio|portfolio\/builder|builder|tools\/stats)(\?|$)/.test(
-        to,
-      )
-    )
-      path(to);
     let current = true;
     account()
       .then(async (s) => {
         if (!current) return;
         update(s);
-        const user = remembered() || s.login;
+        const user = s.login;
         select(s.goal || localStorage.getItem("gf_goal") || "open-source");
         if (user) {
           edit(user);
@@ -78,35 +68,16 @@ export function Account() {
   }, []);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fields = new FormData(e.currentTarget);
     wait(true);
     fail("");
     try {
-      let p = mode === "login" ? undefined : await load(name);
-      if (mode !== "private" || session.account) {
-        const info = await account({
-          action: session.account ? "profile" : mode,
-          login: p?.login || "unused",
-          goal,
-          account: fields.get("account"),
-          password: fields.get("password"),
-        });
-        const s = await account();
-        update(s);
-        if (!p) p = await load(info.login!);
-        select(s.goal || goal);
-        localStorage.setItem("gf_goal", s.goal || goal);
-      } else localStorage.setItem("gf_goal", goal);
-      if (!p) throw Error("Choose a GitHub profile.");
-      remember(p.login);
-      edit(p.login);
-      set(p);
-      switchMode("private");
-      if (new URLSearchParams(location.search).has("next")) {
-        const url = new URL(next, location.origin);
-        url.searchParams.set("u", p.login);
-        location.assign(url.pathname + url.search);
-      }
+      const p=await load(name)
+      await account({action:"profile",login:p.login,goal})
+      remember(p.login)
+      edit(p.login)
+      set(p)
+      localStorage.setItem("gf_goal",goal)
+      window.dispatchEvent(new Event("accesschange"))
     } catch (e) {
       fail(e instanceof Error ? e.message : "Unable to load profile.");
     } finally {
@@ -121,7 +92,8 @@ export function Account() {
       edit("");
       set(undefined);
       update({ account: null });
-      switchMode("private");
+      window.dispatchEvent(new Event("accesschange"));
+      location.assign("/");
       fail("");
     } catch {
       fail("Sign-out failed. Please try again.");
@@ -131,7 +103,7 @@ export function Account() {
     <div className="wrap accountPage">
       <div>
         <div className="eyebrow">My profile</div>
-        <h1>{profile ? profile.name : "Start your workspace"}</h1>
+        <h1>{profile ? profile.name : "My profile"}</h1>
         {profile && (
           <div className="bioCard">
             <img src={profile.avatarUrl} alt="" />
@@ -142,65 +114,8 @@ export function Account() {
           </div>
         )}
         <div className="accessCard">
-          {session.account ? (
-            <p>
-              Signed in as <b>{session.account}</b>
-            </p>
-          ) : (
-            <div className="accessTabs">
-              {[
-                ["private", "Private"],
-                ["login", "Sign in"],
-                ["register", "Sign up"],
-              ].map(([id, title]) => (
-                <button
-                  key={id}
-                  aria-pressed={mode === id}
-                  onClick={() => {
-                    switchMode(id);
-                    fail("");
-                  }}
-                >
-                  {title}
-                </button>
-              ))}
-            </div>
-          )}
-          <p>
-            {mode === "private" && !session.account
-              ? "No account needed. Your username, goal and saved layouts stay in this browser. GitFaces fetches public GitHub data."
-              : "Save draft stores your edits, including imported Markdown and contact fields, on this server. Use a separate password for GitFaces. This does not verify ownership of a GitHub handle."}
-          </p>
-          <form onSubmit={submit} key={mode}>
-            {mode !== "private" && (
-              <>
-                <label>
-                  GitFaces account
-                  <input
-                    name="account"
-                    required
-                    autoComplete="username"
-                    minLength={3}
-                    maxLength={40}
-                  />
-                </label>
-                <label>
-                  Password · 12 characters minimum
-                  <input
-                    type="password"
-                    required
-                    name="password"
-                    minLength={12}
-                    maxLength={128}
-                    autoComplete={
-                      mode === "login" ? "current-password" : "new-password"
-                    }
-                  />
-                </label>
-              </>
-            )}
-            {mode !== "login" && (
-              <>
+          <p>Signed in as <b>{session.account}</b>. Choose the public profile for new designs.</p>
+          <form onSubmit={submit}>
                 <label>
                   Public GitHub username
                   <input
@@ -220,24 +135,14 @@ export function Account() {
                     <option value="win-clients">Win clients</option>
                   </select>
                 </label>
-              </>
-            )}
             {error && <p role="alert">{error}</p>}
             <button className="btn-primary" disabled={busy}>
-              {busy
-                ? "Loading…"
-                : mode === "register"
-                  ? "Create free account"
-                  : mode === "login"
-                    ? "Sign in"
-                    : profile
-                      ? "Save changes"
-                      : "Continue privately"}
+              {busy?"Saving…":"Save changes"}
             </button>
           </form>
           {(profile || session.account) && (
             <button onClick={leave}>
-              {session.account ? "Sign out" : "Forget profile"}
+              Sign out
             </button>
           )}
         </div>

@@ -178,6 +178,6 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     return e instanceof z.ZodError
       ? error("Invalid workspace settings.")
-      : error("Account storage unavailable. Try private mode.", 503);
+      : error("Account storage unavailable. Please retry later.", 503);
   }
 }

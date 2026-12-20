@@ -1,89 +1,114 @@
 "use client";
-
-import {Rating} from "./Rating";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { MessageSquare, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { MessageSquare, Star, X, CheckCircle2 } from "lucide-react";
 
 export function FeedbackWidget() {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
-
-  if (pathname==="/builder") return null;
-
-  async function submit(e: React.FormEvent) {
+  const path = usePathname();
+  const modal = useRef<HTMLDialogElement>(null);
+  const [stars, rate] = useState(0);
+  const [message, edit] = useState("");
+  const [state, set] = useState("idle");
+  if (path === "/builder") return null;
+  async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!message.trim()) return;
-    setStatus("sending");
+    set("sending");
     try {
-      const res = await fetch("/api/feedback", {
+      const response = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, page: pathname }),
+        body: JSON.stringify({
+          page: path,
+          message: [stars ? stars + "/5" : "", message.trim()]
+            .filter(Boolean)
+            .join(" · "),
+        }),
       });
-      if (!res.ok) throw new Error();
-      setStatus("sent");
-      setMessage("");
-      setTimeout(() => {
-        setOpen(false);
-        setStatus("idle");
-      }, 1400);
+      if (!response.ok) throw Error();
+      set("sent");
+      edit("");
+      rate(0);
     } catch {
-      setStatus("error");
+      set("error");
     }
   }
-
   return (
     <div className="feedbackDock fixed bottom-4 right-4 z-40">
-      {!open ? (
-        <button
-          type="button"
-          aria-label="Feedback" onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-[var(--hairline)] hover:border-[var(--ink)] rounded-xl text-[12px] font-mono uppercase tracking-[0.06em] text-[var(--ink-soft)] transition-colors cursor-pointer"
-        >
-          <MessageSquare className="w-3.5 h-3.5" />
-          <span>Feedback</span>
-        </button>
-      ) : (
-        <div className="feedbackPanel"><form
-          onSubmit={submit}
-          className="w-[300px] bg-white border border-[var(--ink)] rounded-[4px] p-4 grid gap-3"
-        >
-          <div className="flex items-center justify-between">
-            <span className="micro-label text-[var(--ink)]">Send feedback</span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-[var(--ink-mute)] hover:text-[var(--ink)] cursor-pointer"
-              aria-label="Close feedback"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="What should we improve on this screen?"
-            rows={3} minLength={2} maxLength={1000}
-            className="w-full bg-transparent border border-[var(--hairline)] rounded-xl p-2.5 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-mute)] focus:border-[var(--ink)] focus:outline-none resize-none"
-          />
-          {status === "sent" && (
-            <p className="text-[12px] text-[var(--git-add)] font-mono">Thanks — feedback saved.</p>
-          )}
-          {status === "error" && (
-            <p className="text-[12px] text-[var(--git-del)] font-mono">Could not send. Try again.</p>
-          )}
+      <button
+        className="feedbackTrigger"
+        aria-label="Feedback"
+        onClick={() => {
+          set("idle");
+          modal.current?.showModal();
+        }}
+      >
+        <MessageSquare size={16} />
+        <span>Feedback</span>
+      </button>
+      <dialog
+        ref={modal}
+        className="authSheet feedbackSheet"
+        aria-label="Feedback"
+      >
+        <header>
+          <b>Feedback</b>
           <button
-            type="submit"
-            disabled={status === "sending" || !message.trim()}
-            className="btn-primary !py-2 text-[13px] disabled:opacity-50"
+            aria-label="Close feedback"
+            onClick={() => modal.current?.close()}
           >
-            {status === "sending" ? "Sending…" : "Send note"}
+            <X size={19} />
           </button>
-        </form><Rating/></div>
-      )}
+        </header>
+        {state === "sent" ? (
+          <div role="status">
+            <CheckCircle2 />
+            <h2>Thanks for helping us improve.</h2>
+          </div>
+        ) : (
+          <form onSubmit={send}>
+            <fieldset>
+              <legend>How was your experience?</legend>
+              <div className="starRow">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    aria-label={n + " out of 5"}
+                    aria-pressed={stars === n}
+                    type="button"
+                    onClick={() => rate(n === stars ? 0 : n)}
+                  >
+                    <Star
+                      fill={n <= stars ? "currentColor" : "none"}
+                      size={25}
+                    />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              Comments
+              <textarea
+                value={message}
+                onChange={(e) => edit(e.target.value)}
+                maxLength={980}
+                rows={4}
+                placeholder="What worked well? What could be better?"
+              />
+            </label>
+            {state === "error" && (
+              <p role="alert">Couldn’t send feedback. Please try again.</p>
+            )}
+            <button
+              className="btn-primary"
+              disabled={
+                state === "sending" || (!stars && message.trim().length < 2)
+              }
+            >
+              {state === "sending" ? "Sending…" : "Send feedback"}
+            </button>
+          </form>
+        )}
+      </dialog>
     </div>
   );
 }

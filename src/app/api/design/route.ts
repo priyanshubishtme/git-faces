@@ -1,4 +1,9 @@
+import {requireAccount} from "@/lib/access"
+import type {NextRequest} from "next/server"
 import { generateDesign } from "@/lib/designer-server";
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denial=requireAccount(request)
+  if(denial)return denial
+
   return generateDesign(request);
 }

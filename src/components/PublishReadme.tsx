@@ -1,4 +1,5 @@
 "use client";
+import {useAccess} from "./Access"
 import { portable } from "@/lib/portable";
 import { useRef, useState } from "react";
 import { Github, Download, X } from "lucide-react";
@@ -13,6 +14,7 @@ export function PublishReadme({
   markdown: string;
   label?:string;
 }) {
+  const {session,ask}=useAccess()
   const dialog = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState({
     count: 0,
@@ -20,6 +22,10 @@ export function PublishReadme({
     local: false,
   });
   function open() {
+    if(!session?.account){ask("login",reviewExport);return}
+    reviewExport()
+  }
+  function reviewExport(){
     const preview = portable(markdown, location.origin);
     setReview({
       count: preview.files.size,
