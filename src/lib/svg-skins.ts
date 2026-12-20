@@ -1,3 +1,4 @@
+import {renderCommunity} from "./community-render.ts";
 import { resolveTheme } from "./palettes.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml, formatCompact, truncate } from "./utils.ts";
@@ -43,7 +44,7 @@ function renderLangBars(
   if (langs.length === 0) {
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${theme.border}" />`;
   }
-  const total = langs.reduce((s, l) => s + l.percent, 0) || 1;
+  const total = 100;
   let cursor = x;
   const segs: string[] = [];
   for (const l of langs) {
@@ -103,6 +104,8 @@ export function renderReadmeSkinSvg(
   palette: PaletteId = "dark",
   accent: AccentId = "copper",
 ): string {
+  const artwork=renderCommunity(slug,profile);
+  if(artwork)return artwork;
   const t = resolveTheme(palette, accent);
   const name = escapeXml(truncate(profile.name, 26));
   const upperName = escapeXml(truncate(profile.name.toUpperCase(), 20));
@@ -117,7 +120,7 @@ export function renderReadmeSkinSvg(
   const activeDays = escapeXml(profile.contributions.activeDays);
   const busiest = escapeXml(profile.contributions.busiestDay?.count ?? 0);
   const city = escapeXml(profile.weather?.city || profile.location || "Studio");
-  const temp = escapeXml(profile.weather ? `${profile.weather.tempC}°C ${profile.weather.condition}` : "Clear sky");
+  const temp = escapeXml(profile.weather ? `${profile.weather.tempC}°C ${profile.weather.condition}` : "GitHub");
   const topRepo = profile.repos[0];
   const topRepoName = escapeXml(truncate(topRepo?.name || "profile", 22));
 
@@ -173,9 +176,9 @@ export function renderReadmeSkinSvg(
         <rect x="266" y="246" width="16" height="58" fill="#4F3727" />
         <rect x="532" y="246" width="16" height="58" fill="#4F3727" />
         <rect x="300" y="128" width="218" height="104" rx="4" fill="#0B0F12" stroke="#363E52" stroke-width="5" />
-        <text x="314" y="152" font-family="ui-monospace, monospace" font-size="9" fill="#52D970">$ git log --oneline</text>
+        <text x="314" y="152" font-family="ui-monospace, monospace" font-size="9" fill="#52D970">$ gh repo list</text>
         ${commitFeed}
-        <text x="314" y="225" font-family="ui-monospace, monospace" font-size="9" fill="#9DA7BD">${contribs} commits · ${stars} stars<tspan class="caret">_</tspan></text>
+        <text x="314" y="225" font-family="ui-monospace, monospace" font-size="9" fill="#9DA7BD">${contribs} contributions · ${stars} stars<tspan class="caret">_</tspan></text>
         <!-- Mug & Sleeping Cat -->
         <rect x="598" y="252" width="44" height="22" rx="4" fill="#3A4256" />
         <text x="646" y="248" font-family="ui-monospace, monospace" font-size="11" fill="#A0ABC4">z</text>
@@ -203,6 +206,8 @@ export function renderReadmeSkinSvg(
         <rect width="820" height="250" rx="14" fill="#071019" stroke="#1E344D" stroke-width="2" />
         <rect width="820" height="250" rx="14" fill="url(#sig-glow)" />
         <!-- Circular monogram avatar -->
+        <style>@keyframes trace{to{stroke-dashoffset:-314}}</style>
+        <circle cx="84" cy="118" r="50" fill="none" stroke="${t.accent}" stroke-width="2" stroke-dasharray="45 269" style="animation:trace 5s linear infinite"/>
         <circle cx="84" cy="118" r="46" fill="#0F2032" stroke="#2FC3D4" stroke-width="3" />
         <text x="84" y="130" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">${escapeXml(profile.login.slice(0, 2).toUpperCase())}</text>
         <!-- Handle & Title -->
@@ -218,20 +223,22 @@ export function renderReadmeSkinSvg(
     }
 
     case "commit-grid": {
-      const topLang = escapeXml(profile.languages[0]?.name || "TypeScript");
+      const topLang = escapeXml(profile.languages[0]?.name || "Code");
       return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="310" viewBox="0 0 820 310" role="img" aria-label="${name} Commit Grid">
         <rect width="820" height="310" rx="10" fill="#060D09" stroke="#1B3C26" stroke-width="1.5" />
         <!-- Pixel art portrait built from contribution squares -->
         <rect x="28" y="28" width="218" height="218" rx="10" fill="#0B1610" stroke="#1D442A" />
         ${renderPixelAvatarSilhouette(44, 42, 12, "#238636")}
-        <!-- Right column: whoami + git log --graph -->
+        <!-- Right column: whoami and history -->
         <text x="276" y="54" font-family="ui-monospace, monospace" font-size="12" fill="#55C970">~/${login} $ whoami</text>
         ${renderHeatmapRects(profile, { ...t, heat: ["#132619", "#1E5B30", "#2A8A45", "#39C85C", "#78FF96"] }, 276, 68, 7, 2, 34)}
         <text x="276" y="166" font-family="system-ui, sans-serif" font-size="28" font-weight="700" fill="#F0FFF4">${topLang} developer</text>
         <text x="276" y="190" font-family="ui-monospace, monospace" font-size="12" fill="#70A880">📍 ${loc}  ·  @${login}</text>
-        <!-- git log --graph box -->
+        <!-- Commit history -->
         <rect x="276" y="210" width="516" height="72" rx="6" fill="#0A140F" stroke="#1E422B" />
         <text x="292" y="232" font-family="ui-monospace, monospace" font-size="11" fill="#5D8A6B">$ git log --graph --oneline --decorate</text>
+        <style>@keyframes sweep{0%,100%{transform:translateY(0)}50%{transform:translateY(194px)}}</style>
+        <rect x="38" y="40" width="196" height="3" fill="#6fff94" opacity=".66" style="animation:sweep 6s ease-in-out infinite"/>
         <circle cx="298" cy="256" r="4" fill="#39D353" />
         <text x="310" y="260" font-family="ui-monospace, monospace" font-size="12" fill="#78FF96">b362a42 <tspan fill="#E3FFE9">(HEAD -&gt; main)</tspan> ${repos} repos · ${stars} stars · ${contribs} contribs</text>
         <text x="28" y="276" font-family="ui-monospace, monospace" font-size="10" fill="#467554">Best streak: ${streak} days · Active: ${activeDays} days</text>
@@ -253,7 +260,7 @@ export function renderReadmeSkinSvg(
           const sy = 220 - c * 4 + r * 9;
           const lvl = val === 0 ? 0 : val / maxC > 0.72 ? 4 : val / maxC > 0.45 ? 3 : val / maxC > 0.2 ? 2 : 1;
           const topColors = ["#11382E", "#1A6B57", "#2AA387", "#53D8B8", "#B2FFEE"];
-          towers.push(`<g>
+          towers.push(`<g style="transform-box:fill-box;transform-origin:bottom;animation:tower 7s -${c*.14}s infinite">
             <polygon points="${sx},${sy - h} ${sx + 9},${sy + 4 - h} ${sx},${sy + 8 - h} ${sx - 9},${sy + 4 - h}" fill="${topColors[lvl]}" />
             <polygon points="${sx - 9},${sy + 4 - h} ${sx},${sy + 8 - h} ${sx},${sy + 8} ${sx - 9},${sy + 4}" fill="#0D4336" opacity="0.92" />
             <polygon points="${sx + 9},${sy + 4 - h} ${sx},${sy + 8 - h} ${sx},${sy + 8} ${sx + 9},${sy + 4}" fill="#072B22" opacity="0.95" />
@@ -268,7 +275,7 @@ export function renderReadmeSkinSvg(
           </linearGradient>
         </defs>
         <rect width="820" height="310" rx="10" fill="url(#city-bg)" stroke="#185C4C" />
-        <g>${towers.join("")}</g>
+        <style>@keyframes tower{0%,65%,100%{transform:scaleY(1)}80%{transform:scaleY(.65)}}</style><g>${towers.join("")}</g>
         <text x="36" y="54" font-family="ui-monospace, monospace" font-size="11" fill="#53D8B8" letter-spacing="1.6">CONTRIBUTION CITY</text>
         <text x="36" y="106" font-family="system-ui, sans-serif" font-size="42" font-weight="700" fill="#FFFFFF">${contribs}</text>
         <text x="36" y="128" font-family="ui-monospace, monospace" font-size="12" fill="#9BD8C8">contributions in the last year</text>
@@ -303,11 +310,11 @@ export function renderReadmeSkinSvg(
       for (let i = 0; i < 65; i++) {
         const cx = 560 + (i % 13) * 16;
         const cy = 54 + Math.floor(i / 13) * 16;
-        dots.push(`<circle cx="${cx}" cy="${cy}" r="${(i % 3) + 1.5}" fill="${i % 5 === 0 ? "#4AD66D" : "#58A6FF"}" opacity="${(0.25 + ((i * 7) % 10) / 14).toFixed(2)}" />`);
+        dots.push(`<circle style="animation:lit 3s -${i*.12}s infinite" cx="${cx}" cy="${cy}" r="${(i % 3) + 1.5}" fill="${i % 5 === 0 ? "#4AD66D" : "#58A6FF"}" opacity="${(0.25 + ((i * 7) % 10) / 14).toFixed(2)}" />`);
       }
       return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290" role="img" aria-label="${name} Wow profile">
         <rect width="820" height="290" rx="8" fill="#090D14" stroke="#223045" />
-        ${dots.join("")}
+        <style>@keyframes lit{50%{opacity:.13}}</style>${dots.join("")}
         <text x="44" y="54" font-family="ui-monospace, monospace" font-size="11" fill="#58A6FF" letter-spacing="1.6">IDENTITY, WITH SIGNAL</text>
         <text x="44" y="122" font-family="system-ui, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.5" fill="#FFFFFF">${name}</text>
         <text x="44" y="152" font-family="ui-monospace, monospace" font-size="13" fill="#8EA2BA">@${login} · ${bio}</text>
@@ -321,11 +328,11 @@ export function renderReadmeSkinSvg(
     case "night-city": {
       const bars = Array.from({ length: 30 }).map((_, i) => {
         const h = 24 + ((i * 29 + profile.publicRepos * 7) % 108);
-        return `<rect x="${40 + i * 24.5}" y="${228 - h}" width="16" height="${h}" rx="1" fill="${i % 4 === 0 ? t.accent : i % 3 === 0 ? "#46D6E8" : "#1C293B"}" opacity="${(0.38 + (h / 132) * 0.55).toFixed(2)}" />`;
+        return `<rect style="transform-origin:bottom;transform-box:fill-box;animation:play 3s -${i*.14}s infinite" x="${40 + i * 24.5}" y="${228 - h}" width="16" height="${h}" rx="1" fill="${i % 4 === 0 ? t.accent : i % 3 === 0 ? "#46D6E8" : "#1C293B"}" opacity="${(0.38 + (h / 132) * 0.55).toFixed(2)}" />`;
       }).join("");
       return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="280" viewBox="0 0 820 280" role="img" aria-label="${name} ${slug}">
         <rect width="820" height="280" rx="8" fill="#070A12" stroke="#1F2B40" />
-        ${bars}
+        <style>@keyframes play{50%{transform:scaleY(.62)}}</style>${bars}
         <rect width="820" height="280" rx="8" fill="#070A12" opacity="0.38" />
         <text x="44" y="52" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="2">${escapeXml(slug.toUpperCase().replace("-", " "))}</text>
         <text x="44" y="114" font-family="system-ui, sans-serif" font-size="40" font-weight="700" fill="#FFFFFF">${name}</text>
@@ -356,7 +363,7 @@ export function renderReadmeSkinSvg(
           .caret { animation: caret 1s steps(1) infinite; }
         </style>
         <rect width="820" height="300" rx="8" fill="${t.bg}" stroke="${t.border}" stroke-width="2" />
-        ${bars}
+        <style>@keyframes play{50%{transform:scaleY(.62)}}</style>${bars}
         <text x="36" y="34" font-family="ui-monospace, monospace" font-size="11" fill="${t.add}">GITFACES OS v1.0 · TTY0</text>
         <line x1="36" y1="46" x2="784" y2="46" stroke="${t.border}" />
         <text x="36" y="76" font-family="ui-monospace, monospace" font-size="13" fill="${t.add}">$ whoami</text>
@@ -383,7 +390,7 @@ export function renderReadmeSkinSvg(
           const h = Math.max(10, Math.round((val / maxW) * 140));
           const x = 40 + i * 20.5;
           const fill = i % 3 === 0 ? t.accent : i % 2 === 0 ? t.add : t.heat[4];
-          return `<rect x="${x.toFixed(1)}" y="${244 - h}" width="13" height="${h}" rx="2" fill="${fill}" opacity="${(0.55 + (val / maxW) * 0.45).toFixed(2)}" />`;
+          return `<rect style="transform-origin:bottom;transform-box:fill-box;animation:play 5s -${i*.14}s infinite" x="${x.toFixed(1)}" y="${244 - h}" width="13" height="${h}" rx="2" fill="${fill}" opacity="${(0.55 + (val / maxW) * 0.45).toFixed(2)}" />`;
         })
         .join("");
       const billboards = profile.languages
@@ -401,7 +408,7 @@ export function renderReadmeSkinSvg(
         <text x="40" y="44" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="1.4">NEON SKYLINE · 36 WEEKS</text>
         <text x="40" y="76" font-family="system-ui, sans-serif" font-size="28" font-weight="600" fill="${t.ink}">${name}</text>
         ${billboards}
-        ${bars}
+        <style>@keyframes play{50%{transform:scaleY(.62)}}</style>${bars}
         <line x1="40" y1="244" x2="780" y2="244" stroke="${t.border}" stroke-width="1.5" />
         <text x="40" y="268" font-family="ui-monospace, monospace" font-size="11" fill="${t.inkMute}">@${login}  ·  ${contribs} contributions  ·  ${stars} stars  ·  ${repos} public repos</text>
       </svg>`;
@@ -423,7 +430,7 @@ export function renderReadmeSkinSvg(
             <line x1="540" y1="152" x2="${cx.toFixed(0)}" y2="${cy.toFixed(0)}" stroke="${t.border}" stroke-dasharray="2 3" />
             <circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${(rad + 5).toFixed(1)}" fill="${escapeXml(col)}" opacity="0.18" />
             <circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${rad.toFixed(1)}" fill="${escapeXml(col)}" />
-            <text x="${(cx + rad + 5).toFixed(0)}" y="${(cy + 4).toFixed(0)}" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkSoft}">${escapeXml(truncate(r.name, 14))}</text>
+            <text text-anchor="${cx>665?"end":"start"}" x="${(cx>665?cx-rad-5:cx+rad+5).toFixed(0)}" y="${(cy + 4).toFixed(0)}" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkSoft}">${escapeXml(truncate(r.name, 14))}</text>
           </g>`;
         })
         .join("");
@@ -432,6 +439,8 @@ export function renderReadmeSkinSvg(
         <ellipse cx="540" cy="152" rx="210" ry="88" fill="none" stroke="${t.border}" opacity="0.6" />
         <ellipse cx="540" cy="152" rx="135" ry="56" fill="none" stroke="${t.border}" opacity="0.45" />
         ${nodes}
+        <style>@keyframes orbit{to{transform:rotate(360deg)}}</style>
+        <g style="transform-origin:540px 152px;animation:orbit 10s linear infinite"><circle cx="540" cy="113" r="4" fill="${t.accent}"/><circle cx="540" cy="213" r="3" fill="${t.ink}"/></g>
         <circle cx="540" cy="152" r="14" fill="${t.ink}" />
         <text x="36" y="54" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="1.4">REPO GALAXY</text>
         <text x="36" y="96" font-family="system-ui, sans-serif" font-size="28" font-weight="600" fill="${t.ink}">${name}</text>
@@ -475,8 +484,8 @@ export function renderReadmeSkinSvg(
           </linearGradient>
         </defs>
         <rect width="820" height="300" rx="12" fill="${t.bg}" stroke="${t.border}" />
-        <rect x="18" y="18" width="784" height="264" rx="10" fill="url(#holo)" opacity="0.35" stroke="${t.accent}" stroke-width="1.5" />
-        <text x="44" y="54" font-family="ui-monospace, monospace" font-size="11" fill="${t.ink}" letter-spacing="2">COLLECTOR EDITION · ${escapeXml(profile.languages[0]?.name || "BUILDER").toUpperCase()}</text>
+        <style>@keyframes foil{50%{opacity:.75}}</style><rect style="animation:foil 5s ease-in-out infinite" x="18" y="18" width="784" height="264" rx="10" fill="url(#holo)" opacity="0.35" stroke="${t.accent}" stroke-width="1.5" />
+        <text x="44" y="54" font-family="ui-monospace, monospace" font-size="11" fill="${t.ink}" letter-spacing="2">COLLECTOR EDITION · ${escapeXml((profile.languages[0]?.name || "BUILDER").toUpperCase())}</text>
         <text x="776" y="54" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="${t.accent}">HP ${contribs}</text>
         <text x="44" y="114" font-family="system-ui, sans-serif" font-size="40" font-weight="700" fill="${t.ink}">${name}</text>
         <text x="44" y="140" font-family="ui-monospace, monospace" font-size="13" fill="${t.inkSoft}">@${login} · ${loc}</text>
@@ -531,7 +540,7 @@ export function renderReadmeSkinSvg(
         <rect x="0" y="0" width="820" height="28" fill="#000000" />
         <rect x="0" y="232" width="820" height="28" fill="#000000" />
         <text x="410" y="88" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="4">A GITHUB PRODUCTION</text>
-        <text x="410" y="144" text-anchor="middle" font-family="system-ui, sans-serif" font-size="44" font-weight="700" letter-spacing="2" fill="${t.ink}">${name.toUpperCase()}</text>
+        <style>@keyframes titles{50%{letter-spacing:6px;opacity:.7}}</style><text style="animation:titles 8s ease-in-out infinite" x="410" y="144" text-anchor="middle" font-family="system-ui, sans-serif" font-size="44" font-weight="700" letter-spacing="2" fill="${t.ink}">${upperName}</text>
         <text x="410" y="176" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="${t.inkMute}">FEATURING ${repos} REPOS  ·  ${stars} STARS  ·  ${contribs} CONTRIBUTIONS</text>
       </svg>`;
     }
@@ -540,7 +549,7 @@ export function renderReadmeSkinSvg(
     default: {
       return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="280" viewBox="0 0 820 280" role="img" aria-label="${name} Recruiter-ready README">
         <rect width="820" height="280" rx="6" fill="${t.bg}" stroke="${t.border}" />
-        <text x="36" y="42" font-family="ui-monospace, monospace" font-size="10" fill="${t.accent}" letter-spacing="1.6">GITHUB PROFILE · ${loc.toUpperCase()}</text>
+        <text x="36" y="42" font-family="ui-monospace, monospace" font-size="10" fill="${t.accent}" letter-spacing="1.6">GITHUB PROFILE · ${escapeXml(truncate((profile.location||"Earth").toUpperCase(),24))}</text>
         <text x="36" y="82" font-family="system-ui, sans-serif" font-size="32" font-weight="600" letter-spacing="-0.6" fill="${t.ink}">${name}</text>
         <text x="36" y="106" font-family="ui-monospace, monospace" font-size="12" fill="${t.inkMute}">@${login}</text>
         <text x="36" y="134" font-family="system-ui, sans-serif" font-size="14" fill="${t.inkSoft}">${bio}</text>

@@ -39,21 +39,20 @@ export type ProfileData = {
   contributions: {
     total: number;
     days: ContributionDay[];
-    commits: number;
-    prs: number;
-    issues: number;
+    commits?: number;
+    prs?: number;
+    issues?: number;
     currentStreak: number;
     bestStreak: number;
     activeDays: number;
     busiestDay?: { date: string; count: number };
-    estimated?: boolean;
   };
   languages: LanguageStat[];
   repos: RepoStat[];
   pinned: string[];
   currentReadme?: string;
   weather?: { city: string; tempC: number; condition: string };
-  source: "live" | "cache" | "sample";
+  source: "live" | "cache";
   fetchedAt: string;
 };
 

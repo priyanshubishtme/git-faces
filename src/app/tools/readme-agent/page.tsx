@@ -1,27 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import {exportCode} from "@/lib/portable"
+import { useEffect,useState } from "react";
 import { Check, Copy, Sparkles } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {PublishReadme} from "@/components/PublishReadme";
+import type {ProfileData} from "@/lib/types";
 import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
 export default function ReadmeAgentPage() {
   const [prompt, setPrompt] = useState("Minimal recruiter-ready README with my top TypeScript repos and a workflow diagram");
-  const [username, setUsername] = useState("priyanshubishtme");
+  const [username, setUsername] = useState("");
+  useEffect(()=>{try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
   const [output, setOutput] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const [status,setStatus]=useState("")
+  const [login,setLogin]=useState("")
   async function generate(e: React.FormEvent) {
     e.preventDefault();
     const clean = sanitizeUsername(username) || "priyanshubishtme";
-    let profile = buildSampleProfile(clean);
+    let profile:ProfileData
+    setOutput("")
+    setStatus("Loading GitHub profile…")
     try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}?fallback=1`);
-      if (res.ok) profile = await res.json();
+      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
+      if(!res.ok)throw Error()
+      profile=await res.json()
+      setLogin(profile.login)
+      setStatus("")
     } catch {
-      // keep sample fallback
+      setStatus("Could not load this GitHub account. Check the username and try again.");return
     }
 
     const lower = prompt.toLowerCase();
@@ -58,6 +68,7 @@ export default function ReadmeAgentPage() {
     setOutput(md);
   }
 
+  const code=typeof window==="undefined"?"":exportCode(output,location.origin)
   return (
     <div className="mx-auto max-w-[1040px] px-5 sm:px-8 pt-24 pb-20 grid gap-8">
       <div className="grid gap-2 border-b border-[var(--hairline)] pb-8">
@@ -66,9 +77,10 @@ export default function ReadmeAgentPage() {
           README Agent
         </h1>
         <p className="text-[16px] text-[var(--ink-soft)]">
-          Ask for a README, watch it build live.
+          Use keywords to pick a template and generate Markdown from your GitHub profile.
         </p>
       </div>
+
 
       <form onSubmit={generate} className="hairline-card p-6 grid gap-4">
         <div className="grid sm:grid-cols-[220px_1fr] gap-4">
@@ -106,6 +118,8 @@ export default function ReadmeAgentPage() {
         </div>
       </form>
 
+      {status&&<p role="status">{status}</p>}
+      {output&&<div><PublishReadme username={login} markdown={output}/></div>}
       {output && (
         <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
@@ -113,7 +127,7 @@ export default function ReadmeAgentPage() {
             <button
               type="button"
               onClick={async () => {
-                await navigator.clipboard.writeText(output);
+                await navigator.clipboard.writeText(code);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1600);
               }}
@@ -124,7 +138,7 @@ export default function ReadmeAgentPage() {
             </button>
           </div>
           <pre className="p-5 font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words text-[#C9D1D9]">
-            {output}
+            {code}
           </pre>
         </div>
       )}

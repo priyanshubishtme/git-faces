@@ -1,12 +1,16 @@
+import {editions} from "./editions.ts";
+import {motionThemes} from "./motion-themes.ts";
+import { COMMUNITY } from "./community.ts";
 import type { PortfolioSkinMeta, ProfileData, ReadmeSkinMeta } from "./types.ts";
 
 export const README_SKINS: ReadmeSkinMeta[] = [
+  ...COMMUNITY,
   {
     slug: "pixel-studio",
     name: "Pixel Studio",
-    description: "An animated pixel room: your weather, your commits, your languages.",
+    description: "An animated pixel room: your location, projects and languages.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Animated", "Open source"],
     animated: true,
     palettes: ["dark", "warm", "jewel"],
@@ -19,9 +23,9 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "signature-profile",
     name: "Signature profile",
-    description: "The full reference-style README with glowing header, repo gauges, and whoami block.",
+    description: "A glowing monogram, introduction and profile statistics.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Reference", "Technical"],
     animated: true,
     palettes: ["dark", "jewel", "warm"],
@@ -36,7 +40,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
     name: "Contribution City",
     description: "Your year of contributions rendered as a 3D isometric skyline.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Animated", "Technical"],
     animated: true,
     palettes: ["dark", "warm", "jewel", "light"],
@@ -51,7 +55,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
     name: "Commit Grid",
     description: "Everything drawn in contribution squares, plus a git log --graph bio.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Technical", "Hiring", "Open source"],
     animated: true,
     palettes: ["terminal", "dark", "light", "warm"],
@@ -66,7 +70,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
     name: "Showcase",
     description: "The full profile, one click — crisp stat grid and shipping highlights.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Hiring", "Reference"],
     animated: false,
     palettes: ["dark", "warm", "light"],
@@ -79,9 +83,9 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "wow-profile",
     name: "Wow profile",
-    description: "3D wordmark paired with a minimal ASCII-dot portrait and signal stats.",
+    description: "A bold wordmark with pulsing lights and GitHub stats.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Technical"],
     animated: true,
     palettes: ["dark", "jewel", "terminal"],
@@ -108,9 +112,9 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "playable-signal",
     name: "Playable Signal",
-    description: "Contribution activity turned into a playable arcade signal run.",
+    description: "A pixel runner moves across your contribution history.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Animated", "Open source"],
     animated: true,
     palettes: ["terminal", "dark", "jewel"],
@@ -140,7 +144,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
     name: "Cinematic",
     description: "Animated widgets, full motion widescreen header with live activity pulse.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Animated"],
     animated: true,
     palettes: ["dark", "jewel", "warm"],
@@ -155,7 +159,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
     name: "Night City",
     description: "Deep midnight horizon with glowing language lights and active commit towers.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Animated"],
     animated: true,
     palettes: ["dark", "jewel", "terminal"],
@@ -185,7 +189,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
     name: "Holo Card",
     description: "Collector-style holographic developer card featuring streak, stars, and top stack.",
     kind: "readme",
-    tier: "pro",
+    tier: "free",
     tags: ["Creative", "Animated", "Community"],
     animated: true,
     palettes: ["jewel", "dark", "warm"],
@@ -256,6 +260,8 @@ export const README_SKINS: ReadmeSkinMeta[] = [
 ];
 
 export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
+  ...editions,
+  ...motionThemes,
   {
     slug: "kinetic-editorial",
     name: "Kinetic Editorial",
@@ -291,7 +297,7 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
   {
     slug: "terminal-os",
     name: "Portfolio OS",
-    description: "Interactive shell and tabbed file explorer where visitors inspect your shipped code like a repo.",
+    description: "A terminal-style project index with a command prompt and a green-on-black palette.",
     kind: "portfolio",
     tier: "free",
     style: "Technical",
@@ -325,7 +331,7 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
     name: "The Room",
     description: "Spatial 3D-inspired studio card layout with depth cards for repos, metrics, and contact.",
     kind: "portfolio",
-    tier: "pro",
+    tier: "free",
     style: "3D",
     tags: ["3D", "Creative", "Product"],
     animated: true,
@@ -339,9 +345,9 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
   {
     slug: "collector-card",
     name: "Collector Card",
-    description: "Interactive developer trading card front & back showing your stats, streak, and top builds.",
+    description: "A collectible profile card with a foil border, statistics and featured projects.",
     kind: "portfolio",
-    tier: "pro",
+    tier: "free",
     style: "Product",
     tags: ["Product", "Creative", "3D"],
     animated: true,
@@ -373,7 +379,7 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
     name: "Immersive Engineer",
     description: "High-contrast dark product showcase built for senior systems and full-stack engineers.",
     kind: "portfolio",
-    tier: "pro",
+    tier: "free",
     style: "Technical",
     tags: ["Technical", "Product", "Hiring"],
     animated: true,

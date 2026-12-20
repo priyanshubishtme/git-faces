@@ -7,7 +7,7 @@ export default async function PortfolioBuilderPage({
 }) {
   const params = await searchParams;
   return (
-    <PortfolioBuilderWizard
+    <PortfolioBuilderWizard key={JSON.stringify(params)}
       initialUsername={params.u || ""}
       initialTemplate={params.template || "kinetic-editorial"}
     />

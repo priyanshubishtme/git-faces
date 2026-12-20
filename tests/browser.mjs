@@ -1,0 +1,271 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import JSZip from "jszip";
+import { chromium } from "playwright";
+
+const browser = await chromium.launch({
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({
+    baseURL: process.env.GITFACES_URL || "http://127.0.0.1:3150",
+    viewport: { width: 1440, height: 960 },
+    reducedMotion: "reduce",
+  });
+  page.setDefaultTimeout(12000)
+  const errors = [];
+  const blocked = await page.request.post("/api/account",{headers:{Origin:"https://example.org"},data:{action:"logout"}})
+  assert.equal(blocked.status(),403)
+  async function enterProfile(){
+    await page.getByLabel("GitHub username").fill("priyanshubishtme")
+    await button("Load profile").click()
+  }
+  page.on("pageerror", (e) => errors.push(e.message));
+  const button = (name) => page.getByRole("button", { name }).first();
+  async function download(name) {
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      button(name).click(),
+    ]);
+    return JSZip.loadAsync(await readFile(await file.path()));
+  }
+  await page.goto("/");
+  const status = await page.evaluate(
+    async () =>
+      (
+        await fetch("/api/design", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        })
+      ).status,
+  );
+  assert.equal(
+    status,
+    401,
+    "Same-origin requests must reach the missing-key check",
+  );
+  await button("Stack layers").click();
+  await button("Expand").click();
+  await button("Rotate model").click();
+  await button("Reset model").click();
+  await button("Portfolio").click();
+  await page.locator(".tile iframe").nth(2).waitFor({state:"attached"});assert.equal(await page.locator(".tile iframe").count(), 3);
+  await page.keyboard.press("Control+k");
+  const field = page.getByRole("dialog").getByRole("textbox");
+  await field.fill("Commit Grid");
+  await field.press("Enter");
+  await page.waitForURL("**/templates?skin=commit-grid");await enterProfile()
+  await page
+    .locator("#preview")
+    .getByText("Commit Grid", { exact: true })
+    .first()
+    .waitFor();
+  await page.locator(".choices img").first().waitFor();
+  const broken = await page
+    .locator(".choices img")
+    .evaluateAll(async (images) => {
+      await Promise.all(
+        images.map((img) => {
+          img.loading = "eager";
+          return img.decode().catch(() => {});
+        }),
+      );
+      return images.filter((img) => !img.naturalWidth).map((img) => img.src);
+    });
+  assert.deepEqual(broken, []);
+  await button("Export README").click();
+  const zip = await download("Download ZIP");
+  assert.ok(zip.file(".github/workflows/gitfaces.yml"))
+  assert.ok(zip.file("gitfaces/refresh.mjs"))
+  assert.match(
+    await zip.file("README.md").async("string"),
+    /gitfaces\/card-1.svg/,
+  );
+  assert.match(
+    await zip.file("gitfaces/card-1.svg").async("string"),
+    /Commit Grid/,
+  );
+  await page.keyboard.press("Escape");
+  await page.goto("/builder?u=priyanshubishtme");
+  await button("Mobile canvas").click()
+  await page.waitForFunction(()=>document.querySelector(".paper")?.clientWidth<=375)
+  await button("Desktop canvas").click()
+  await button("Move selected section right").click()
+  await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
+  await button("Move selected section left").click()
+  await button("Export README").click();
+  const custom = await download("Download ZIP");
+  assert.ok(
+    Object.keys(custom.files).filter((path) => path.endsWith(".svg")).length >
+      1,
+  );
+  await page.keyboard.press("Escape");
+  await page.goto("/builder?tab=import&u=priyanshubishtme");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "README.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# Local import check"),
+  });
+  await button("Add to README").click();
+  await button("Code").click();
+  assert.match(
+    await page.locator("#preview pre:visible").innerText(),
+    /Local import check/,
+  );
+  await button("Design with AI").click();
+  await page.locator(".aiPane").waitFor()
+  await button("Design with AI").click()
+  await page.locator(".aiPane").waitFor({state:"hidden"})
+  await button("Design with AI").click()
+  const fake = "sk-placeholder-not-a-real-key";
+  let calls = 0;
+  await page.route("**/api/design", async (route) => {
+    calls++;
+    assert.equal(route.request().headers().authorization, "Bearer " + fake);
+    assert.doesNotMatch(
+      route.request().postData(),
+      /Local import check|placeholder-not-a-real/,
+    );
+    await route.fulfill({
+      json: {
+        name: "Mock design",
+        hero: "vinyl-sleeve",
+        blocks: ["hero", "snake"],
+        role: "Designer",
+        phrase: "Explore",
+        palette: "dark",
+        accent: "green",
+      },
+    });
+  });
+  await button("Connect OpenAI").click()
+  await page.locator("input[type=password]").fill(fake)
+  await button("Use key").click()
+  await page.locator(".aiPane textarea:visible").fill("Show projects");
+  await button("Generate with my key").click();
+  await button("Apply layout").click();
+  assert.equal(calls, 1);
+  await button("Clear key").click();
+  assert.equal(await page.locator("input[type=password]").inputValue(), "");
+  await page.locator(".savedLayouts summary").click();
+  await button("Save layout").click();
+  assert.ok(
+    !(await page.evaluate(
+      (token) => JSON.stringify(localStorage).includes(token),
+      fake,
+    )),
+  );
+  await button("Export README").click();
+  const art = await download("Download ZIP");
+  const readme = await art.file("README.md").async("string");
+  assert.match(readme, /Local import check/);
+  assert.doesNotMatch(readme, /localhost|127\.0\.0\.1|placeholder-not-a-real/);
+  assert.match(
+    await art.file("gitfaces/card-1.svg").async("string"),
+    /MIT License/,
+  );
+  assert.match(
+    await art.file("gitfaces/card-2.svg").async("string"),
+    /Contribution snake/,
+  );
+  await page.goto("/signin");
+  await page.getByText("Mock design").first().waitFor();
+  await page.goto("/portfolio/builder?u=priyanshubishtme");
+  await button(/Continue to customize/i).click();
+  await page.getByText("Appearance & projects",{exact:true}).click()
+  await page.getByLabel("Headline style").selectOption("mono")
+  await page.getByLabel("Motion",{exact:true}).uncheck()
+  await page.locator(".styleKit div input").first().check()
+  await page.waitForFunction(()=>document.querySelector('iframe[title="Portfolio preview"]')?.srcdoc.includes("h1{font-family:monospace}"))
+  await page.getByText("Appearance & projects",{exact:true}).click()
+  await page
+    .getByPlaceholder(/Custom headline/)
+    .fill("A custom portfolio headline");
+  await button(/Review draft/i).click();
+  await button(/Publish options/i).click();
+  const site = await download(/Download ZIP/);
+  const markup=await site.file("index.html").async("string")
+  assert.match(markup,/h1\{font-family:monospace\}/)
+  assert.equal(markup.match(/class="repo-card"/g)?.length,1)
+  assert.match(
+    await site.file("index.html").async("string"),
+    /A custom portfolio headline/,
+  );
+  await page.goto("/tools/stats?u=priyanshubishtme");
+  await page.getByRole("combobox", { name: "Component" }).selectOption("ring");
+  await button("dracula").click();
+  const [svgFile] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByText("Download SVG", { exact: true }).click(),
+  ]);
+  assert.equal(svgFile.suggestedFilename(), "ring.svg");
+  const svg = await readFile(await svgFile.path(), "utf8");
+  assert.match(svg, /Language wheel/);
+  assert.match(svg, /#282a36/);
+  await button("Export ZIP").click();
+  const bundle = await download("Download ZIP");
+  assert.equal(await bundle.file("gitfaces/card-1.svg").async("string"), svg);
+  assert.match(
+    await bundle.file("README.md").async("string"),
+    /gitfaces\/card-1.svg/,
+  );
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  const [studio]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Open in Custom Studio").click()])
+  await studio.waitForSelector('img[src*="/widget/ring/"][src*="theme=dracula"]');
+  await page.goto("/inspiration?u=priyanshubishtme");
+  await page.getByRole("searchbox").fill("cassidoo");
+  const [layout]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Use layout →", { exact: true }).click()])
+  await layout.waitForSelector('img[src*="/skin/editorial-zine/"]');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await button("Toggle menu").click();
+  await page
+    .getByRole("navigation")
+    .getByText("Templates", { exact: true })
+    .click();
+  await page.waitForURL(/\/templates(\?u=priyanshubishtme)?$/);
+  const firstCard=page.locator(".choices > [role=button]").first()
+  await firstCard.waitFor()
+  assert.ok(await firstCard.evaluate(e=>e.clientHeight>=120 && e.scrollHeight<=e.clientHeight+1),"Mobile template collapsed")
+  await page.locator(".jump a").last().click();
+  await page.waitForURL(/\/templates.*#preview/);
+  for (const url of [
+    "/portfolio/builder?u=priyanshubishtme",
+    "/portfolio",
+    "/pricing",
+    "/signin",
+    "/tools/github-wrapped",
+    "/tools/avatars",
+    "/tools/stats",
+    "/inspiration",
+    "/inspiration?group=Portfolio",
+    "/tools/readme-agent",
+    "/blog",
+    "/learn/portfolio-tutorial",
+    "/learn/readme-tutorial",
+    "/p/priyanshubishtme",
+    "/portfolio/template/the-room",
+  ]) {
+    const res = await page.goto(url);
+    assert.ok(res.ok(), url);
+    if (url.startsWith("/portfolio/builder"))
+      assert.ok(
+        await page
+          .locator(".steps")
+          .evaluate((e) => e.scrollWidth <= e.clientWidth),
+      );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      url,
+    );
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "Desktop and phone checks passed, including 3D controls, search, previews and ZIP exports.",
+  );
+} finally {
+  await browser.close();
+}

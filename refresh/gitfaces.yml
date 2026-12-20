@@ -1,0 +1,30 @@
+name: Refresh GitFaces
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: gitfaces-refresh
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Refresh public data
+        run: node gitfaces/refresh.mjs
+      - name: Save changed cards and README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u -- README.md gitfaces
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh GitFaces profile"
+            git push
+          fi

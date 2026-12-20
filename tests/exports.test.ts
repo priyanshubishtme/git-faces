@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import JSZip from "jszip";
+import { buildSampleProfile } from "./profile-fixture.ts";
+import { buildStaticPortfolioHtml } from "../src/lib/portfolio-generator.ts";
+import { readmeBundle } from "../src/lib/readme-bundle.ts";
+import { PORTFOLIO_SKINS, README_SKINS } from "../src/lib/skin-catalog.ts";
+import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
+import { portfolioStyles } from "../src/lib/portfolio-styles.ts";
+
+const profile = buildSampleProfile("octocat");
+test("Every theme exports custom text, escapes HTML and omits hidden sections", () => {
+  for (const { slug } of PORTFOLIO_SKINS) {
+    assert.ok(portfolioStyles(slug));
+    const html = buildStaticPortfolioHtml({
+      slug,
+      profile,
+      customHeadline: "A&B",
+      customIntro: "<test>",
+      availability: "On sabbatical",
+      showStats: false,
+      showRepos: false,
+      showLanguages: false,
+    });
+    assert.match(html, /A&amp;B/);
+    assert.match(html, /&lt;test&gt;/);
+    assert.match(html, /On sabbatical/);
+    assert.doesNotMatch(html, /<section/);
+  }
+});
+test("Standalone README includes local artwork once for repeated references", async () => {
+  const origin = "http://localhost:3000";
+  const src = origin + "/api/skin/commit-grid/octocat.svg?palette=dark";
+  const md =
+    '<img src="' +
+    src +
+    '"><source srcset="' +
+    src +
+    '"><img src="https://example.org/logo.svg">';
+  let calls = 0;
+  const bytes = await readmeBundle(md, origin, async (url) => {
+    assert.equal(url, src);
+    calls++;
+    return "<svg />";
+  });
+  const zip = await JSZip.loadAsync(bytes);
+  assert.equal(calls, 1);
+  assert.equal(
+    await zip.file("README.md")!.async("string"),
+    md.replaceAll(src, "gitfaces/card-1.svg"),
+  );
+  assert.equal(
+    await zip.file("gitfaces/card-1.svg")!.async("string"),
+    "<svg />",
+  );
+});
+test("SVG comments conform to XML", () => {
+  for (const skin of README_SKINS) {
+    const svg = renderReadmeSkinSvg(skin.slug, profile, "dark", "copper");
+    for (const match of svg.matchAll(/<!--([\s\S]*?)-->/g))
+      assert.doesNotMatch(match[1], /--|-$/, skin.slug);
+  }
+});

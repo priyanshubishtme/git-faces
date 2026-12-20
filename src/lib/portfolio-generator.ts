@@ -1,3 +1,5 @@
+import {editionArt} from "./editions.ts";
+import { portfolioStyles } from "./portfolio-styles.ts";
 import { getPortfolioSkin } from "./skin-catalog.ts";
 import type { Goal, ProfileData, Tone } from "./types.ts";
 import { escapeXml } from "./utils.ts";
@@ -13,11 +15,11 @@ export function rewriteCopyByToneAndGoal(
   const goalPhrase: Record<Goal, { label: string; cta: string }> = {
     "get-hired": {
       label: "open to engineering roles where craft and speed matter",
-      cta: "View GitHub & Résumé",
+      cta: "View GitHub",
     },
     "win-clients": {
       label: "helping teams ship reliable products from idea to launch",
-      cta: "Start a project",
+      cta: "Find me on GitHub",
     },
     "open-source": {
       label: "maintaining open-source tools built in public",
@@ -27,7 +29,7 @@ export function rewriteCopyByToneAndGoal(
 
   const toneMap: Record<Tone, { headline: string; intro: string }> = {
     premium: {
-      headline: `${profile.name} builds considered ${topLang} software.`,
+      headline: `${profile.name} builds with ${topLang}.`,
       intro: `${profile.bio || `${firstName} turns complex ideas into calm, dependable tools.`} Currently ${goalPhrase[goal].label}.`,
     },
     technical: {
@@ -60,18 +62,29 @@ export function buildStaticPortfolioHtml(params: {
   slug: string;
   tone?: Tone;
   goal?: Goal;
+  font?: "original"|"serif"|"mono"|"sans";
+  accentColor?: string;
+  motion?:boolean;
+  projects?:string[];
+  customHeadline?: string;
+  customIntro?: string;
+  availability?: string;
+  showStats?: boolean;
+  showLanguages?: boolean;
+  showRepos?: boolean;
 }): string {
   const { profile, slug, tone = "premium", goal = "get-hired" } = params;
   const skin = getPortfolioSkin(slug);
   const bg = skin?.bgHex ?? "#FBF6EC";
   const fg = skin?.fgHex ?? "#0A0A0A";
-  const accent = skin?.accentHex ?? "#C4572B";
+  const accent = params.accentColor&&/^#[0-9a-f]{6}$/i.test(params.accentColor)?params.accentColor:skin?.accentHex ?? "#C4572B";
   const isDark = bg.startsWith("#0") || bg.startsWith("#1");
   const mute = isDark ? "#A19A90" : "#5F584F";
   const line = isDark ? "#2A2622" : "#E4DBD2";
   const copy = rewriteCopyByToneAndGoal(profile, tone, goal);
 
-  const repoCards = profile.repos
+  const chosen=params.projects?.length?params.projects.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos
+  const repoCards = chosen
     .slice(0, 6)
     .map(
       (r) => `
@@ -131,7 +144,8 @@ export function buildStaticPortfolioHtml(params: {
     .lead { font-size: 18px; color: var(--mute); max-width: 58ch; margin-bottom: 28px; }
     .cta { display: inline-block; background: var(--fg); color: var(--bg); text-decoration: none; padding: 12px 20px; border-radius: 3px; font-weight: 500; font-size: 14px; }
     .cta:hover { opacity: 0.88; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 24px 0; margin: 48px 0; }
+    .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; font-variant-numeric:tabular-nums; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 24px 0; margin: 48px 0; }
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .stat-num { font-size: 28px; font-weight: 600; display: block; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
     .repo-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 20px; transition: border-color 150ms ease; }
@@ -143,6 +157,14 @@ export function buildStaticPortfolioHtml(params: {
     .lang-row { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); padding: 6px 12px; border-radius: 3px; font-size: 13px; }
     .lang-dot { width: 8px; height: 8px; border-radius: 99px; }
     footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    body {overflow-wrap:anywhere}
+    header,.repo-head{gap:12px;flex-wrap:wrap}
+    .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+    .cta + section{margin-top:42px}
+    ${portfolioStyles(slug)}
+    ${params.font==="serif"?"h1{font-family:Georgia,serif}":params.font==="mono"?"h1{font-family:monospace}":params.font==="sans"?"h1{font-family:system-ui,sans-serif}":""}
+    ${params.motion===false?"*,*::before,*::after{animation:none!important;transition:none!important}":""}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
@@ -152,31 +174,44 @@ export function buildStaticPortfolioHtml(params: {
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
-      <span class="mono" style="color:var(--accent)">${escapeXml(profile.location || "Developer Portfolio")}</span>
-      <h1>${escapeXml(copy.headline)}</h1>
-      <p class="lead">${escapeXml(copy.intro)}</p>
+      ${editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
+      <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
+      <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
+      <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>
       <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(copy.ctaLabel)} →</a>
 
-      <section class="stats">
+      ${
+        params.showStats === false
+          ? ""
+          : `<section class="stats">
         <div><span class="stat-num">${profile.publicRepos}</span><span class="mono mute">Repositories</span></div>
         <div><span class="stat-num">${profile.totalStars}</span><span class="mono mute">Stars earned</span></div>
         <div><span class="stat-num">${profile.contributions.total}</span><span class="mono mute">Contributions</span></div>
         <div><span class="stat-num">${profile.contributions.bestStreak}d</span><span class="mono mute">Best streak</span></div>
-      </section>
+      </section>`
+      }
 
-      <section>
+      ${
+        params.showRepos === false
+          ? ""
+          : `<section>
         <div class="mono mute">Selected work</div>
         <div class="grid">
           ${repoCards}
         </div>
-      </section>
+      </section>`
+      }
 
-      <section style="margin-top:48px">
+      ${
+        params.showLanguages === false
+          ? ""
+          : `<section style="margin-top:48px">
         <div class="mono mute">Languages</div>
         <div class="langs">
           ${langsHtml}
         </div>
-      </section>
+      </section>`
+      }
     </main>
     <footer>
       <span class="mono mute">© ${new Date().getFullYear()} ${escapeXml(profile.name)}</span>

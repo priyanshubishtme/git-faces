@@ -2,23 +2,26 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "@/components/LiveProfile";
 import type { ProfileData } from "@/lib/types";
 import { formatCompact, sanitizeUsername } from "@/lib/utils";
 
-export default function GithubWrappedPage() {
+export default function GithubWrappedPage(){return <LiveProfile>{data=><Report data={data}/>}</LiveProfile>}
+function Report({data}:{data:ProfileData}){
   const [input, setInput] = useState("");
-  const [profile, setProfile] = useState<ProfileData>(() => buildSampleProfile("priyanshubishtme"));
+  const [profile, setProfile] = useState<ProfileData>(data);
   const [loading, setLoading] = useState(false);
 
+  const [error,setError]=useState(false)
   async function load(e: React.FormEvent) {
     e.preventDefault();
     const clean = sanitizeUsername(input);
     if (!clean) return;
-    setLoading(true);
+    setError(false);setLoading(true);
     try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}?fallback=1`);
-      if (res.ok) setProfile((await res.json()) as ProfileData);
+      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
+      if(!res.ok)throw Error();setProfile(await res.json())
+    }catch{setError(true)
     } finally {
       setLoading(false);
     }
@@ -33,7 +36,7 @@ export default function GithubWrappedPage() {
             GitHub Wrapped
           </h1>
           <p className="text-[16px] text-[var(--ink-soft)]">
-            Your year on GitHub as a calm, shareable story.
+            Explore your most used languages, projects and activity over the last year.
           </p>
         </div>
         <form onSubmit={load} className="flex border border-[var(--ink)] rounded-[3px] overflow-hidden bg-white/85 w-full md:w-auto">
@@ -49,6 +52,15 @@ export default function GithubWrappedPage() {
           </button>
         </form>
       </div>
+      <section className="grid gap-3">
+        <div className="flex flex-wrap gap-3 justify-between items-center">
+          <strong>@{profile.login} </strong>
+          <a className="btn-secondary" download={profile.login+"-snake.svg"} href={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`}>Download snake SVG ↓</a>
+        </div>
+        <img src={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`} className="w-full rounded-xl" alt="Animated contribution calendar"/>
+      </section>
+      {error&&<p role="alert">Could not load your account. Check the username and try again.</p>}
+      
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-[#0A0A0A] text-[#FBF6EC] p-6 rounded-[4px] flex flex-col justify-between min-h-[220px]">

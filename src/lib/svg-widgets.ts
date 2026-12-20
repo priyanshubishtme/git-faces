@@ -1,29 +1,10 @@
+import {chart,cardTheme,type CardId} from "./chart-cards.ts";
+import {activityArt} from "./activity-art.ts";
 import { resolveTheme } from "./palettes.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml, formatCompact, truncate } from "./utils.ts";
 
-export type WidgetType =
-  | "stats"
-  | "streak"
-  | "languages"
-  | "typing"
-  | "heatmap"
-  | "trophies";
-
-function computeGrade(profile: ProfileData): { grade: string; pct: number } {
-  const score =
-    Math.min(40, profile.contributions.total / 25) +
-    Math.min(30, profile.totalStars / 10) +
-    Math.min(20, profile.publicRepos / 1.5) +
-    Math.min(10, profile.followers / 20);
-  if (score >= 85) return { grade: "S+", pct: 95 };
-  if (score >= 70) return { grade: "A+", pct: 86 };
-  if (score >= 55) return { grade: "A", pct: 74 };
-  if (score >= 40) return { grade: "B+", pct: 62 };
-  if (score >= 25) return { grade: "B", pct: 50 };
-  return { grade: "C+", pct: 38 };
-}
-
+export type WidgetType = CardId;
 export function renderWidgetSvg(
   type: WidgetType,
   profile: ProfileData,
@@ -31,15 +12,19 @@ export function renderWidgetSvg(
     palette?: PaletteId;
     accent?: AccentId;
     text?: string;
+    theme?:string;repo?:string;
   },
 ): string {
-  const t = resolveTheme(options?.palette ?? "dark", options?.accent ?? "copper");
+  const t = cardTheme(resolveTheme(options?.palette ?? "dark", options?.accent ?? "copper"),options?.theme);
   const name = escapeXml(truncate(profile.name, 26));
   const login = escapeXml(profile.login);
 
   switch (type) {
+    case "overview": case "rhythm": case "pin": case "ring": return chart(type,profile,t,options?.repo)
+    case "snake": case "pulse": case "spotlight": return activityArt(type,profile,t)
     case "stats": {
-      const { grade, pct } = computeGrade(profile);
+      const grade=profile.contributions.bestStreak+"d"
+      const pct=100*profile.contributions.activeDays/Math.max(1,profile.contributions.days.length)
       const circ = 2 * Math.PI * 36;
       const dash = Math.round((pct / 100) * circ);
       return `<svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-label="${name} GitHub Stats">
@@ -47,8 +32,8 @@ export function renderWidgetSvg(
         <text x="24" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="600" fill="${t.accent}">${name}&apos;s GitHub Stats</text>
         <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="${t.inkSoft}">
           <text x="24" y="68">Total Stars</text><text x="220" y="68" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.totalStars))}</text>
-          <text x="24" y="94">Total Commits</text><text x="220" y="94" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.contributions.commits))}</text>
-          <text x="24" y="120">Pull Requests</text><text x="220" y="120" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.contributions.prs))}</text>
+          <text x="24" y="94">Contributions</text><text x="220" y="94" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.contributions.total))}</text>
+          <text x="24" y="120">Active days</text><text x="220" y="120" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.contributions.activeDays))}</text>
           <text x="24" y="146">Public Repos</text><text x="220" y="146" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.publicRepos))}</text>
           <text x="24" y="172">Followers</text><text x="220" y="172" fill="${t.ink}" font-weight="700">${escapeXml(formatCompact(profile.followers))}</text>
         </g>
@@ -56,7 +41,7 @@ export function renderWidgetSvg(
           <circle r="36" fill="none" stroke="${t.border}" stroke-width="6" />
           <circle r="36" fill="none" stroke="${t.accent}" stroke-width="6" stroke-dasharray="${dash} ${circ.toFixed(0)}" stroke-linecap="round" transform="rotate(-90)" />
           <text y="7" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="${t.ink}">${grade}</text>
-          <text y="54" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkMute}">RANK</text>
+          <text y="54" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkMute}">BEST STREAK</text>
         </g>
       </svg>`;
     }
@@ -84,10 +69,8 @@ export function renderWidgetSvg(
     }
 
     case "languages": {
-      const langs = profile.languages.length
-        ? profile.languages.slice(0, 6)
-        : [{ name: "TypeScript", percent: 100, color: "#3178C6" }];
-      const total = langs.reduce((s, l) => s + l.percent, 0) || 1;
+      const langs=profile.languages.slice(0,6);
+      const total = 100;
       let cursor = 24;
       const barW = 447;
       const barSegs = langs
@@ -113,7 +96,7 @@ export function renderWidgetSvg(
         .join("");
       return `<svg xmlns="http://www.w3.org/2000/svg" width="495" height="175" viewBox="0 0 495 175" role="img" aria-label="${name} Top Languages">
         <rect x="0.5" y="0.5" width="494" height="174" rx="6" fill="${t.bg}" stroke="${t.border}" />
-        <text x="24" y="34" font-family="system-ui, sans-serif" font-size="17" font-weight="600" fill="${t.accent}">Most Used Languages</text>
+        <text x="24" y="34" font-family="system-ui, sans-serif" font-size="17" font-weight="600" fill="${t.accent}">${langs.length?"Primary languages by repository":"No public language data"}</text>
         <clipPath id="w-lang"><rect x="24" y="52" width="${barW}" height="10" rx="5" /></clipPath>
         <g clip-path="url(#w-lang)">${barSegs}</g>
         ${items}
@@ -177,7 +160,7 @@ export function renderWidgetSvg(
     default: {
       const badges = [
         { title: "STARS", rank: profile.totalStars >= 100 ? "S" : profile.totalStars >= 20 ? "A" : "B", val: formatCompact(profile.totalStars) },
-        { title: "COMMITS", rank: profile.contributions.total >= 500 ? "S" : profile.contributions.total >= 200 ? "A" : "B", val: formatCompact(profile.contributions.total) },
+        { title: "ACTIVITY", rank: profile.contributions.total >= 500 ? "S" : profile.contributions.total >= 200 ? "A" : "B", val: formatCompact(profile.contributions.total) },
         { title: "REPOS", rank: profile.publicRepos >= 25 ? "S" : profile.publicRepos >= 10 ? "A" : "B", val: String(profile.publicRepos) },
         { title: "STREAK", rank: profile.contributions.bestStreak >= 30 ? "S" : profile.contributions.bestStreak >= 10 ? "A" : "B", val: `${profile.contributions.bestStreak}d` },
         { title: "FOLLOWERS", rank: profile.followers >= 100 ? "S" : profile.followers >= 15 ? "A" : "B", val: formatCompact(profile.followers) },

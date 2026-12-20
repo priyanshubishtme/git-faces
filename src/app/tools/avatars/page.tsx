@@ -17,6 +17,27 @@ export default function AvatarsToolPage() {
   const clean = sanitizeUsername(username) || "priyanshubishtme";
   const initial = clean.slice(0, 2).toUpperCase();
 
+  function download(theme:typeof THEMES[number]){
+    const canvas=document.createElement("canvas")
+    canvas.width=canvas.height=800
+    const ctx=canvas.getContext("2d")!
+    ctx.fillStyle=theme.bg
+    ctx.fillRect(0,0,800,800)
+    ctx.strokeStyle=theme.ring
+    ctx.lineWidth=16
+    ctx.beginPath()
+    ctx.roundRect(128,128,544,544,52)
+    ctx.stroke()
+    ctx.fillStyle=theme.fg
+    ctx.font="bold 220px Arial"
+    ctx.textAlign="center"
+    ctx.textBaseline="middle"
+    ctx.fillText(initial,400,412)
+    const link=document.createElement("a")
+    link.download=clean+"-"+theme.id+".png"
+    link.href=canvas.toDataURL()
+    link.click()
+  }
   return (
     <div className="mx-auto max-w-[1160px] px-5 sm:px-8 pt-24 pb-20 grid gap-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[var(--hairline)] pb-8">
@@ -63,7 +84,7 @@ export default function AvatarsToolPage() {
             </div>
             <div className="p-4 flex items-center justify-between">
               <span className="text-[15px] font-medium">{theme.name}</span>
-              <span className="badge">Theme</span>
+              <button onClick={()=>download(theme)} className="btn-secondary">Save PNG ↓</button>
             </div>
           </div>
         ))}

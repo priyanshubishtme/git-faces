@@ -14,6 +14,10 @@ type CommandItem = {
 };
 
 const QUICK_ROUTES: CommandItem[] = [
+  {id:"cards",label:"Stats cards",description:"Download SVGs and copy Markdown",group:"Tools",href:"/tools/stats"},
+  {id:"inspiration",label:"Inspiration",description:"Profiles, design galleries and templates",group:"Pages",href:"/inspiration"},
+  {id:"import",label:"Import README",description:"Open an existing file or public repository",group:"Tools",href:"/builder?tab=import"},
+  {id:"designer",label:"AI designer",description:"Compose a layout using your own OpenAI key",group:"Tools",href:"/builder?tab=ai"},
   { id: "r-templates", label: "README Templates", description: "Preview and pick a profile README design", group: "Pages", href: "/templates" },
   { id: "r-custom", label: "Custom Studio", description: "Mix, reorder, and edit custom blocks & widgets", group: "Pages", href: "/builder" },
   { id: "r-portfolio", label: "Portfolio Gallery", description: "Browse portfolio website templates", group: "Pages", href: "/portfolio" },
@@ -21,18 +25,19 @@ const QUICK_ROUTES: CommandItem[] = [
   { id: "r-wrapped", label: "GitHub Wrapped", description: "Your year on GitHub as a story", group: "Tools", href: "/tools/github-wrapped" },
   { id: "r-avatars", label: "Developer Avatars", description: "Profile pictures in every theme", group: "Tools", href: "/tools/avatars" },
   { id: "r-agent", label: "README Agent", description: "Ask for a README, watch it build live", group: "Tools", href: "/tools/readme-agent" },
-  { id: "r-pricing", label: "Pricing", description: "Compare Free and Pro plans", group: "Pages", href: "/pricing" },
-  { id: "r-signin", label: "Sign in", description: "Sign in to save drafts and publish", group: "Pages", href: "/signin" },
+  { id: "r-pricing", label: "Pricing", description: "See what is included", group: "Pages", href: "/#pricing" },
+  { id: "r-signin", label: "My profile", description: "Save a public username on this device", group: "Pages", href: "/signin" },
 ];
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("");
+  const [active,highlight]=useState(0)
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     if (open) {
-      setQuery("");
+      setQuery("");highlight(0);
       setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
@@ -65,14 +70,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           item.description.toLowerCase().includes(q) ||
           item.group.toLowerCase().includes(q),
       )
-      .slice(0, 12);
+      .sort((a,b)=>Number(b.label.toLowerCase().includes(q))-Number(a.label.toLowerCase().includes(q)))
+      .slice(0, 30);
   }, [allItems, query]);
 
+
+  function visit(href:string){
+    if(href.startsWith("/builder"))window.open(href,"_blank","noopener")
+    else router.push(href)
+    onClose()
+  }
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-start justify-center pt-[12vh] px-4"
+      className="searchSheet fixed inset-0 z-50 bg-black/35 flex items-start justify-center pt-[12vh] px-4"
       role="dialog"
       aria-modal="true"
       aria-label="Search templates and pages"
@@ -87,8 +99,16 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           <input
             ref={inputRef}
             type="text"
+            onKeyDown={e=>{
+              if(e.key==="Enter"&&filtered[active])visit(filtered[active].href)
+              if((e.key==="ArrowDown"||e.key==="ArrowUp")&&filtered.length){
+                e.preventDefault()
+                const next=(active+(e.key==="ArrowDown"?1:-1)+filtered.length)%filtered.length
+                highlight(next);document.getElementById("search-result-"+next)?.scrollIntoView({block:"nearest"})
+              }
+            }}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {setQuery(e.target.value);highlight(0);document.querySelector(".searchSheet .thin-scroll")?.scrollTo(0,0)}}
             placeholder="Search README skins, portfolios, or tools…"
             className="w-full bg-transparent text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-mute)] focus:outline-none"
           />
@@ -108,13 +128,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               No templates matched &ldquo;{query}&rdquo;.
             </p>
           ) : (
-            filtered.map((item) => (
+            filtered.map((item,i) => (
               <button
-                key={item.id}
+                key={item.id} id={"search-result-"+i} data-selected={active===i}
                 type="button"
                 onClick={() => {
-                  onClose();
-                  router.push(item.href);
+                  visit(item.href);
                 }}
                 className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left rounded-[3px] hover:bg-black/5 transition-colors cursor-pointer"
               >
@@ -134,6 +153,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             ))
           )}
         </div>
+        <footer>↑ ↓ Navigate &nbsp; · &nbsp; Enter to open &nbsp; · &nbsp; Esc to close</footer>
       </div>
     </div>
   );

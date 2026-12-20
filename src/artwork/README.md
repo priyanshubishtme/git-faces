@@ -1,0 +1,1 @@
+The SVG illustrations in this folder are adapted from [Awesome GitHub Profile](https://github.com/beydemirfurkan/awesome-github-profile/tree/b065d891d661cdaacff4e6a0be643199698931c1/assets), under the adjacent MIT license. Source comments were removed. GitFaces replaces text fields and embeds the license at render time. These are data files, never page markup.
