@@ -1,11 +1,8 @@
 import { SignInCard } from "@/components/SignInCard";
-
-export default function SignInPage() {
-  const oauthConfigured = Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
-
+export default function ProfilePage() {
   return (
-    <div className="mx-auto max-w-[480px] px-6 pt-32 pb-24">
-      <SignInCard oauthConfigured={oauthConfigured} />
+    <div className="mx-auto max-w-[520px] px-5 py-20">
+      <SignInCard />
     </div>
   );
 }

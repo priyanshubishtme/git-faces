@@ -21,8 +21,8 @@ const QUICK_ROUTES: CommandItem[] = [
   { id: "r-wrapped", label: "GitHub Wrapped", description: "Your year on GitHub as a story", group: "Tools", href: "/tools/github-wrapped" },
   { id: "r-avatars", label: "Developer Avatars", description: "Profile pictures in every theme", group: "Tools", href: "/tools/avatars" },
   { id: "r-agent", label: "README Agent", description: "Ask for a README, watch it build live", group: "Tools", href: "/tools/readme-agent" },
-  { id: "r-pricing", label: "Pricing", description: "Compare Free and Pro plans", group: "Pages", href: "/pricing" },
-  { id: "r-signin", label: "Sign in", description: "Sign in to save drafts and publish", group: "Pages", href: "/signin" },
+  { id: "r-pricing", label: "Pricing", description: "See what is included", group: "Pages", href: "/pricing" },
+  { id: "r-signin", label: "My profile", description: "Save a public username on this device", group: "Pages", href: "/signin" },
 ];
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {

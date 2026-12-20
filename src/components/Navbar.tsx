@@ -76,6 +76,9 @@ export function Navbar() {
           <Brand />
           <nav className={menu ? "links expanded" : "links"}>
             {links.slice(0, 3)}
+            <Link className="md:hidden" href="/signin">
+              My profile
+            </Link>
             <div className="tools">
               <button aria-expanded={tools} onClick={() => setTools(!tools)}>
                 Tools <ChevronDown size={14} />
@@ -98,7 +101,7 @@ export function Navbar() {
               <kbd>Ctrl K</kbd>
             </button>
             <Link href="/signin" className="login">
-              Sign in
+              My profile
             </Link>
             <Link href="/templates" className="start">
               Get started <ArrowUpRight size={16} />
