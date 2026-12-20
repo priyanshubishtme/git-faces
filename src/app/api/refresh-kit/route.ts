@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMMUNITY } from "@/lib/community";
 export const dynamic = "force-dynamic";
-export function GET() {
+export function GET(request:Request) {
   const files: Record<string, string> = {};
   const read = (path: string) =>
     readFileSync(join(process.cwd(), path), "utf8");
+  if(new URL(request.url).searchParams.get("file")==="workflow"){
+    return new Response(read("refresh/gitfaces.yml"),{headers:{"Content-Type":"application/yaml","Content-Disposition":'attachment; filename="gitfaces.yml"'}})
+  }
   for (const name of [
     "github",
     "calendar",

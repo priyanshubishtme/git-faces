@@ -38,6 +38,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   const [busy, loading] = useState(!!requested);
   const [error, fail] = useState("");
   const [copied, notify] = useState("");
+  const [svgCode,viewCode]=useState("")
   const [broken, mark] = useState("");
   useEffect(() => {
     base(location.origin);
@@ -79,6 +80,15 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   const url = endpoint(id);
   const md = `<img src="${origin + url}" alt="${cards[id][0]} for @${user}" />`;
   const local = "![" + cards[id][0] + "](./" + id + ".svg)";
+  async function inspectSvg(){
+    try{
+      const res=await fetch(url)
+      if(!res.ok)throw Error()
+      const source=await res.text()
+      viewCode(source)
+      await copy(source)
+    }catch{mark(url)}
+  }
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -156,7 +166,14 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
               <Copy size={16} />
               {copied === local ? "Copied" : "Copy Markdown"}
             </button>
+            <button className="btn-secondary" onClick={inspectSvg}>{copied&&copied===svgCode?"Copied":"Copy SVG code"}</button>
             <PublishReadme username={user} markdown={md} label="Export ZIP" />
+          </div>
+          <div className="workflowHelp">
+           <strong>Keep this card up to date</strong>
+           <p>Choose Export ZIP with daily updates to get this card, its renderer and the GitHub Actions workflow. Add all folders to your profile repository once.</p>
+           <a href="/api/refresh-kit?file=workflow" download="gitfaces.yml">Download workflow (.yml) ↓</a>
+           <small>Requires the matching gitfaces folder from the ZIP. Put the file in .github/workflows/.</small>
           </div>
           <div className="labCode">
             <b>README.md</b>
@@ -272,7 +289,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           </Link>
         </aside>
       </div>
-      <details className="cardBrowser"><summary>Browse all {Object.keys(cards).length} components</summary><div className="labTitle">
+      <details className="cardBrowser" open><summary>Browse all {Object.keys(cards).length} components</summary><div className="labTitle">
         <h2>All components</h2>
         <Link href="/inspiration">Explore sources ↗</Link>
       </div>
