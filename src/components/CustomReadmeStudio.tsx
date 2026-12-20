@@ -20,9 +20,12 @@ import {
   type PaletteId,
   type ProfileData,
 } from "@/lib/types";
-import { sanitizeUsername } from "@/lib/utils";
+import {DesignChat} from "./DesignChat"
+import {ImportPanel} from "./ImportPanel"
+import {design,readDesigns,presets,type Design} from "@/lib/design"
+import { escapeXml,sanitizeUsername } from "@/lib/utils";
 
-type BlockId =
+type BlockId = "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -46,7 +49,12 @@ type BlockConfig = {
 };
 
 const DEFAULT_BLOCKS: BlockConfig[] = [
-  { id: "hero", label: "Hero Skin Card", desc: "Top banner from any of 17 SVG skins", enabled: true },
+  { id: "hero", label: "Hero Skin Card", desc: "Choose any profile illustration", enabled: true },
+  {id:"snake",label:"Contribution snake",desc:"An animated sweep through 28 weeks of activity",enabled:false},
+  {id:"pulse",label:"Activity pulse",desc:"A moving chart for the last 60 days",enabled:false},
+  {id:"spotlight",label:"Project cards",desc:"Three repositories side by side",enabled:false},
+  {id:"imported",label:"Imported Markdown",desc:"Edit a file or public README in Import",enabled:false},
+  {id:"note",label:"Personal note",desc:"Write your own section in Text & links",enabled:false},
   { id: "typing", label: "Animated Typing Header", desc: "Looping monospace intro line", enabled: false },
   { id: "about", label: "About & Current Focus", desc: "Short bio, role, location, currently building", enabled: true },
   { id: "social", label: "Social Link Badges", desc: "Clean Shields.io contact pills", enabled: true },
@@ -89,7 +97,7 @@ const SKILL_CHOICES = [
   { id: "prisma", label: "Prisma" },
 ];
 
-export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?: string }) {
+export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPane,savedName }: { initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }) {
   const [usernameInput, setUsernameInput] = useState(initialUsername);
   const [profile, setProfile] = useState<ProfileData>(() =>
     buildSampleProfile(sanitizeUsername(initialUsername) || "priyanshubishtme"),
@@ -99,7 +107,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
   const [palette, setPalette] = useState<PaletteId>("dark");
   const [accent, setAccent] = useState<AccentId>("copper");
   const [autoDarkLight, setAutoDarkLight] = useState(false);
-  const [heroSlug, setHeroSlug] = useState("signature-profile");
+  const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"signature-profile");
   const [blocks, setBlocks] = useState<BlockConfig[]>(DEFAULT_BLOCKS);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([
     "ts",
@@ -123,7 +131,41 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
   const [email, setEmail] = useState("");
 
   const [tab, setTab] = useState<"preview" | "code">("preview");
-  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack">("components");
+  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"ai"|"import">(initialPane==="ai"||initialPane==="import"?initialPane:"components");
+  const [raw,setRaw]=useState("")
+  const [imported,setImported]=useState("")
+  const [note,setNote]=useState("")
+  const [filter,setFilter]=useState("")
+  const [saved,setSaved]=useState<Design[]>([])
+  const [designName,setDesignName]=useState("My layout")
+  const [notice,setNotice]=useState("")
+  const [selected,setSelected]=useState<string[]>([])
+  const repos=selected.length?selected.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos.slice(0,5)
+  function applyLayout(layout:Design){
+    setDesignName(layout.name)
+    setHeroSlug(layout.hero);setAccent(layout.accent);setPalette(layout.palette)
+    setCustomRole(layout.role);setTypingLine(layout.phrase);setTab("preview");setFilter("")
+    setBlocks(prev=>{
+      const active=layout.blocks.map(id=>({...DEFAULT_BLOCKS.find(b=>b.id===id)!,enabled:true}))
+      return [...active,...prev.filter(b=>!active.some(a=>a.id===b.id)).map(b=>({...b,enabled:["note","imported"].includes(b.id)&&b.enabled}))]
+    })
+    setNotice("Applied "+layout.name)
+  }
+  useEffect(()=>{
+    const list=readDesigns()
+    setSaved(list)
+    const current=list.find(d=>d.name===savedName)
+    if(current)applyLayout(current)
+  },[savedName])
+  function saveDesign(){
+    const parsed=design.safeParse({name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
+      blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note").map(b=>b.id)})
+    if(!parsed.success){setNotice("Choose a block and use short plain text for the name, role and typing phrase.");return}
+    const list=[parsed.data,...readDesigns().filter(d=>d.name!==parsed.data.name)].slice(0,12)
+    try{localStorage.setItem("gitfaces_designs",JSON.stringify(list));setSaved(list);setNotice("Layout saved on this device.")}catch{setNotice("Browser storage is unavailable.")}
+  }
+  function enable(id:BlockId){setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
+
   const [copied, setCopied] = useState(false);
   const [failure,setFailure]=useState("")
   async function loadUser(raw: string) {
@@ -135,7 +177,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
       if(!res.ok) throw Error()
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
-        setProfile(data);
+        setProfile(data);setSelected([]);
         if (data.blog && !website) setWebsite(data.blog);
       }
     } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {
@@ -149,6 +191,8 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
   }, [initialUsername]);
 
   function toggleBlock(id: BlockId) {
+    if(id==="imported"&&!imported){setEditorPane("import");return}
+    if(id==="note"&&!note){setEditorPane("content");return}
     setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
   }
 
@@ -183,14 +227,19 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
     for (const block of blocks) {
       if (!block.enabled) continue;
       switch (block.id) {
+        case "snake":case "pulse":case "spotlight":
+          parts.push(`<p align="center">\n  ${makeImgTag(`/api/widget/${block.id}/${encodeURIComponent(profile.login)}.svg`,block.label)}\n</p>`)
+          break
+        case "imported":parts.push(imported);break
+        case "note":parts.push(note);break
         case "hero":
           parts.push(
-            `<p align="center">\n  ${makeImgTag(`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg`, `${profile.name} banner`)}\n</p>`,
+            `<p align="center">\n  ${makeImgTag(`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg`, `${escapeXml(profile.name)} banner`)}\n</p>`,
           );
           break;
         case "typing":
           parts.push(
-            `<p align="center">\n  <img src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${sampleQ}" alt="${typingLine}" />\n</p>`,
+            `<p align="center">\n  <img src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${sampleQ}" alt="${escapeXml(typingLine)}" />\n</p>`,
           );
           break;
         case "about":
@@ -219,7 +268,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
             pills.push(
               `[![Email](https://img.shields.io/badge/Email-Say%20Hi-2F8F4E?style=for-the-badge&logo=gmail&logoColor=white)](mailto:${email})`,
             );
-          parts.push(`<p align="center">\n  ${pills.join("\n  ")}\n</p>`);
+          parts.push(pills.join(" "));
           break;
         }
         case "skills":
@@ -256,8 +305,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
           break;
         case "repos":
           parts.push(
-            `### Featured repositories\n\n| Repository | Description | Language | Stars |\n| :--- | :--- | :--- | ---: |\n${profile.repos
-              .slice(0, 5)
+            `### Featured repositories\n\n| Repository | Description | Language | Stars |\n| :--- | :--- | :--- | ---: |\n${repos
               .map(
                 (r) =>
                   `| [${r.name}](${r.url}) | ${r.description || "A project in progress."} | ${r.language || "—"} | ${r.stars} |`,
@@ -286,7 +334,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
     parts.push(`---\n_Built with [GitFaces](${baseUrl})_`);
     return parts.join("\n\n");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl]);
+  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected]);
 
   async function copyMd() {
     try {await navigator.clipboard.writeText(markdown)} catch {window.prompt("Copy your Markdown",markdown); return}
@@ -345,21 +393,27 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
       </div>
 
       {/* Main split */}
-      <div className="grid xl:grid-cols-[420px_1fr] gap-6 pt-6 items-start">
+      <div className="quickLayouts"><strong>Start with a layout</strong>{presets.map(d=><button key={d.name} onClick={()=>applyLayout(d)}>{d.name}</button>)}
+      <button onClick={()=>setEditorPane("import")}>Import README</button>
+      <button onClick={()=>setEditorPane("ai")}>✦ Design with AI</button></div>
+      {notice&&<p className="layoutNotice" role="status">{notice}</p>}
+      <div className="editor grid xl:grid-cols-[440px_minmax(0,1fr)] gap-6 pt-6 items-start">
         {/* LEFT: Component & Content controls */}
         <div className="jump xl:hidden"><a href="#choices">Edit blocks</a><a href="#preview">Preview &amp; export ↓</a></div>
         <section id="choices" className="hairline-card p-5 grid gap-5">
           {/* Sub-tabs */}
-          <div className="grid grid-cols-3 border border-[var(--ink)] rounded-[3px] overflow-hidden text-[11px] font-mono uppercase tracking-[0.05em]">
+          <div className="paneTabs">
             {[
               { id: "components" as const, label: "Blocks" },
-              { id: "content" as const, label: "Copy & Links" },
-              { id: "stack" as const, label: "Tech Stack" },
+              { id: "content" as const, label: "Text & links" },
+              { id: "stack" as const, label: "Skills" },
+              {id:"import" as const,label:"Import"},
+              {id:"ai" as const,label:"✦ AI"},
             ].map((t) => (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setEditorPane(t.id)}
+                aria-pressed={editorPane===t.id} onClick={() => setEditorPane(t.id)}
                 className={`py-2 cursor-pointer ${
                   editorPane === t.id ? "bg-[var(--ink)] text-white" : "text-[var(--ink-soft)] hover:bg-black/5"
                 }`}
@@ -369,7 +423,9 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
             ))}
           </div>
 
-          {/* Palette + Accent + Light/Dark picture toggle */}
+          <div hidden={editorPane!=="ai"}><DesignChat apply={applyLayout}/></div>
+          {editorPane==="import"&&<ImportPanel user={profile.source==="sample"?"":profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);enable("imported");setNotice("Markdown added. Review it in Code before exporting.")}}/>}
+          {editorPane==="components"&&<>
           <div className="grid gap-3 pb-4 border-b border-[var(--hairline)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="micro-label text-[var(--ink-mute)] inline-flex items-center gap-1.5">
@@ -415,8 +471,9 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
             </div>
           </div>
 
+          </>}
           {editorPane === "components" && (
-            <div className="grid gap-2 max-h-[560px] overflow-y-auto thin-scroll pr-1">
+            <div className="grid gap-2">
               <div className="grid gap-1.5 mb-2">
                 <label className="micro-label text-[var(--ink-mute)]" htmlFor="hero-skin-select">
                   Hero banner skin
@@ -435,9 +492,11 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
                 </select>
               </div>
 
-              {blocks.map((block, idx) => (
+              <input className="field" aria-label="Search blocks" placeholder="Search blocks, e.g. snake" value={filter} onChange={e=>setFilter(e.target.value)}/>
+              {blocks.map((block, idx) => (block.label+" "+block.desc).toLowerCase().includes(filter.toLowerCase())&&(
                 <div
-                  key={block.id}
+                  key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("application/x-gitfaces-block",String(idx))}
+                  onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData("application/x-gitfaces-block");if(from&&Number.isInteger(+from)&&+from>=0&&+from<blocks.length){const next=[...blocks];next.splice(idx,0,...next.splice(+from,1));setBlocks(next)}}}
                   className={`p-2.5 rounded-[3px] border flex items-center justify-between gap-2 ${
                     block.enabled ? "border-[var(--ink)] bg-white/70" : "border-[var(--hairline)] opacity-75"
                   }`}
@@ -481,6 +540,11 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
 
           {editorPane === "content" && (
             <div className="grid gap-3">
+              <label className="designer">Personal note<textarea rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
+              <details className="repoPick"><summary>Featured projects · {selected.length||"Auto"}</summary>
+               <p>Choose up to five repositories in display order. Leave blank for the top five.</p>
+               {profile.repos.map(repo=><label key={repo.name}><input type="checkbox" disabled={!selected.includes(repo.name)&&selected.length===5} checked={selected.includes(repo.name)} onChange={e=>{enable("repos");setSelected(e.target.checked?[...selected,repo.name]:selected.filter(n=>n!==repo.name))}}/>{repo.name}</label>)}
+              </details>
               {[
                 { label: "Role / headline", val: customRole, set: setCustomRole },
                 { label: "Animated typing phrase", val: typingLine, set: setTypingLine },
@@ -530,6 +594,12 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
               </div>
             </div>
           )}
+          <details className="designer savedLayouts"><summary>Save or reuse a layout</summary>
+          <p>Remember the block order, theme, role and typing phrase on this device. Imported text, links and keys are excluded.</p>
+          <input aria-label="Layout name" value={designName} onChange={e=>setDesignName(e.target.value)} maxLength={50}/>
+          <button className="btn-secondary" onClick={saveDesign}>Save layout</button>
+          {saved.map(d=><button key={d.name} className="btn-secondary" onClick={()=>applyLayout(d)}>{d.name}</button>)}
+          </details>
         </section>
 
         <section id="preview" className="grid gap-4">
@@ -545,7 +615,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
               </button>
             </div>
 
-            <Link href="/templates" className="font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)]">
+            <Link href={profile.source==="sample"?"/templates":"/templates?u="+profile.login} className="font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)]">
               ← Back to template gallery
             </Link>
           </div>
@@ -636,6 +706,8 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
                               />
                             </div>
                           ) : null;
+                        case "imported":case "note":return <pre key={b.id} className="whitespace-pre-wrap break-words text-xs">{b.id==="imported"?imported:note}</pre>
+                        case "snake":case "pulse":case "spotlight":
                         case "stats":
                         case "streak":
                         case "languages":
@@ -662,7 +734,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
                                   </tr>
                                 </thead>
                                 <tbody>
-                                  {profile.repos.slice(0, 5).map((r) => (
+                                  {repos.map((r) => (
                                     <tr key={r.name} className="border-b border-[#21262D]">
                                       <td className="py-2 pr-3 text-[#58A6FF] font-medium">{r.name}</td>
                                       <td className="py-2 pr-3 text-[#C9D1D9]">{r.language || "—"}</td>

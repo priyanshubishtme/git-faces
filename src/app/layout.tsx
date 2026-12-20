@@ -31,3 +31,4 @@ export default function RootLayout({
   );
 }
 
+import "./editor.css";

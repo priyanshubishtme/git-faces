@@ -1,0 +1,184 @@
+.quickLayouts {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 24px 0 0;
+}
+.quickLayouts strong {
+  font-size: 14px;
+  margin-right: 12px;
+}
+.quickLayouts button,
+.paneTabs button {
+  border-radius: 9px;
+  border: 1px solid var(--hairline);
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 540;
+  background: white;
+  color: #211f1d;
+}
+.quickLayouts button:hover,
+.paneTabs button:hover {
+  background: #eeeae3;
+}
+.quickLayouts button:last-child {
+  background: #ffe8d9;
+  color: #952e05;
+  border-color: #ffbd98;
+}
+.paneTabs {
+  display: flex;
+  gap: 3px;
+  background: #f3f2ee;
+  padding: 4px;
+  border-radius: 11px;
+}
+.paneTabs button {
+  border: 0;
+  flex: auto;
+  padding: 10px 5px;
+  background: none;
+}
+.paneTabs [aria-pressed="true"] {
+  color: white;
+  background: #1c1c1b;
+}
+.designer,
+.designer form,
+.designer label,
+.repoPick {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.designer,
+.repoPick,
+.field {
+  font-size: 14px;
+}
+.designer h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 19px;
+}
+.designer p,
+.repoPick p,
+.layoutNotice {
+  font-size: 13px;
+  color: #656059;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.layoutNotice {
+  margin-top: 12px;
+  color: #22543d;
+}
+.designer label {
+  gap: 6px;
+  font-weight: 530;
+}
+.designer :is(input, textarea),
+.field {
+  padding: 11px 12px;
+  background: #faf9f7;
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.designer textarea {
+  resize: vertical;
+  font-weight: 400;
+}
+.designer input[type="file"]::file-selector-button {
+  color: #be3a09;
+  cursor: pointer;
+  padding-right: 10px;
+}
+.proposal {
+  display: grid;
+  gap: 10px;
+  background: #f8f6f1;
+  border-radius: 12px;
+  padding: 14px;
+}
+.proposal img {
+  width: 100%;
+  border-radius: 8px;
+}
+.repoPick summary,
+.designer summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.repoPick label {
+  display: flex;
+  gap: 10px;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.designer.savedLayouts {
+  display: block;
+  border-top: 1px solid var(--hairline);
+  padding-top: 18px;
+}
+.savedLayouts > * {
+  margin: 4px 0;
+}
+.savedLayouts button {
+  margin-right: 7px;
+}
+.editor [draggable="true"] {
+  cursor: grab;
+}
+.editor [draggable="true"]:has(input:checked) {
+  border-color: #e9d2c5;
+  background: #fff8f2;
+}
+.editor [draggable="true"] p {
+  white-space: normal;
+}
+.editor [draggable="true"] button {
+  padding: 7px;
+}
+.editor pre {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1280px) {
+  .editor #preview {
+    position: sticky;
+    top: 95px;
+  }
+  .editor #preview .thin-scroll {
+    max-height: calc(100dvh - 264px);
+  }
+}
+@media (max-width: 1279px) {
+  .editor #choices {
+    max-height: 68dvh;
+    overflow: auto;
+  }
+  .editor #preview .thin-scroll {
+    max-height: 65dvh;
+  }
+}
+@media (max-width: 520px) {
+  .editor #choices {
+    padding: 12px;
+  }
+  .paneTabs button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .quickLayouts strong {
+    flex-basis: 100%;
+  }
+  .quickLayouts button {
+    font-size: 12px;
+    padding: 9px 11px;
+  }
+}
