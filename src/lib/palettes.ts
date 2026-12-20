@@ -90,7 +90,7 @@ export function resolveTheme(
   palette: PaletteId | string | undefined,
   accent: AccentId | string | undefined,
 ): ResolvedTheme {
-  const key = (palette && palette in PALETTES ? palette : "dark") as PaletteId;
+  const key = (palette && Object.hasOwn(PALETTES,palette) ? palette : "dark") as PaletteId;
   const base = PALETTES[key];
   const accentHex = resolveAccentHex(accent);
   return {

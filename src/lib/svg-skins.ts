@@ -1,3 +1,4 @@
+import {renderCommunity} from "./community-render.ts";
 import { resolveTheme } from "./palettes.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml, formatCompact, truncate } from "./utils.ts";
@@ -103,6 +104,8 @@ export function renderReadmeSkinSvg(
   palette: PaletteId = "dark",
   accent: AccentId = "copper",
 ): string {
+  const artwork=renderCommunity(slug,profile);
+  if(artwork)return artwork;
   const t = resolveTheme(palette, accent);
   const name = escapeXml(truncate(profile.name, 26));
   const upperName = escapeXml(truncate(profile.name.toUpperCase(), 20));
