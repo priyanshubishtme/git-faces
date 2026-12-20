@@ -1,3 +1,4 @@
+import {stillSvg} from "@/lib/still"
 import { NextRequest, NextResponse } from "next/server";
 import { getGithubProfile } from "@/lib/github";
 import { renderReadmeSkinSvg } from "@/lib/svg-skins";
@@ -24,14 +25,8 @@ export async function GET(
     }
   }
 
-  let svg = renderReadmeSkinSvg(slug, profile, palette, accent);
-  if(request.nextUrl.searchParams.get("still")==="1"){
-    svg=svg.replace(/<(?:animate(?:Transform|Motion)?|set)\b[^>]*\/>/gi,"")
-      .replace(/<animate(?:Transform|Motion)?\b[^>]*>[\s\S]*?<\/animate(?:Transform|Motion)?>/gi,"")
-      .replace("</svg>","<style>*{animation:none!important}</style></svg>")
-  }
-
-  return new NextResponse(svg, {
+  const svg = renderReadmeSkinSvg(slug, profile, palette, accent);
+  return new NextResponse(request.nextUrl.searchParams.get("still")==="1" ? stillSvg(svg) : svg, {
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",

@@ -1,5 +1,7 @@
 "use client";
 
+import {recipe} from "@/lib/collections"
+import {ReadmePreview} from "@/components/ReadmePreview"
 import {exportCode} from "@/lib/portable"
 import { useEffect,useState } from "react";
 import { Check, Copy, Sparkles } from "lucide-react";
@@ -10,7 +12,7 @@ import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
 export default function ReadmeAgentPage() {
-  const [prompt, setPrompt] = useState("Minimal recruiter-ready README with my top TypeScript repos and a workflow diagram");
+  const [prompt, setPrompt] = useState("A minimal README with my projects and a workflow diagram");
   const [username, setUsername] = useState("");
   useEffect(()=>{try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
   const [output, setOutput] = useState("");
@@ -62,8 +64,13 @@ export default function ReadmeAgentPage() {
       palette,
       accent,
       baseUrl: typeof window !== "undefined" ? window.location.origin : "http://localhost:3000",
-      includeDiagram: lower.includes("diagram") || lower.includes("mermaid") || lower.includes("flow"),
-      extraSections: lower.includes("building") || lower.includes("current") ? ["currently-building"] : [],
+      sections: Array.from(new Set([
+        ...recipe(slug).sections,
+        ...(lower.includes("snake") ? ["snake"] : []),
+        ...(/diagram|mermaid|flow/.test(lower) ? ["diagram"] : []),
+        ...(/building|current/.test(lower) ? ["focus"] : [])
+      ])),
+      layout: recipe(slug).layout,
     });
 
     setOutput(md);
@@ -93,7 +100,7 @@ export default function ReadmeAgentPage() {
               id="agent-user"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="border border-[var(--ink)] rounded-[3px] px-3 py-2 font-mono text-[13px] bg-white/85"
+              className="border border-[var(--ink)] rounded-[3px] px-3 py-2 font-mono text-[13px] bg-transparent"
             />
           </div>
           <div className="grid gap-1.5">
@@ -105,7 +112,7 @@ export default function ReadmeAgentPage() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="e.g. Retro CRT terminal README showing my Rust repos…"
-              className="border border-[var(--ink)] rounded-[3px] px-3 py-2 text-[14px] bg-white/85"
+              className="border border-[var(--ink)] rounded-[3px] px-3 py-2 text-[14px] bg-transparent"
             />
           </div>
         </div>
@@ -121,14 +128,16 @@ export default function ReadmeAgentPage() {
 
       {status&&<p role="status">{status}</p>}
       {output&&<div><PublishReadme username={login} markdown={output}/></div>}
-      {output && (
+      {output && (<>
+        <div id="preview" className="min-w-0 overflow-auto"><ReadmePreview markdown={output}/></div>
+        <details className="min-w-0"><summary className="cursor-pointer py-3">View Markdown</summary>
         <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
             <span className="font-mono text-[12px] text-[#8B949E]">Generated README.md</span>
             <button
               type="button"
               onClick={async () => {
-                await navigator.clipboard.writeText(code);
+                try{await navigator.clipboard.writeText(code)}catch{setStatus("Clipboard access failed. Select and copy the code below.");return}
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1600);
               }}
@@ -141,7 +150,7 @@ export default function ReadmeAgentPage() {
           <pre className="p-5 font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words text-[#C9D1D9]">
             {code}
           </pre>
-        </div>
+        </div></details></>
       )}
     </div>
   );

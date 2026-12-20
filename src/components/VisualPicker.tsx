@@ -30,6 +30,7 @@ export function StudioMode({
         target={portfolio ? "_blank" : undefined}
         rel="noopener"
         aria-current={portfolio ? undefined : "page"}
+        onClick={event=>{if(!portfolio)event.preventDefault()}}
         href={"/builder?u=" + login}
       >
         <FileText size={15} />
@@ -39,6 +40,7 @@ export function StudioMode({
         target={!portfolio ? "_blank" : undefined}
         rel="noopener"
         aria-current={portfolio ? "page" : undefined}
+        onClick={event=>{if(portfolio)event.preventDefault()}}
         href={"/portfolio/builder?template=violet-drift&u=" + login}
       >
         <PanelsTopLeft size={15} />

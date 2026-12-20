@@ -1,3 +1,4 @@
+import {stillSvg} from "@/lib/still"
 import { NextRequest, NextResponse } from "next/server";
 import { getGithubProfile } from "@/lib/github";
 import { renderWidgetSvg, type WidgetType } from "@/lib/svg-widgets";
@@ -35,7 +36,7 @@ export async function GET(
   if(type==="pin"&&repo&&!profile.repos.some(r=>r.name===repo))return NextResponse.json({error:"Repository unavailable"},{status:404})
   const svg = renderWidgetSvg(widgetType, profile, { palette, accent, text, theme, repo });
 
-  return new NextResponse(svg, {
+  return new NextResponse(request.nextUrl.searchParams.get("still")==="1" ? stillSvg(svg) : svg, {
     status: 200,
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",

@@ -24,7 +24,7 @@ function preview(markdown:string){
  allowedClasses:{div:["shipFlow"]},
  allowedSchemes:["http","https","mailto"],
  transformTags:{
- a:(_,attrs)=>({tagName:"a",attribs:{href:/^https?:\/\//.test(attrs.href||"")?attrs.href:"",target:"_blank",rel:"noreferrer"}}),
+ a:(_,attrs)=>({tagName:"a",attribs:{href:/^(?:https?:\/\/|mailto:)/.test(attrs.href||"")?attrs.href:"",target:"_blank",rel:"noreferrer"}}),
  img:(_,attrs)=>validImage(attrs.src)?{tagName:"img",attribs:attrs}:{tagName:"em",attribs:{},text:attrs.alt||"External image"},
  source:(_,attrs)=>validImage(attrs.srcset)&&!/[\s,]/.test(attrs.srcset)?{tagName:"source",attribs:attrs}:{tagName:"span",attribs:{}}
  }

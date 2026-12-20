@@ -8,6 +8,10 @@ import { PORTFOLIO_SKINS, README_SKINS } from "../src/lib/skin-catalog.ts";
 import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
 import { portfolioStyles } from "../src/lib/portfolio-styles.ts";
 
+import { recipe } from "../src/lib/collections.ts";
+import { buildReadmeMarkdown } from "../src/lib/readme-markdown.ts";
+import { stillSvg } from "../src/lib/still.ts";
+
 const profile = buildSampleProfile("octocat");
 test("Every theme exports custom text, escapes HTML and omits hidden sections", () => {
   for (const { slug } of PORTFOLIO_SKINS) {
@@ -68,3 +72,23 @@ test("The illustrated banners accept palette and accent changes",()=>{
  assert.notEqual(light,renderReadmeSkinSvg(slug,profile,"light","red"))
  }
 })
+
+test("Each gallery design exports its artwork, activity and selectable repositories", () => {
+  for (const {slug} of README_SKINS) {
+    const {sections,layout,type} = recipe(slug);
+    const options = {profile, slug, layout, sections, palette:"dark", accent:"cyan"} as const;
+    const md = buildReadmeMarkdown(options);
+    assert.ok(md.includes("/api/skin/" + slug + "/octocat.svg"));
+    assert.ok(md.includes("/api/skin/insight-" + type + "/octocat.svg"));
+    assert.ok(md.includes("gitfaces:projects " + layout));
+    const banner = buildReadmeMarkdown({...options, sections:["hero"]});
+    assert.doesNotMatch(banner, /About|gitfaces:projects|insight-/);
+  }
+});
+
+test("Static SVG exports disable CSS and remove both forms of SMIL", () => {
+  const svg = stillSvg('<svg><animate dur="2s"/><animateTransform dur="1s"></animateTransform><rect/></svg>');
+  assert.doesNotMatch(svg, /<animate/);
+  assert.match(svg, /<rect\/>/);
+  assert.match(svg, /animation:none/);
+});

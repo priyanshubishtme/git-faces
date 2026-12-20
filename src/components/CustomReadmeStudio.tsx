@@ -243,7 +243,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
         setProfile(data);syncProfile(data.login);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
-        setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"")
+        setEmail("");setTwitter("");setLinkedin("");setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"")
       }
     } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {
       setLoading(false);
@@ -309,21 +309,30 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           pills.push(
             `[![GitHub](https://img.shields.io/badge/GitHub-${encodeURIComponent(profile.login)}-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/${profile.login})`,
           );
-          if (website)
+          let site = ""
+          try {
+            const input = website.trim()
+            const url = new URL(/^[a-z]+:/i.test(input) ? input : "https://" + input)
+            if (/^https?:$/.test(url.protocol) && !url.username && !url.password)
+              site = url.href.replaceAll("(", "%28").replaceAll(")", "%29")
+          } catch { /* Omit incomplete links while typing. */ }
+          const xHandle = twitter.trim().replace(/^(?:https?:\/\/)?(?:www\.)?(?:twitter|x)\.com\//i,"").replace(/^@/,"").split(/[/?#]/)[0]
+          const inHandle = linkedin.trim().replace(/^(?:(?:https?:\/\/)?(?:www\.)?linkedin\.com\/)?in\//i,"").split(/[/?#]/)[0]
+          if (site)
             pills.push(
-              `[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-C4572B?style=for-the-badge&logo=vercel&logoColor=white)](${website})`,
+              `[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-C4572B?style=for-the-badge&logo=vercel&logoColor=white)](${site})`,
             );
-          if (twitter)
+          if (/^[a-z0-9_]+$/i.test(xHandle))
             pills.push(
-              `[![X](https://img.shields.io/badge/X-@${encodeURIComponent(twitter.replace(/^@/, ""))}-0A0A0A?style=for-the-badge&logo=x&logoColor=white)](https://x.com/${twitter.replace(/^@/, "")})`,
+              `[![X](https://img.shields.io/badge/X-@${encodeURIComponent(xHandle)}-0A0A0A?style=for-the-badge&logo=x&logoColor=white)](https://x.com/${xHandle})`,
             );
-          if (linkedin)
+          if (/^[a-z0-9_-]+$/i.test(inHandle))
             pills.push(
-              `[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/${linkedin})`,
+              `[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/${inHandle})`,
             );
-          if (email)
+          if (/^[^\s@]+@[^\s@]+$/.test(email.trim()))
             pills.push(
-              `[![Email](https://img.shields.io/badge/Email-Say%20Hi-2F8F4E?style=for-the-badge&logo=gmail&logoColor=white)](mailto:${email})`,
+              `[![Email](https://img.shields.io/badge/Email-Say%20Hi-2F8F4E?style=for-the-badge&logo=gmail&logoColor=white)](mailto:${encodeURIComponent(email.trim()).replace("%40","@").replaceAll("(", "%28").replaceAll(")", "%29")})`,
             );
           parts.push(pills.join(" "));
           break;
