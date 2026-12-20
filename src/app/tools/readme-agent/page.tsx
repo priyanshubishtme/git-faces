@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Copy, Sparkles } from "lucide-react";
+import { buildReadmeMarkdown } from "@/lib/readme-markdown";
+import { buildSampleProfile } from "@/lib/sample-profile";
+import type { AccentId, PaletteId } from "@/lib/types";
+import { sanitizeUsername } from "@/lib/utils";
+
+export default function ReadmeAgentPage() {
+  const [prompt, setPrompt] = useState("Minimal recruiter-ready README with my top TypeScript repos and a workflow diagram");
+  const [username, setUsername] = useState("priyanshubishtme");
+  const [output, setOutput] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  async function generate(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = sanitizeUsername(username) || "priyanshubishtme";
+    let profile = buildSampleProfile(clean);
+    try {
+      const res = await fetch(`/api/github/${encodeURIComponent(clean)}?fallback=1`);
+      if (res.ok) profile = await res.json();
+    } catch {
+      // keep sample fallback
+    }
+
+    const lower = prompt.toLowerCase();
+    let slug = "recruiter-ready";
+    let palette: PaletteId = "warm";
+    let accent: AccentId = "copper";
+
+    if (lower.includes("terminal") || lower.includes("crt") || lower.includes("cli")) {
+      slug = "crt-terminal";
+      palette = "terminal";
+      accent = "green";
+    } else if (lower.includes("pixel") || lower.includes("room") || lower.includes("cozy")) {
+      slug = "pixel-studio";
+      palette = "dark";
+    } else if (lower.includes("city") || lower.includes("skyline")) {
+      slug = "contribution-city";
+      palette = "warm";
+    } else if (lower.includes("galaxy") || lower.includes("space")) {
+      slug = "repo-galaxy";
+      palette = "jewel";
+      accent = "purple";
+    }
+
+    const md = buildReadmeMarkdown({
+      profile,
+      slug,
+      palette,
+      accent,
+      baseUrl: typeof window !== "undefined" ? window.location.origin : "http://localhost:3000",
+      includeDiagram: lower.includes("diagram") || lower.includes("mermaid") || lower.includes("flow"),
+      extraSections: lower.includes("building") || lower.includes("current") ? ["currently-building"] : [],
+    });
+
+    setOutput(md);
+  }
+
+  return (
+    <div className="mx-auto max-w-[1040px] px-5 sm:px-8 pt-24 pb-20 grid gap-8">
+      <div className="grid gap-2 border-b border-[var(--hairline)] pb-8">
+        <span className="micro-label text-[var(--accent)]">Tool · Agent</span>
+        <h1 className="text-[36px] sm:text-[46px] font-medium tracking-[-0.03em] leading-[1.05]">
+          README Agent
+        </h1>
+        <p className="text-[16px] text-[var(--ink-soft)]">
+          Ask for a README, watch it build live.
+        </p>
+      </div>
+
+      <form onSubmit={generate} className="hairline-card p-6 grid gap-4">
+        <div className="grid sm:grid-cols-[220px_1fr] gap-4">
+          <div className="grid gap-1.5">
+            <label htmlFor="agent-user" className="micro-label text-[var(--ink-mute)]">
+              GitHub username
+            </label>
+            <input
+              id="agent-user"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="border border-[var(--ink)] rounded-[3px] px-3 py-2 font-mono text-[13px] bg-white/85"
+            />
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor="agent-prompt" className="micro-label text-[var(--ink-mute)]">
+              Describe the README you want
+            </label>
+            <input
+              id="agent-prompt"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="e.g. Retro CRT terminal README showing my Rust repos…"
+              className="border border-[var(--ink)] rounded-[3px] px-3 py-2 text-[14px] bg-white/85"
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[12px] text-[var(--ink-mute)]">
+            Try mentioning &ldquo;terminal&rdquo;, &ldquo;pixel room&rdquo;, &ldquo;city&rdquo;, &ldquo;galaxy&rdquo;, or &ldquo;diagram&rdquo;.
+          </p>
+          <button type="submit" className="btn-primary text-[13px]">
+            <Sparkles className="w-3.5 h-3.5" /> Build README live
+          </button>
+        </div>
+      </form>
+
+      {output && (
+        <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
+            <span className="font-mono text-[12px] text-[#8B949E]">Generated README.md</span>
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(output);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1600);
+              }}
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] px-2.5 py-1 border border-[#30363D] rounded-[3px] hover:bg-[#30363D] cursor-pointer"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-[#3FB950]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <pre className="p-5 font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words text-[#C9D1D9]">
+            {output}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
