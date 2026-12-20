@@ -26,7 +26,7 @@ export function PortfolioMiniPreview({
         pointerEvents: "none",
         border: 0,
       }}
-      srcDoc={buildStaticPortfolioHtml({profile,slug:skin.slug})}
+      srcDoc={buildStaticPortfolioHtml({profile,slug:skin.slug}).replace("</style>","*{animation:none!important}</style>")}
     />
   )}</LiveProfile>
 }

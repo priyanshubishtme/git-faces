@@ -6,11 +6,11 @@ const readme = [
   ],
   [
     "Where do I put the downloaded files?",
-    "Create a public repository named exactly like your GitHub username. Extract the ZIP. Place README.md and the gitfaces folder side by side at the top of that repository. Review the files on a branch before merging.",
+    "Create a public repository named exactly like your GitHub username. Extract the ZIP. Include README.md, gitfaces and the hidden .github folder at the repository root. Review the files on a branch before merging.",
   ],
   [
     "Should I use SVG files or live links?",
-    "A ZIP keeps the artwork in your repository. Its animation still plays, but the numbers stay at export time. Live image URLs refresh from GitHub through a public GitFaces server. A localhost link only works on your own device.",
+    "Choose daily updates in Export README. The included GitHub Actions workflow refreshes your cards and generated stats on the default branch. It needs permission to write repository contents. Disable daily updates to keep a snapshot.",
   ],
   [
     "What does the snake do?",

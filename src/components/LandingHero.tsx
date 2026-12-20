@@ -26,8 +26,7 @@ export function LandingHero() {
             reimagined<span>.</span>
           </h1>
           <p>
-            Turn your GitHub profile into a custom README and a personal
-            portfolio in minutes.
+            Build a README and portfolio from your GitHub projects. Choose a design, add real stats and keep your README updated automatically.
           </p>
           <form
             onSubmit={(e) => {
@@ -48,10 +47,10 @@ export function LandingHero() {
               onChange={(e) => setUser(e.target.value.trim())}
             />
             <button>
-              Generate <ArrowRight size={18} />
+              Start free <ArrowRight size={18} />
             </button>
           </form>
-          <div className="alternate">
+          <div className="alternate"><a href="#features">All tools ↓</a><i/>
             <a href="#featured">
               Explore templates <ArrowUpRight size={15} />
             </a>

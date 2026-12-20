@@ -64,8 +64,8 @@ export function PortfolioGallery({
   }, [search, style, onlySaved, saved]);
 
   return (
-    <div className="mx-auto max-w-[1380px] px-6 lg:px-10 pt-28 pb-20">
-      <div className="pb-10 border-b border-[var(--hairline)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+    <div className="mx-auto max-w-[1380px] px-6 lg:px-10 pt-10 pb-14">
+      <div className="pb-6 border-b border-[var(--hairline)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="grid gap-3 max-w-[600px]">
           <span className="micro-label text-[var(--accent)]">
             Portfolio templates
@@ -138,7 +138,7 @@ export function PortfolioGallery({
           No matching portfolios. Try clearing your search or filters.
         </p>
       )}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-7 pt-10">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
         {items.map((tpl) => {
           const isLiked = liked.includes(tpl.slug);
           const isSaved = saved.includes(tpl.slug);
@@ -187,7 +187,7 @@ export function PortfolioGallery({
 
                 <div className="flex items-center justify-between pt-3 border-t border-[var(--hairline)]">
                   <span className="text-[11px] font-mono text-[var(--ink-mute)]">
-                    {tpl.style} system
+                    <Link href={href}>View full website ↗</Link>
                   </span>
                   <div className="flex items-center gap-3 shrink-0">
                     <button

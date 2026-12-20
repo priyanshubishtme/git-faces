@@ -117,11 +117,11 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
         {shown.map(
           ({ group, title, summary, url, by, href, action, image, blocks,skin }) => (
             <article className="refCard" key={url}>
-              {skin&&<Link className="refSite" aria-label={action} href={href}><PortfolioMiniPreview skin={skin}/></Link>}
+              {skin&&<Link className="refSite" aria-label={action} target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={href}><PortfolioMiniPreview skin={skin}/></Link>}
               {image && (
                 <Link
                   className="refArt"
-                  href={href}
+                  target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={href}
                   aria-label={action + " " + title}
                 >
                   <img loading="lazy" src={image} alt="" />
@@ -134,7 +134,7 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
               <p>{summary}</p>
               {blocks && <small>{blocks}</small>}
               <div>
-                <Link href={href}>{action} →</Link>
+                <Link target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={href}>{action} →</Link>
                 <a href={url} target="_blank" rel="noreferrer">
                   Source ↗
                 </a>

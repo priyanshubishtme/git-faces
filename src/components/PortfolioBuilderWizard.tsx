@@ -11,6 +11,7 @@ import {
   Tablet,
 } from "lucide-react";
 import { buildStaticPortfolioHtml,rewriteCopyByToneAndGoal } from "@/lib/portfolio-generator";
+import {FullSite} from "./PortfolioView"
 import {LiveProfile} from "@/components/LiveProfile";
 import { getPortfolioSkin, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import type { Goal, ProfileData, Tone } from "@/lib/types";
@@ -61,7 +62,7 @@ function Workbench({data,
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "phone">("desktop");
   const [customHeadline, setCustomHeadline] = useState("");
   const [customIntro, setCustomIntro] = useState("");
-  const [availability, setAvailability] = useState("Open to opportunities");
+  const [availability, setAvailability] = useState(data.location||"Developer Portfolio");
   const [showStats, setShowStats] = useState(true);
   const [showLanguages, setShowLanguages] = useState(true);
   const [showRepos, setShowRepos] = useState(true);
@@ -81,7 +82,7 @@ function Workbench({data,
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
       if (!res.ok) throw Error()
-      setProfile(await res.json())
+      const next=await res.json();setProfile(next);setAvailability(next.location||"Developer Portfolio")
     } catch {
       setFailure("Could not load that GitHub profile. Check the name and try again.")
     } finally {
@@ -126,8 +127,9 @@ function Workbench({data,
       ? "max-w-[680px]"
       : "max-w-full";
 
+  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats})
   return (
-    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 pb-20">
+    <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
       {failure&&<p role="alert">{failure}</p>}
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
@@ -371,7 +373,7 @@ function Workbench({data,
             <span className="micro-label text-[var(--ink-mute)]">
               Live preview · {activeSkin.name}
             </span>
-            <div className="inline-flex border border-[var(--hairline)] rounded-[3px] overflow-hidden bg-[#FBF6EC]">
+            <FullSite html={html}/><div className="inline-flex border border-[var(--hairline)] rounded-[3px] overflow-hidden bg-[#FBF6EC]">
               {[
                 { id: "desktop" as const, icon: Monitor, label: "Desktop" },
                 { id: "tablet" as const, icon: Tablet, label: "Tablet" },
@@ -397,7 +399,7 @@ function Workbench({data,
              sandbox="allow-popups allow-popups-to-escape-sandbox"
              title="Portfolio preview"
              className={`w-full ${widthClass} h-[680px] border border-hairline rounded-xl`}
-             srcDoc={buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats})}
+             key={templateSlug} srcDoc={html}
             />
           </div>
         </section>

@@ -26,7 +26,7 @@ const STEPS = [
   {
     num: "04",
     title: "Upload your profile on GitHub",
-    body: "Choose Publish on GitHub and download the ZIP. Upload the extracted README.md and gitfaces folder to a branch of your profile repository. Review the changes in a pull request before merging.",
+    body: "Choose Export README. Keep daily updates on and extract the ZIP. Include README.md, gitfaces and the hidden .github folder in your profile repository. Review before merging. GitHub Actions needs write access to update the files.",
     img: "/api/skin/pixel-studio/priyanshubishtme.svg?palette=dark&accent=copper",
     alt: "Example Pixel Studio animated room README card",
   },

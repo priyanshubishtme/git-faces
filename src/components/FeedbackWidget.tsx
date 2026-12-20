@@ -10,7 +10,7 @@ export function FeedbackWidget() {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
-  if (pathname === "/") return null;
+  if (pathname === "/"||pathname==="/builder") return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

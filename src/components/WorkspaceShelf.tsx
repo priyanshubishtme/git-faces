@@ -41,7 +41,7 @@ export function WorkspaceShelf() {
       <p>Layouts and bookmarks saved in this browser</p>
       {layouts.map((d) => (
         <div key={d.name}>
-          <Link
+          <Link target="_blank" rel="noopener"
             href={
               "/builder?design=" + encodeURIComponent(d.name) + "&u=" + login
             }
@@ -79,12 +79,12 @@ export function WorkspaceShelf() {
         </p>
       )}
       <div>
-        <Link href={"/builder?tab=import&u=" + login}>
+        <Link target="_blank" rel="noopener" href={"/builder?tab=import&u=" + login}>
           Import a README <ArrowUpRight size={16} />
         </Link>
       </div>
       <div>
-        <Link href={"/builder?tab=ai&u=" + login}>
+        <Link target="_blank" rel="noopener" href={"/builder?tab=ai&u=" + login}>
           Open AI designer <ArrowUpRight size={16} />
         </Link>
       </div>

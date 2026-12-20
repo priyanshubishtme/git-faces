@@ -1,4 +1,4 @@
-import { Faq } from "@/components/Faq";
+
 import { CustomReadmeStudio } from "@/components/CustomReadmeStudio";
 
 export default async function CustomBuilderPage({
@@ -8,7 +8,7 @@ export default async function CustomBuilderPage({
     u?: string;
     tab?: string;
     skin?: string;
-    design?: string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string;
+    palette?:string;accent?:string;design?: string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string;
   }>;
 }) {
   const params = await searchParams;
@@ -21,7 +21,7 @@ export default async function CustomBuilderPage({
         savedName={params.design} initialOptions={params}
         initialUsername={params.u || ""}
       />
-      <Faq kind="readme" />
+
     </>
   );
 }

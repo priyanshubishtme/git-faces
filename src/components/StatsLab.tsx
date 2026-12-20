@@ -256,7 +256,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             . GitFaces renders the artwork.
           </p>
           <Link
-            className="btn-secondary"
+            className="btn-secondary" target="_blank" rel="noopener"
             href={
               "/builder?" +
               new URLSearchParams({
@@ -272,7 +272,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           </Link>
         </aside>
       </div>
-      <div className="labTitle">
+      <details className="cardBrowser"><summary>Browse all {Object.keys(cards).length} components</summary><div className="labTitle">
         <h2>All components</h2>
         <Link href="/inspiration">Explore sources ↗</Link>
       </div>
@@ -293,7 +293,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             <p>{cards[k][1]}</p>
           </button>
         ))}
-      </div>
+      </div></details>
     </div>
   );
 }

@@ -15,14 +15,14 @@ function surface(size: number, draw: (ctx: CanvasRenderingContext2D) => void) {
 
 export function mountStack(
   canvas: HTMLCanvasElement,
-  control: { closed: boolean; angle: number; user: string },
+  control: { closed: boolean; angle: number; user: string; counts:number[] },
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4));
   const scene = new T.Scene();
   const room = new RoomEnvironment();
   const pmrem = new T.PMREMGenerator(renderer);
@@ -34,7 +34,7 @@ export function mountStack(
   const camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 100);
   camera.position.set(0, 10, 13);
   camera.lookAt(0, 0, 0);
-  const light = new T.DirectionalLight(0xfff9ee, 1.65);
+  const light = new T.DirectionalLight(0xfff9ee, 1.4);
   light.position.set(-4, 7, 3);
   scene.add(light);
   const root = new T.Group();
@@ -170,24 +170,26 @@ export function mountStack(
   const greens = [0xc0c8bd, 0x8ad998, 0x30ba68, 0x01964a, 0x006139].map(
     (color) => material(color),
   );
-  for (let x = 0; x < 21; x++)
-    for (let z = 0; z < 7; z++) {
-      const level = Math.floor(
-        5 * Math.pow(Math.abs(Math.sin(x * 338.3 + z * 58.5) * 1978) % 1, 1.6),
-      );
-      const h = 0.032 + level * 0.093;
-      box(
-        activity,
-        greens[level],
-        0.194,
-        h,
-        0.246,
-        (x - 10) * 0.238,
-        0.097 + h / 2,
-        0.24 + (z - 3) * 0.31,
-        0.023,
-      );
-    }
+  // Reuse one cube per calendar cell instead of building individual extrusions.
+  const cells=new T.InstancedMesh(new T.BoxGeometry(.194,1,.246),material(0xffffff),147)
+  const transform=new T.Matrix4()
+  activity.add(cells)
+  cells.frustumCulled=false
+  let drawn:number[]|null=null
+  function updateCalendar(counts:number[]){
+    const max=Math.max(1,...counts)
+    cells.count=counts.length
+    counts.forEach((n,i)=>{
+      const level=n?Math.ceil(4*Math.sqrt(n/max)):0
+      const height=.032+level*.093
+      transform.makeScale(1,height,1).setPosition((Math.floor(i/7)-10)*.238,.097+height/2,.24+(i%7-3)*.31)
+      cells.setMatrixAt(i,transform)
+      cells.setColorAt(i,greens[level].color)
+    })
+    cells.instanceMatrix.needsUpdate=true
+    if(cells.instanceColor)cells.instanceColor.needsUpdate=true
+    drawn=counts
+  }
   sheet(readme, ink, (c) => {
     label(c, "README.md", 52, 95, 54, "#ffffff", true);
     rectangle(c, "#464542", 50, 140, 910, 3);
@@ -224,7 +226,7 @@ export function mountStack(
     label(c, "github.com", 431, 63, 32, "#6b6962", true);
     label(
       c,
-      "@" + (user.length > 16 ? user.slice(0, 15) + "…" : user),
+      "@" + (user.length > 17 ? user.slice(0, 16) + "…" : user),
       433,
       283,
       Math.min(82, 910 / (user.length + 1)),
@@ -236,7 +238,7 @@ export function mountStack(
     label(c, "main", 480, 518, 40, "white", true);
   }
   let current = "";
-  const identity = sheet(profile, paper, (c) => drawProfile(c, "octocat"));
+  const identity = sheet(profile, paper, (c) => drawProfile(c, "priyanshubishtme"));
   [pumpkin, material(0xffb534), greens[2]].forEach((color, i) =>
     disc(profile, color, 0.075, 0.027, -2.32 + i * 0.24, 0.111, -1.24),
   );
@@ -319,12 +321,13 @@ export function mountStack(
   renderer.setAnimationLoop((ms) => {
     if (!visible || ms - last < 30) return;
     last = ms;
+    if(drawn!==control.counts){updateCalendar(control.counts);dirty=true}
     const goal = control.closed ? 0 : 1;
     const angle = control.angle - 0.46 + tilt;
     if (
       reduced.matches &&
       !dirty &&
-      current === (control.user || "octocat") &&
+      current === (control.user || "priyanshubishtme") &&
       spread === goal &&
       theta === angle
     )
@@ -336,7 +339,7 @@ export function mountStack(
     root.rotation.y = theta + 0.076 * Math.sin(time * 0.79);
     root.position.y = 0.062 * Math.sin(time * 1.66);
 
-    const user = control.user || "octocat";
+    const user = control.user || "priyanshubishtme";
     if (user !== current) {
       current = user;
       drawProfile(identity.image.getContext("2d"), user);
@@ -368,6 +371,6 @@ export function mountStack(
       }
     });
     [...textures, env].forEach((t) => t.dispose());
-    renderer.dispose();
+    cells.dispose();greens.forEach(g=>g.dispose());renderer.dispose();
   };
 }

@@ -3,7 +3,9 @@ import { useRef, useState, useEffect } from "react";
 import { design, type Design } from "@/lib/design";
 import { Sparkles } from "lucide-react";
 
-export function DesignChat({ apply }: { apply: (d: Design) => void }) {
+export function DesignChat({ apply,username }: {username:string; apply: (d: Design) => void }) {
+  const modal=useRef<HTMLDialogElement>(null)
+  const [connected,connect]=useState(false)
   const key = useRef<HTMLInputElement>(null);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<
@@ -28,7 +30,7 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
   function clear() {
     pending.current?.abort();
     if (key.current) key.current.value = "";
-    setMessages([]);
+    connect(false);setMessages([]);
     setApplied(undefined);
     setError("");
     setPrompt("");
@@ -39,8 +41,7 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
         <Sparkles size={18} /> Design with AI
       </h3>
       <p>
-        Optional · OpenAI bills your API account for each request. Choose a
-        restricted project key. Only use a GitFaces server you trust.
+        Describe the look you want, then review and apply the proposed layout. OpenAI charges your account for requests.
       </p>
       <form
         autoComplete="off"
@@ -50,6 +51,7 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
             setError("Use HTTPS or localhost.");
             return;
           }
+          if(!connected||!key.current?.value.trim()){modal.current?.showModal();return}
           const controller = new AbortController();
           pending.current = controller;
           setBusy(true);
@@ -85,6 +87,9 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
           }
         }}
       >
+        <button type="button" className="btn-secondary" onClick={()=>modal.current?.showModal()}>{connected?"Manage API key":"Connect OpenAI"}</button>
+        <dialog ref={modal} className="keyDialog" aria-label="Connect OpenAI" onClose={()=>{if(!connected&&key.current)key.current.value=""}}>
+        <h3>Connect OpenAI</h3>
         <label>
           OpenAI API key
           <input
@@ -93,16 +98,19 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
             autoComplete="off"
             spellCheck={false}
             placeholder="sk-…"
-            required
+            onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(key.current?.value.trim()){connect(true);modal.current?.close()}}}}
             maxLength={483}
           />
         </label>
         <p>
-          The key stays in this tab until cleared or you leave the studio.
+          Use a restricted key and a server you trust. The key stays in this tab until cleared or you leave the studio.
           GitFaces forwards it to OpenAI for each generation without saving it.
           Your brief and previous layout go to the model. Your imported README
           stays here.
         </p>
+        <div className="flex gap-2"><button className="btn-primary" type="button" onClick={()=>{if(key.current?.value.trim()){connect(true);modal.current?.close()}else key.current?.focus()}}>Use key</button>
+        <button type="button" className="btn-secondary" onClick={()=>modal.current?.close()}>Close</button></div>
+        </dialog>
         {messages.map(({ prompt, layout }, i) => (
           <div className="proposal" key={i}>
             <p>{prompt}</p>
@@ -112,7 +120,7 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
               src={
                 "/api/skin/" +
                 layout.hero +
-                "/priyanshubishtme.svg?palette=" +
+                "/"+encodeURIComponent(username)+".svg?palette=" +
                 layout.palette +
                 "&accent=" +
                 layout.accent

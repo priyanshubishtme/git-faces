@@ -23,8 +23,7 @@ export function ImportPanel({
     <section className="designer">
       <h3>Import a README</h3>
       <p>
-        Use your handle for a profile or owner/repository for a project. Check
-        that you can reuse the content and keep any required credit.
+        Paste a GitHub link, choose a Markdown file or type below.
       </p>
       <form
         onSubmit={async (e) => {
@@ -33,7 +32,7 @@ export function ImportPanel({
           setError("");
           try {
             const res = await fetch(
-              "/api/import?repo=" + encodeURIComponent(repo),
+              "/api/import?repo=" + encodeURIComponent(repo.trim().replace(/\/blob\/[^/]+\/readme(?:\.md)?(?:[?#].*)?$/i,"").replace(/\.git$/,"")),
             );
             const data = await res.json();
             if (!res.ok) {
@@ -49,7 +48,7 @@ export function ImportPanel({
         }}
       >
         <label>
-          GitHub username or repository
+          Username or GitHub link
           <input
             value={repo}
             required
@@ -58,7 +57,7 @@ export function ImportPanel({
           />
         </label>
         <button className="btn-secondary" disabled={busy}>
-          {busy ? "Loading…" : "Fetch README"}
+          {busy ? "Loading…" : "Load README"}
         </button>
       </form>
       <label>
@@ -88,7 +87,7 @@ export function ImportPanel({
         Markdown
         <textarea
           disabled={busy}
-          rows={9}
+          rows={6}
           maxLength={100000}
           placeholder="Paste Markdown or load a file above"
           value={value}
@@ -96,9 +95,7 @@ export function ImportPanel({
         />
       </label>
       <p>
-        Imported Markdown stays editable as one block. Check external links and
-        move any relative images into your repository. Preview displays the
-        source without loading external content.
+        Review links and image paths. External images may be hidden in the preview.
       </p>
       <button
         disabled={busy || !value.trim()}
@@ -108,7 +105,7 @@ export function ImportPanel({
           setDone(true);
         }}
       >
-        {done ? "Added to layout ✓" : "Include Markdown block"}
+        {done ? "Added to layout ✓" : "Add to README"}
       </button>
     </section>
   );

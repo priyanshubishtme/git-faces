@@ -12,6 +12,7 @@ try {
     viewport: { width: 1440, height: 960 },
     reducedMotion: "reduce",
   });
+  page.setDefaultTimeout(12000)
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name) => page.getByRole("button", { name }).first();
@@ -69,6 +70,8 @@ try {
   assert.deepEqual(broken, []);
   await button("Export README").click();
   const zip = await download("Download ZIP");
+  assert.ok(zip.file(".github/workflows/gitfaces.yml"))
+  assert.ok(zip.file("gitfaces/refresh.mjs"))
   assert.match(
     await zip.file("README.md").async("string"),
     /gitfaces\/card-1.svg/,
@@ -92,7 +95,7 @@ try {
     mimeType: "text/markdown",
     buffer: Buffer.from("# Local import check"),
   });
-  await button("Include Markdown block").click();
+  await button("Add to README").click();
   await button("Code").click();
   assert.match(
     await page.locator("#preview pre:visible").innerText(),
@@ -120,7 +123,9 @@ try {
       },
     });
   });
-  await page.locator("input[type=password]").fill(fake);
+  await button("Connect OpenAI").click()
+  await page.locator("input[type=password]").fill(fake)
+  await button("Use key").click()
   await page.locator(".designer textarea:visible").fill("Show projects");
   await button("Generate with my key").click();
   await button("Apply layout").click();
@@ -181,12 +186,12 @@ try {
     /gitfaces\/card-1.svg/,
   );
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByText("Open in Custom Studio").click();
-  await page.waitForSelector('img[src*="/widget/ring/"][src*="theme=dracula"]');
+  const [studio]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Open in Custom Studio").click()])
+  await studio.waitForSelector('img[src*="/widget/ring/"][src*="theme=dracula"]');
   await page.goto("/inspiration");
   await page.getByRole("searchbox").fill("cassidoo");
-  await page.getByText("Use layout →", { exact: true }).click();
-  await page.waitForSelector('img[src*="/skin/editorial-zine/"]');
+  const [layout]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Use layout →", { exact: true }).click()])
+  await layout.waitForSelector('img[src*="/skin/editorial-zine/"]');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await button("Toggle menu").click();

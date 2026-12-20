@@ -59,7 +59,7 @@ export function Navbar() {
     };
   }, []);
   const links = items.map(([name, url]) => (
-    <Link key={url} aria-current={path === url ? "page" : undefined} href={url}>
+    <Link key={url} target={url.startsWith("/builder")?"_blank":undefined} rel="noopener" aria-current={path === url ? "page" : undefined} href={url}>
       {name}
     </Link>
   ));

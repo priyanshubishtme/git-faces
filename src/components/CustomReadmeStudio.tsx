@@ -1,4 +1,5 @@
 "use client";
+import {ReadmePreview} from "./ReadmePreview"
 import {exportCode} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
 
@@ -53,7 +54,7 @@ type BlockConfig = {
 };
 
 const DEFAULT_BLOCKS: BlockConfig[] = [
-  { id: "hero", label: "Hero Skin Card", desc: "Choose any profile illustration", enabled: true },
+  { id: "hero", label: "Profile banner", desc: "Choose any profile illustration", enabled: true },
   {id:"snake",label:"Contribution snake",desc:"An animated sweep through 28 weeks of activity",enabled:false},
   {id:"pulse",label:"Activity pulse",desc:"A moving chart for the last 60 days",enabled:false},
   ...(["pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
@@ -72,7 +73,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "repos", label: "Featured Repositories", desc: "Live table sorted by stars", enabled: true },
   { id: "whoami", label: "whoami Code Block", desc: "TypeScript developer profile snippet", enabled: false },
   { id: "diagram", label: "Mermaid Workflow", desc: "Native GitHub flowchart diagram", enabled: false },
-  { id: "faq", label: "Collapsible About (<details>)", desc: "Native HTML accordion allowed on GitHub", enabled: false },
+  { id: "faq", label: "Expandable FAQ", desc: "Add a short question and answer", enabled: false },
 ];
 
 const SKILL_CHOICES = [
@@ -102,7 +103,7 @@ const SKILL_CHOICES = [
   { id: "prisma", label: "Prisma" },
 ];
 
-type Props={ initialOptions?:{layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }
+type Props={ initialOptions?:{palette?:string;accent?:string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }
 export function CustomReadmeStudio(props:Props){
 return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
@@ -114,32 +115,25 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [profile, setProfile] = useState<ProfileData>(data);
   const [loading, setLoading] = useState(false);
 
-  const [palette, setPalette] = useState<PaletteId>("dark");
-  const [accent, setAccent] = useState<AccentId>("copper");
+  const [palette, setPalette] = useState<PaletteId>(Object.keys(PALETTE_LABELS).find(k=>k===initialOptions.palette) as PaletteId||README_SKINS.find(s=>s.slug===initialSkin)?.previewTheme||"dark");
+  const [accent, setAccent] = useState<AccentId>(ACCENT_TOKENS.find(t=>t.id===initialOptions.accent)?.id||"copper");
   const [autoDarkLight, setAutoDarkLight] = useState(false);
   const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"signature-profile");
-  const [blocks, setBlocks] = useState<BlockConfig[]>(DEFAULT_BLOCKS);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([
-    "ts",
-    "js",
-    "react",
-    "nextjs",
-    "nodejs",
-    "tailwind",
-    "py",
-    "git",
-  ]);
+  const [blocks, setBlocks] = useState<BlockConfig[]>(()=>[...DEFAULT_BLOCKS].sort((a,b)=>Number(b.enabled)-Number(a.enabled)));
+  const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
 
   // Editable custom text fields
   const [customRole, setCustomRole] = useState("Full-stack Engineer · Building in public");
   const [typingLine, setTypingLine] = useState("Building fast web apps & developer tools.");
   const [workingOn, setWorkingOn] = useState("My next open-source project");
   const [mantra, setMantra] = useState("Make useful things, then make them clear.");
-  const [website, setWebsite] = useState("");
+  const [website, setWebsite] = useState(data.blog||"");
   const [twitter, setTwitter] = useState("");
   const [linkedin, setLinkedin] = useState("");
   const [email, setEmail] = useState("");
 
+  const [showPreview,setShowPreview]=useState(Boolean(initialSkin||widget))
+  const [expanded,expand]=useState(false)
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"ai"|"import">(initialPane==="ai"||initialPane==="import"?initialPane:"components");
   const [raw,setRaw]=useState("")
@@ -161,7 +155,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       const active=layout.blocks.map(id=>({...DEFAULT_BLOCKS.find(b=>b.id===id)!,enabled:true}))
       return [...active,...prev.filter(b=>!active.some(a=>a.id===b.id)).map(b=>({...b,enabled:["note","imported"].includes(b.id)&&b.enabled}))]
     })
-    setNotice("Applied "+layout.name)
+    setNotice("Applied "+layout.name);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
   }
   useEffect(()=>{
     const list=readDesigns()
@@ -182,7 +176,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     const list=[parsed.data,...readDesigns().filter(d=>d.name!==parsed.data.name)].slice(0,12)
     try{localStorage.setItem("gitfaces_designs",JSON.stringify(list));setSaved(list);setNotice("Layout saved on this device.")}catch{setNotice("Browser storage is unavailable.")}
   }
-  function enable(id:BlockId){setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
+  function enable(id:BlockId){setTab("preview");setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
 
   const [copied, setCopied] = useState(false);
   const [failure,setFailure]=useState("")
@@ -195,8 +189,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       if(!res.ok) throw Error()
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
-        setProfile(data);setSelected([]);
-        if (data.blog && !website) setWebsite(data.blog);
+        setProfile(data);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
+        setWebsite(data.blog||"");pin("")
       }
     } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {
       setLoading(false);
@@ -208,7 +202,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   function toggleBlock(id: BlockId) {
     if(id==="imported"&&!imported){setEditorPane("import");return}
     if(id==="note"&&!note){setEditorPane("content");return}
-    setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
+    setTab("preview");setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
   }
 
   function moveBlock(index: number, delta: -1 | 1) {
@@ -222,7 +216,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   }
 
   function toggleSkill(id: string) {
-    setSelectedSkills((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    enable("skills");setSelectedSkills((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
   const [baseUrl,setBaseUrl]=useState("")
@@ -231,11 +225,12 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
   const widgetQ=(path:string)=>(cardColor&&!autoDarkLight?"&theme="+encodeURIComponent(cardColor):"")+(path.includes("/pin/")&&profile.repos.some(r=>r.name===pinName)?"&repo="+encodeURIComponent(pinName):"")
   const makeImgTag = (path: string, alt: string) => {
+    const width=path.startsWith("/api/widget/")?' width="820"':' width="100%"'
     const extra=path.startsWith("/api/widget/")?widgetQ(path):""
     if (!autoDarkLight) {
-      return `<img src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" alt="${alt}" />`;
+      return `<img${width} src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" alt="${alt}" />`;
     }
-    return `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}${path}?palette=dark&accent=${accent}${extra}" />\n  <source media="(prefers-color-scheme: light)" srcset="${baseUrl}${path}?palette=warm&accent=${accent}${extra}" />\n  <img alt="${alt}" src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" />\n</picture>`;
+    return `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}${path}?palette=dark&accent=${accent}${extra}" />\n  <source media="(prefers-color-scheme: light)" srcset="${baseUrl}${path}?palette=warm&accent=${accent}${extra}" />\n  <img${width} alt="${alt}" src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" />\n</picture>`;
   };
 
   const markdown = useMemo(() => {
@@ -256,7 +251,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           break;
         case "typing":
           parts.push(
-            `<p align="center">\n  <img src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${widgetQ("typing")}" alt="${escapeXml(typingLine)}" />\n</p>`,
+            `<p align="center">\n  <img width="820" src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${widgetQ("typing")}" alt="${escapeXml(typingLine)}" />\n</p>`,
           );
           break;
         case "about":
@@ -370,26 +365,18 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     URL.revokeObjectURL(url);
   }
 
+  useEffect(()=>{if(!notice)return
+    const timer=setTimeout(()=>setNotice(""),3200)
+    return ()=>clearTimeout(timer)
+  },[notice])
   const enabledCount = blocks.filter((b) => b.enabled).length;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 pb-20">
-      {failure&&<p role="alert">{failure}</p>}
-      
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-[var(--hairline)]">
-        <div className="grid gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="micro-label text-[var(--accent)]">Custom Component Studio</span>
-            <span className="badge">{enabledCount} active blocks</span>
-          </div>
-          <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.06]">
-            Customize your README
-          </h1>
-          <p className="text-[15px] text-[var(--ink-soft)] max-w-[58ch]">
-            Reorder blocks, edit your introduction and choose the statistics to show.
-          </p>
-        </div>
-
+    <div className="desk" data-preview={showPreview} data-wide={expanded}>
+      <div className="deskHead">
+       <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
+       <h1>README studio</h1>
+       <span className="deskCount">{enabledCount} sections</span>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -404,35 +391,36 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             placeholder="github-username"
             className="flex-1 min-w-0 py-2 pr-2 font-mono text-[13px] bg-transparent focus:outline-none"
           />
-          <button type="submit" className="bg-[var(--ink)] text-white px-4 text-[13px] font-medium cursor-pointer">
+          <button type="submit" disabled={loading} className="bg-[var(--ink)] text-white px-4 text-[13px] font-medium cursor-pointer">
             {loading ? "Loading…" : "Load"}
           </button>
         </form>
+        <PublishReadme username={profile.login} markdown={markdown}/>
       </div>
-
-      {/* Main split */}
-      <div className="quickLayouts"><strong>Start with a layout</strong>{presets.map(d=><button key={d.name} onClick={()=>applyLayout(d)}>{d.name}</button>)}
-      <select aria-label="Community layouts" className="max-w-full text-sm" value="" onChange={e=>{const x=profileLayouts.find(p=>p.owner===e.target.value);if(x)applyLayout(x.layout)}}><option value="">More layouts…</option>{profileLayouts.map(p=><option key={p.owner} value={p.owner}>{p.layout.name}</option>)}</select>
-      <button onClick={()=>setEditorPane("import")}>Import README</button>
-      <button onClick={()=>setEditorPane("ai")}>✦ Design with AI</button></div>
+      {failure&&<p role="alert">{failure}</p>}
+      <div className="quickLayouts">
+      <select aria-label="Choose a layout" value="" onChange={e=>{const x=[...presets,...profileLayouts.map(x=>x.layout)].find(p=>p.name===e.target.value);if(x)applyLayout(x)}}><option value="">Choose a layout</option>{[...presets,...profileLayouts.map(x=>x.layout)].map(p=><option key={p.name}>{p.name}</option>)}</select>
+      <button onClick={()=>{setShowPreview(false);setEditorPane("import");document.getElementById("choices")?.scrollTo(0,0)}}>Import README</button>
+      <button onClick={()=>{setShowPreview(false);setEditorPane("ai");document.getElementById("choices")?.scrollTo(0,0)}}>✦ Design with AI</button>
+      <button className="deskToggle" onClick={()=>setShowPreview(!showPreview)}>{showPreview?"Edit":"Preview"}</button>
+      </div>
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
       <div className="editor grid xl:grid-cols-[440px_minmax(0,1fr)] gap-6 pt-6 items-start">
         {/* LEFT: Component & Content controls */}
-        <div className="jump xl:hidden"><a href="#choices">Edit blocks</a><a href="#preview">Preview &amp; export ↓</a></div>
+
         <section id="choices" className="hairline-card p-5 grid gap-5">
           {/* Sub-tabs */}
           <div className="paneTabs">
             {[
-              { id: "components" as const, label: "Blocks" },
+              { id: "components" as const, label: "Sections" },
               { id: "content" as const, label: "Text & links" },
               { id: "stack" as const, label: "Skills" },
-              {id:"import" as const,label:"Import"},
-              {id:"ai" as const,label:"✦ AI"},
+
             ].map((t) => (
               <button
                 key={t.id}
                 type="button"
-                aria-pressed={editorPane===t.id} onClick={() => setEditorPane(t.id)}
+                aria-pressed={editorPane===t.id} onClick={() => {setEditorPane(t.id);document.getElementById("choices")?.scrollTo(0,0)}}
                 className={`py-2 cursor-pointer ${
                   editorPane === t.id ? "bg-[var(--ink)] text-white" : "text-[var(--ink-soft)] hover:bg-black/5"
                 }`}
@@ -442,9 +430,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             ))}
           </div>
 
-          <div hidden={editorPane!=="ai"}><DesignChat apply={applyLayout}/></div>
-          {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);enable("imported");setNotice("Markdown added. Review it in Code before exporting.")}}/>}
-          {editorPane==="components"&&<>
+          <div hidden={editorPane!=="ai"}><DesignChat username={profile.login} apply={applyLayout}/></div>
+          {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);setBlocks(prev=>[...prev.filter(b=>b.id==="imported").map(b=>({...b,enabled:true})),...prev.filter(b=>b.id!=="imported")]);setTab("preview");setShowPreview(true);setNotice("Added your Markdown at the top.")}}/>}
+          {editorPane==="components"&&<details className="colors"><summary>Colors &amp; stats style</summary>
           <div className="grid gap-3 pb-4 border-b border-[var(--hairline)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="micro-label text-[var(--ink-mute)] inline-flex items-center gap-1.5">
@@ -456,7 +444,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                   checked={autoDarkLight}
                   onChange={(e) => setAutoDarkLight(e.target.checked)}
                 />
-                Auto dark/light &lt;picture&gt;
+                Follow GitHub theme
               </label>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -492,17 +480,17 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             </div>
           </div>
 
-          </>}
+          </details>}
           {editorPane === "components" && (
             <div className="grid gap-2">
               <div className="grid gap-1.5 mb-2">
                 <label className="micro-label text-[var(--ink-mute)]" htmlFor="hero-skin-select">
-                  Hero banner skin
+                  Profile banner
                 </label>
                 <select
                   id="hero-skin-select"
                   value={heroSlug}
-                  onChange={(e) => setHeroSlug(e.target.value)}
+                  onChange={(e) => {setHeroSlug(e.target.value);enable("hero");setTab("preview");document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)}}
                   className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-2 text-[13px]"
                 >
                   {README_SKINS.map((s) => (
@@ -513,7 +501,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                 </select>
               </div>
 
-              <input className="field" aria-label="Search blocks" placeholder="Search blocks, e.g. snake" value={filter} onChange={e=>setFilter(e.target.value)}/>
+              <input className="field" aria-label="Search blocks" placeholder="Find a section…" value={filter} onChange={e=>setFilter(e.target.value)}/>
               {blocks.map((block, idx) => (block.label+" "+block.desc).toLowerCase().includes(filter.toLowerCase())&&(
                 <div
                   key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("application/x-gitfaces-block",String(idx))}
@@ -580,7 +568,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                   <span className="micro-label text-[var(--ink-mute)]">{f.label}</span>
                   <input
                     value={f.val}
-                    onChange={(e) => f.set(e.target.value)}
+                    onChange={(e) => {f.set(e.target.value);enable(f.set===setTypingLine?"typing":[setWebsite,setTwitter,setLinkedin,setEmail].includes(f.set)?"social":f.set===setMantra?"faq":"about")}}
                     placeholder={f.ph || ""}
                     className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-2 text-[13px] focus:border-[var(--ink)] focus:outline-none"
                   />
@@ -626,7 +614,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
         <section id="preview" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
-              <PublishReadme username={profile.login} markdown={markdown}/>
+              <button type="button" className="btn-secondary" onClick={()=>expand(!expanded)}>{expanded?"Back to editing":"Full preview ↗"}</button>
               <button type="button" onClick={copyMd} className="btn-secondary text-[13px]">
                 {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? "Copied" : "Copy Markdown"}
@@ -669,135 +657,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
               </div>
             </div>
 
-            <div className="p-6 max-h-[760px] overflow-y-auto thin-scroll">
-              {tab === "preview" ? (
-                <div className="grid gap-6">
-                  {blocks
-                    .filter((b) => b.enabled)
-                    .map((b) => {
-                      switch (b.id) {
-                        case "hero":
-                          return (
-                            <img
-                              key="hero"
-                              src={`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}`}
-                              alt="Hero skin"
-                              className="w-full rounded-[6px]"
-                            />
-                          );
-                        case "typing":
-                          return (
-                            <img
-                              key="typing"
-                              src={`/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${widgetQ("typing")}`}
-                              alt={typingLine}
-                              className="w-full rounded-[6px]"
-                            />
-                          );
-                        case "about":
-                          return (
-                            <div key="about" className="grid gap-2 text-[14px]">
-                              <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">About</h3>
-                              <p><strong>{profile.name}</strong> — {customRole}</p>
-                              <p className="text-[#C9D1D9]">{profile.bio || "Building useful software and shipping in public."}</p>
-                              <ul className="list-disc pl-5 text-[#C9D1D9] text-[13px] grid gap-1">
-                                <li>Currently working on: <strong>{workingOn}</strong></li>
-                                <li>Location: <strong>{profile.location || "Earth"}</strong></li>
-                                <li>Stats: <strong>{profile.publicRepos}</strong> repos · <strong>{profile.totalStars}</strong> stars · <strong>{profile.contributions.total}</strong> contributions</li>
-                              </ul>
-                            </div>
-                          );
-                        case "social":
-                          return (
-                            <div key="social" className="flex flex-wrap gap-2 justify-center">
-                              <span className="px-3 py-1.5 rounded-[3px] bg-[#1F242C] font-mono text-[11px]">GITHUB: {profile.login}</span>
-                              {website && <span className="px-3 py-1.5 rounded-[3px] bg-[#C4572B] font-mono text-[11px]">PORTFOLIO</span>}
-                              {twitter && <span className="px-3 py-1.5 rounded-[3px] bg-[#0A0A0A] border border-[#30363D] font-mono text-[11px]">X: @{twitter.replace(/^@/, "")}</span>}
-                              {linkedin && <span className="px-3 py-1.5 rounded-[3px] bg-[#0A66C2] font-mono text-[11px]">LINKEDIN</span>}
-                              {email && <span className="px-3 py-1.5 rounded-[3px] bg-[#2F8F4E] font-mono text-[11px]">EMAIL</span>}
-                            </div>
-                          );
-                        case "skills":
-                          return selectedSkills.length > 0 ? (
-                            <div key="skills" className="grid gap-2">
-                              <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">Tech stack</h3>
-                              <img
-                                src={`https://skillicons.dev/icons?i=${selectedSkills.join(",")}&theme=${palette === "light" || palette === "warm" ? "light" : "dark"}`}
-                                alt="Tech stack icons"
-                                className="max-w-full"
-                              />
-                            </div>
-                          ) : null;
-                        case "imported":case "note":return <pre key={b.id} className="whitespace-pre-wrap break-words text-xs">{b.id==="imported"?imported:note}</pre>
-                        case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
-                        case "stats":
-                        case "streak":
-                        case "languages":
-                        case "heatmap":
-                        case "trophies":
-                          return (
-                            <img
-                              key={b.id}
-                              src={`/api/widget/${b.id}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${widgetQ("/"+b.id+"/")}`}
-                              alt={b.label}
-                              className="max-w-full mx-auto rounded-[6px]"
-                            />
-                          );
-                        case "repos":
-                          return (
-                            <div key="repos" className="grid gap-2">
-                              <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">Featured repositories</h3>
-                              <table className="w-full text-left border-collapse text-[12px]">
-                                <thead>
-                                  <tr className="border-b border-[#30363D] text-[#8B949E]">
-                                    <th className="py-1.5 pr-3">Repository</th>
-                                    <th className="py-1.5 pr-3">Language</th>
-                                    <th className="py-1.5 text-right">Stars</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {repos.map((r) => (
-                                    <tr key={r.name} className="border-b border-[#21262D]">
-                                      <td className="py-2 pr-3 text-[#58A6FF] font-medium">{r.name}</td>
-                                      <td className="py-2 pr-3 text-[#C9D1D9]">{r.language || "—"}</td>
-                                      <td className="py-2 text-right font-mono">{r.stars}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          );
-                        case "whoami":
-                          return (
-                            <pre key="whoami" className="rounded-[4px] bg-[#161B22] border border-[#30363D] p-4 font-mono text-[12px] overflow-x-auto text-[#C9D1D9]">{`const ${profile.login.replace(/[^a-zA-Z0-9_]/g, "_")}: Developer = {
-  name:      "${profile.name}",
-  role:      "${customRole}",
-  location:  "${profile.location || "Earth"}",
-  currently: "${workingOn}",
-  mantra:    "${mantra}"
-};`}</pre>
-                          );
-                        case "diagram":
-                          return (
-                            <div key="diagram" className="rounded-[4px] bg-[#161B22] border border-[#30363D] p-3 font-mono text-[11px] text-[#8B949E]">
-                              [Mermaid Flowchart] @{profile.login} → Build & Push → {profile.publicRepos} Repositories → {profile.totalStars} Stars
-                            </div>
-                          );
-                        case "faq":
-                          return (
-                            <details key="faq" className="rounded-[4px] bg-[#161B22] border border-[#30363D] p-3 text-[13px]">
-                              <summary className="cursor-pointer font-semibold">More about {profile.name}</summary>
-                              <ul className="list-disc pl-5 mt-2 text-[#C9D1D9] grid gap-1 text-[12px]">
-                                <li>Currently building: {workingOn}</li>
-                                <li>Best streak: {profile.contributions.bestStreak} days</li>
-                                <li>Mantra: <em>{mantra}</em></li>
-                              </ul>
-                            </details>
-                          );
-                      }
-                    })}
-                </div>
-              ) : (
+            <div className="p-6 max-h-[760px] overflow-y-auto thin-scroll" key={heroSlug}>
+              {tab === "preview" ? <ReadmePreview markdown={markdown}/> : (
                 <pre className="font-mono text-[12px] leading-[1.6] text-[#C9D1D9] whitespace-pre-wrap break-words">
                   {code}
                 </pre>

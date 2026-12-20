@@ -1,6 +1,6 @@
 # GitFaces
 
-GitFaces turns a public GitHub profile into a README or a portfolio. The homepage uses Three.js to separate a profile card, Markdown and contribution graph into three layers. Type a username to personalize the card, drag to rotate, or use the controls to stack and expand it. The scene uses illustrative activity until a profile is loaded in the editor.
+GitFaces turns a public GitHub profile into a README or a portfolio. The homepage uses Three.js to separate a profile card, Markdown and contribution graph into three layers. Type a username to personalize the card, drag to rotate, or use the controls to stack and expand it. The homepage shows the last 147 days of the default public account. While you type another username the grid clears until you open the editor.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ The development server defaults to http://localhost:3000. For production preview
 
 - **Templates** offers 47 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
-- **Publish on GitHub** downloads a ZIP containing README.md and a gitfaces folder of SVG snapshots. Upload both to your profile repository and review the changes on GitHub. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
+- **Export README** downloads README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. Review all three before using them. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
 - **Portfolio** provides twenty themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
@@ -26,13 +26,13 @@ The development server defaults to http://localhost:3000. For production preview
 
 Open /inspiration to search 58 references. Each of the 12 developer profile examples opens an editable GitFaces composition. External portfolios link to related GitFaces designs. The references are credited separately from the artwork. No third-party profile text is imported by those links.
 
-Open /tools/stats to choose a username, a card and a palette. The SVG download pairs with the relative path in Copy Markdown. The ZIP uses its own folder layout. To try the API locally, request `/api/widget/overview/octocat.svg?theme=tokyonight&mode=sample`. Omit mode for public GitHub data. Use `repo` on a pin to select a repository returned in the profile or `text` for a typing card. Invalid widget names or themes return 400, a missing pin returns 404 and an unavailable profile returns 503. Stars cover up to 100 recently pushed repositories. Activity without GraphQL is illustrative and should not be used as a verified metric.
+Open /tools/stats to choose a username, a card and a palette. The SVG download pairs with the relative path in Copy Markdown. The ZIP uses its own folder layout. To try the API locally, request `/api/widget/overview/priyanshubishtme.svg?theme=tokyonight`. Use `repo` on a pin to select a repository returned in the profile or `text` for a typing card. Invalid widget names or themes return 400, a missing pin returns 404 and an unavailable profile returns 503. Stars sum all public repositories. Language share counts repositories with a primary language, including forks. It does not measure bytes of code. Cards show up to six languages.
 
 The 74 solid and transparent palettes are adapted from [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats/blob/d650a91e4535387e8d9c67a90e8dbaa557d29ed4/themes/index.js) under its [MIT license](LICENSE-stats.txt). GitFaces generates the cards locally without sending requests to the hosted stats service.
 
 ## Data and deployment
 
-Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, contribution totals can be estimates. Sample previews are available without a token. Feedback is held in server memory and resets with the process. The app requires a Node.js server for the API routes. The exported portfolio is static.
+Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Feedback is held in server memory and resets with the process. The app requires a Node.js server for the API routes. The exported portfolio is static.
 
 ## Optional AI design
 
@@ -51,7 +51,13 @@ For an account named octocat, upload the extracted contents at the root of the p
       card-1.svg
       card-2.svg
 
-The ZIP contains point-in-time data and script-free animations. Download a fresh copy to update the numbers. To embed a live widget on a deployed site, use its public /api/widget/snake/octocat.svg endpoint. GitHub and the server can cache these images.
+## Daily updates
+
+Keep the hidden .github/workflows/gitfaces.yml file and the entire gitfaces directory. The included Node 24 script uses public GitHub data and the bundled renderers. To verify it without publishing, run `node gitfaces/refresh.mjs` inside the extracted folder. No package installation or personal access token is needed.
+
+Once the files reach the default branch, GitHub Actions can run at 04:17 UTC each day or on manual dispatch. Allow Actions and contents write permission. Branch protection can prevent pushes. GitHub can delay runs or disable schedules in inactive public repositories. Review [GitHub scheduling](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+The job refreshes GitFaces SVGs and recognized generated stat lines. Keep their formatting intact. It does not rewrite your personal copy or automatically select a new layout. Review any imported Markdown that uses those same stat labels. Individual Markdown or SVG downloads have no scheduled updates. The portfolio ZIP is static.
 
 ## Design credits
 
@@ -68,4 +74,4 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-Start the production preview before the browser test. Set GITFACES_URL to test a different local address. The browser suite uses sample data and downloads files without changing any GitHub repository.
+Start the production preview before the browser test. Set GITFACES_URL to test a different local address. The browser suite reads public GitHub data and mocks the paid AI call and downloads files without changing any GitHub repository.

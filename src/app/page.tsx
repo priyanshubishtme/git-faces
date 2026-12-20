@@ -3,9 +3,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  FileCode2,
-  PanelsTopLeft,
-  Puzzle,
+  FileCode2, PanelsTopLeft, Puzzle, ChartNoAxesCombined, WandSparkles, Import, Orbit, CircleUserRound, GalleryVerticalEnd, BookOpen, Sparkles, CalendarDays,
 } from "lucide-react";
 import { LandingHero } from "@/components/LandingHero";
 import { Showroom } from "@/components/Showroom";
@@ -15,54 +13,27 @@ export default function Home() {
   return (
     <>
       <LandingHero />
-      <Showroom />
-      <section className="workBand">
-        <div className="wrap">
-          <div className="eyebrow">
-            <span />
-            Custom studio
-          </div>
-          <h2>Make your README yours.</h2>
-          <div className="process">
-            {[
-              {
-                icon: FileCode2,
-                name: "Bring your own README",
-                text: "Start from your GitHub profile, a public repository or a Markdown file.",
-                href: "/builder?tab=import",
-              },
-              {
-                icon: Puzzle,
-                name: "Pick your blocks",
-                text: "Arrange a contribution snake, languages, featured projects and personal links.",
-                href: "/builder",
-              },
-              {
-                icon: PanelsTopLeft,
-                name: "Keep the files",
-                text: "Export your README and artwork together. Your repository can display them on its own.",
-                href: "/learn/readme-tutorial",
-              },
-            ].map(({ icon: Icon, name, text, href }) => (
-              <Link key={name} href={href}>
-                <Icon size={27} />
-                <h3>
-                  {name} <ArrowUpRight size={17} />
-                </h3>
-                <p>{text}</p>
-              </Link>
-            ))}
-          </div>
-          <div className="flex gap-6 py-5 flex-wrap"><Link href="/tools/stats">Design a stats card ↗</Link><Link href="/inspiration">Explore developer profiles ↗</Link></div>
-          <div className="snakeStage">
-            <img
-              loading="lazy"
-              src="/api/widget/snake/priyanshubishtme.svg?palette=dark&accent=green"
-              alt="A snake moves through a public contribution graph"
-            />
-          </div>
-        </div>
+      <section className="featureIndex wrap" id="features">
+        <div className="eyebrow"><span/>GitFaces tools</div>
+        <h2>What do you want to build?</h2>
+        <div className="featureGrid">{[
+          {name:"Profile README",text:"Pick a banner and arrange your projects. Export once for daily updates.",href:"/templates",icon:FileCode2},
+          {name:"Portfolio website",text:"Preview the entire site, edit your story and download a complete website.",href:"/portfolio",icon:PanelsTopLeft},
+          {name:"Custom studio",text:"Arrange sections and see your README as you type.",href:"/builder",icon:Puzzle},
+          {name:"Stats & animations",text:"Add a contribution snake, language chart or project card.",href:"/tools/stats",icon:ChartNoAxesCombined},
+          {name:"Import README",text:"Start with a GitHub link, local file or pasted Markdown.",href:"/builder?tab=import",icon:Import},
+          {name:"AI designer",text:"Describe a layout and refine it with your own OpenAI key.",href:"/builder?tab=ai",icon:WandSparkles}
+        ].map(({icon:Icon,name,text,href})=><Link key={href} href={href} target={href.startsWith("/builder")?"_blank":undefined} rel="noopener"><Icon size={24}/><div><h3>{name} <ArrowUpRight size={16}/></h3><p>{text}</p></div></Link>)}</div>
+        <div className="moreTools">{[
+          {name:"GitHub Wrapped",href:"/tools/github-wrapped",icon:CalendarDays},
+          {name:"Avatars",href:"/tools/avatars",icon:CircleUserRound},
+          {name:"Quick README",href:"/tools/readme-agent",icon:Sparkles},
+          {name:"Inspiration",href:"/inspiration",icon:Orbit},
+          {name:"My profile",href:"/signin",icon:GalleryVerticalEnd},
+          {name:"Guides",href:"/learn/readme-tutorial",icon:BookOpen}
+        ].map(({name,href,icon:Icon})=><Link key={href} href={href}><Icon size={16}/>{name}</Link>)}</div>
       </section>
+      <Showroom />
       <section className="wrap freePlan" id="pricing">
         <div>
           <div className="eyebrow">
@@ -90,7 +61,7 @@ export default function Home() {
               " portfolio designs",
             "Unlimited edits and downloads",
             "SVG artwork and self-contained ZIP files",
-            "No GitHub write access required",
+            "No GitHub sign-in needed to design",
           ].map((t) => (
             <p key={t}>
               <Check size={17} />

@@ -7,6 +7,8 @@ import "./discover.css";
 import "./editor.css";
 import "./gallery.css";
 import "./lab.css";
+import "./workbench.css";
+
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FeedbackWidget } from "@/components/FeedbackWidget";

@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
+import {ReadmePreview} from "./ReadmePreview"
 import {LiveProfile} from "@/components/LiveProfile";
 import {
   computeMatchScore,
@@ -217,7 +218,7 @@ function Workbench({data,
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 pb-16">
+    <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-12">
       {/* Header row */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--hairline)]">
         <div className="grid gap-2">
@@ -278,7 +279,7 @@ function Workbench({data,
       </div>
 
       {/* Profile strip */}
-      <div className="py-5 border-b border-[var(--hairline)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="py-3 border-b border-[var(--hairline)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <img
             src={profile.avatarUrl}
@@ -312,13 +313,13 @@ function Workbench({data,
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/builder?skin=${selectedSkin.slug}${"&u="+profile.login}`}
+            target="_blank" rel="noopener" href={`/builder?palette=${palette}&accent=${accent}&skin=${selectedSkin.slug}${"&u="+profile.login}`}
             className="btn-primary !py-1.5 !px-3 text-[12px]"
           >
             <Plus className="w-3.5 h-3.5" />
             Edit in studio
           </Link>
-          <Link className="btn-secondary !py-1.5" href={"/builder?tab=import"+("&u="+profile.login)}>Import README</Link>
+          <Link className="btn-secondary !py-1.5" target="_blank" rel="noopener" href={"/builder?tab=import"+("&u="+profile.login)}>Import README</Link>
           <Link className="btn-secondary !py-1.5" href={"/tools/stats"+("?u="+profile.login)}>Stats cards ↗</Link>
           <Link className="btn-secondary !py-1.5" href="/inspiration">Profile layouts ↗</Link>
         </div>
@@ -393,7 +394,7 @@ function Workbench({data,
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
-          <div className="shelfTools"><span>{rankedSkins.length} designs</span><button aria-pressed={motion} onClick={()=>setMotion(!motion)}>{motion?"Pause previews":"Play previews"}</button></div>
+          <div className="shelfTools"><span>{rankedSkins.length} designs</span><button aria-pressed={motion} onClick={()=>setMotion(!motion)}>{motion?"Pause animation":"Play animation"}</button></div>
           {!rankedSkins.length&&<button className="btn-secondary" onClick={()=>{setSearch("");setActiveFilter("All templates")}}>No matches · Clear filters</button>}
           {/* Template grid */}
           <div className="choices grid grid-cols-2 gap-3 max-h-[680px] overflow-y-auto thin-scroll pr-1">
@@ -407,7 +408,7 @@ function Workbench({data,
                   role="button" aria-pressed={isSelected}
                   tabIndex={0}
                   onClick={() => {
-                    setSelectedSlug(skin.slug);setPreviewTab("preview");
+                    setSelectedSlug(skin.slug);setPreviewTab("preview");document.getElementById("preview")?.scrollTo(0,0);
                     setPalette(skin.previewTheme);
                     if(matchMedia("(max-width:1079px)").matches)document.getElementById("preview")?.scrollIntoView();
                   }}
@@ -415,7 +416,7 @@ function Workbench({data,
                     if(e.target!==e.currentTarget)return;
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setSelectedSlug(skin.slug);setPreviewTab("preview");
+                      setSelectedSlug(skin.slug);setPreviewTab("preview");document.getElementById("preview")?.scrollTo(0,0);
                       setPalette(skin.previewTheme);
                     if(matchMedia("(max-width:1079px)").matches)document.getElementById("preview")?.scrollIntoView();
                     }
@@ -428,7 +429,7 @@ function Workbench({data,
                 >
                   <div className="coverFrame">
                     <img
-                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${motion?"":"&still=1"}`}
+                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${skin.previewTheme}&accent=copper&still=1`}
                       alt={skin.name}
                       className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                       loading="lazy"
@@ -568,25 +569,8 @@ function Workbench({data,
               </div>
             </div>
 
-            <div className="p-5 max-h-[540px] overflow-y-auto thin-scroll">
-              {previewTab === "preview" ? (
-                <div className="grid gap-5">
-                  <img
-                    src={svgUrl+(motion?"":"&still=1")}
-                    alt={`${profile.name} live README card`}
-                    className="w-full rounded-[6px] border border-[#2B313A]"
-                  />
-
-                  <h3 className="text-xl">About</h3>
-                  <p>{profile.bio||profile.name}</p>
-                  <p className="text-sm">{profile.publicRepos} repositories · {profile.totalStars} stars · {profile.contributions.total} contributions · {profile.contributions.bestStreak}d best streak</p>
-                  {extraSections.length>0&&<p>Currently building · {profile.repos[0]?.name||"Exploring new projects"}</p>}
-                  <h3 className="text-xl">Selected repositories</h3>
-                  {layout==="cards"?<img src={`/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}`} alt="Project cards"/>:
-                  profile.repos.slice(0,5).map(r=><a key={r.name} href={r.url} target="_blank" rel="noreferrer" className="repoRow"><strong>{r.name}</strong>{layout==="table"&&<small>{r.language} · ★ {r.stars}</small>}<span>{r.description}</span></a>)}
-                  {includeDiagram&&<p>@{profile.login} → Build → {profile.publicRepos} repositories → {profile.totalStars} stars</p>}
-                </div>
-              ):<pre className="whitespace-pre-wrap break-words text-xs">{code}</pre>}
+            <div key={selectedSlug} className="p-5 max-h-[540px] overflow-y-auto thin-scroll">
+              {previewTab === "preview" ? <ReadmePreview markdown={motion?markdown:markdown.replace(svgUrl,svgUrl+"&still=1")}/> :<pre className="whitespace-pre-wrap break-words text-xs">{code}</pre>}
             </div>
           </div>
           <div className="configRepo"><strong>Repository layout</strong>
