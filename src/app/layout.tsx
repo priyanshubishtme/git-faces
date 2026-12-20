@@ -4,6 +4,8 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./globals.css";
 import "./studio.css";
 import "./discover.css";
+import "./editor.css";
+import "./gallery.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
@@ -30,5 +32,3 @@ export default function RootLayout({
     </html>
   );
 }
-
-import "./editor.css";

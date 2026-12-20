@@ -15,14 +15,18 @@ export async function generateDesign(
 ) {
   const url = new URL(request.url);
   const origin = request.headers.get("origin");
+  // Next normalizes the URL of a loopback request to localhost. The browser
+  // uses the actual host and port in its Origin header.
+  const host = request.headers.get("host") || url.host;
+  const local = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/i.test(host);
+  const expected = (local ? url.protocol : "https:") + "//" + host;
   const failure = (error: string, status: number) => reply({ error }, status);
   if (
     !origin ||
-    origin !== url.origin ||
-    !(
-      url.protocol === "https:" ||
-      ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
-    )
+    origin !== expected ||
+    (!local &&
+      url.protocol !== "https:" &&
+      request.headers.get("x-forwarded-proto") !== "https")
   )
     return failure("Use HTTPS or a local GitFaces server.", 403);
   if (
@@ -33,7 +37,33 @@ export async function generateDesign(
   const auth = request.headers.get("authorization");
   if (!auth || !/^Bearer sk-[a-zA-Z0-9_-]{15,480}$/.test(auth))
     return failure("Enter a valid OpenAI API key.", 401);
-  const args = requestShape.safeParse(await request.json().catch(() => null));
+  const reader = request.body?.getReader();
+  if (!reader) return failure("Missing design brief.", 400);
+  let size = 0;
+  const decoder = new TextDecoder();
+  let input = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 8192) {
+        await reader.cancel();
+        return failure("Brief too long.", 413);
+      }
+      input += decoder.decode(value, { stream: true });
+    }
+    input += decoder.decode();
+  } catch {
+    return failure("Invalid request.", 400);
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(input);
+  } catch {
+    return failure("Invalid JSON.", 400);
+  }
+  const args = requestShape.safeParse(body);
   if (!args.success || JSON.stringify(args.data).includes(auth.slice(7)))
     return failure("Enter a short design brief without secrets.", 400);
   try {

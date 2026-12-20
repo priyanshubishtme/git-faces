@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { design, type Design } from "@/lib/design";
 import { Sparkles } from "lucide-react";
 
@@ -13,6 +13,18 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
   const [error, setError] = useState("");
   const [applied, setApplied] = useState<Design>();
   const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const field = key.current;
+    function forget() {
+      pending.current?.abort();
+      if (field) field.value = "";
+    }
+    window.addEventListener("pagehide", forget);
+    return () => {
+      forget();
+      window.removeEventListener("pagehide", forget);
+    };
+  }, []);
   function clear() {
     pending.current?.abort();
     if (key.current) key.current.value = "";

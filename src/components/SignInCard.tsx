@@ -50,7 +50,7 @@ export function SignInCard() {
         publicRepos: data.publicRepos,
       };
       setUser(nextUser);
-      localStorage.setItem("gitfaces_session", JSON.stringify(nextUser));
+      localStorage.setItem("gitfaces_session", JSON.stringify(nextUser));window.dispatchEvent(new Event("profilechanged"));
     } catch {
       setError("Could not reach GitHub right now.");
     } finally {
@@ -59,7 +59,7 @@ export function SignInCard() {
   }
 
   function signOut() {
-    localStorage.removeItem("gitfaces_session");
+    localStorage.removeItem("gitfaces_session");window.dispatchEvent(new Event("profilechanged"));
     setUser(null);
     setUsername("");
   }

@@ -51,6 +51,13 @@ export default function GithubWrappedPage() {
           </button>
         </form>
       </div>
+      <section className="grid gap-3">
+        <div className="flex flex-wrap gap-3 justify-between items-center">
+          <strong>@{profile.login} {profile.contributions.estimated?"· Estimated activity":""}</strong>
+          <a className="btn-secondary" download={profile.login+"-snake.svg"} href={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green${profile.source==="sample"?"&mode=sample":""}`}>Download snake SVG ↓</a>
+        </div>
+        <img src={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green${profile.source==="sample"?"&mode=sample":""}`} className="w-full rounded-xl" alt="Animated contribution calendar"/>
+      </section>
       {error&&<p role="alert">Could not load your account. Check the username and try again.</p>}
       {profile.source==="sample"&&<p className="micro-label">Sample report</p>}
 

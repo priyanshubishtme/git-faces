@@ -22,7 +22,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "signature-profile",
     name: "Signature profile",
-    description: "The full reference-style README with glowing header, repo gauges, and whoami block.",
+    description: "A glowing monogram, introduction and profile statistics.",
     kind: "readme",
     tier: "free",
     tags: ["Creative", "Reference", "Technical"],
@@ -82,7 +82,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "wow-profile",
     name: "Wow profile",
-    description: "3D wordmark paired with a minimal ASCII-dot portrait and signal stats.",
+    description: "A bold wordmark with pulsing lights and GitHub stats.",
     kind: "readme",
     tier: "free",
     tags: ["Creative", "Technical"],
@@ -111,7 +111,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "playable-signal",
     name: "Playable Signal",
-    description: "Contribution activity turned into a playable arcade signal run.",
+    description: "A pixel runner moves across your contribution history.",
     kind: "readme",
     tier: "free",
     tags: ["Creative", "Animated", "Open source"],

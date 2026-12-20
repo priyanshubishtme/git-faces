@@ -14,6 +14,8 @@ type CommandItem = {
 };
 
 const QUICK_ROUTES: CommandItem[] = [
+  {id:"import",label:"Import README",description:"Open an existing file or public repository",group:"Tools",href:"/builder?tab=import"},
+  {id:"designer",label:"AI designer",description:"Compose a layout using your own OpenAI key",group:"Tools",href:"/builder?tab=ai"},
   { id: "r-templates", label: "README Templates", description: "Preview and pick a profile README design", group: "Pages", href: "/templates" },
   { id: "r-custom", label: "Custom Studio", description: "Mix, reorder, and edit custom blocks & widgets", group: "Pages", href: "/builder" },
   { id: "r-portfolio", label: "Portfolio Gallery", description: "Browse portfolio website templates", group: "Pages", href: "/portfolio" },

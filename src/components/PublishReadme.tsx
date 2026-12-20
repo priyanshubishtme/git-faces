@@ -1,4 +1,5 @@
 "use client";
+import { portable } from "@/lib/portable";
 import { useRef, useState } from "react";
 import { Github, Download, X } from "lucide-react";
 
@@ -12,6 +13,22 @@ export function PublishReadme({
   sample: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [review, setReview] = useState({
+    count: 0,
+    external: false,
+    local: false,
+  });
+  function open() {
+    const preview = portable(markdown, location.origin);
+    setReview({
+      count: preview.files.size,
+      external: /<img[^>]+src="https?:|!\[[^\]]*\]\(https?:/i.test(
+        preview.markdown,
+      ),
+      local: /https?:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(preview.markdown),
+    });
+    dialog.current?.showModal();
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   async function bundle() {
@@ -43,11 +60,7 @@ export function PublishReadme({
   }
   return (
     <>
-      <button
-        type="button"
-        onClick={() => dialog.current?.showModal()}
-        className="btn-green"
-      >
+      <button type="button" onClick={open} className="btn-green">
         <Github size={16} />
         Publish on GitHub
       </button>
@@ -70,6 +83,23 @@ export function PublishReadme({
             your own profile.
           </p>
         )}
+        <div className="mt-4 text-sm">
+          <strong>Review your export</strong>
+          <div>README.md · {review.count} local SVG files</div>
+          {review.external && (
+            <div>
+              Some images use external services. Check their links and
+              permissions.
+            </div>
+          )}
+          {review.local && (
+            <p role="alert">
+              A localhost link remains in your text. Replace it before
+              publishing.
+            </p>
+          )}
+        </div>
+        <pre className="my-3 rounded-xl bg-zinc-900 text-white p-4 text-xs overflow-auto">{`${username}/${username}\n${review.count ? "├── README.md\n└── gitfaces/\n    └── card-1.svg …" : "└── README.md"}`}</pre>
         <ol className="list-decimal pl-5 grid gap-4 my-5">
           <li>
             Download and unzip your README and its SVG artwork. The images are a

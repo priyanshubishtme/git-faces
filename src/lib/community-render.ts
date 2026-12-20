@@ -200,9 +200,7 @@ export function renderCommunity(slug: string, p: ProfileData) {
           escapeXml(
             chars.length > max
               ? [...chars.slice(0, max - 1), "…"].join("")
-              : text === chars.join("")
-                ? text
-                : chars.join(""),
+              : chars.join(""),
           )
         );
       },

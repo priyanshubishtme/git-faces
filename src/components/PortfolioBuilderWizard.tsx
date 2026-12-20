@@ -231,7 +231,7 @@ export function PortfolioBuilderWizard({
                 >
                   {PORTFOLIO_SKINS.map((s) => (
                     <option key={s.slug} value={s.slug}>
-                      {s.name} ({s.tier})
+                      {s.name}
                     </option>
                   ))}
                 </select>

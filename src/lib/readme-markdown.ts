@@ -1,4 +1,5 @@
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
+import {escapeXml} from "./utils.ts";
 import { getReadmeSkin } from "./skin-catalog.ts";
 
 export function buildReadmeMarkdown(params: {
@@ -8,6 +9,7 @@ export function buildReadmeMarkdown(params: {
   accent: AccentId;
   baseUrl?: string;
   includeDiagram?: boolean;
+  layout?:"table"|"list"|"cards";
   extraSections?: string[];
 }): string {
   const {
@@ -38,7 +40,7 @@ export function buildReadmeMarkdown(params: {
 
   const lines: string[] = [
     `<p align="center">`,
-    `  <img src="${svgUrl}" alt="${profile.name} GitHub profile card" width="100%" />`,
+    `  <img src="${svgUrl}" alt="${escapeXml(profile.name)} GitHub profile card" width="100%" />`,
     `</p>`,
     ``,
     `### About`,
@@ -58,7 +60,11 @@ export function buildReadmeMarkdown(params: {
     lines.push(``, `### Currently building`, active ? `- Working on **[${active.name}](${active.url})** — ${active.description || "active development."}` : `- Exploring new ideas and open-source tools.`);
   }
 
-  if (topRepos.length > 0) {
+  if (params.layout==="cards"&&topRepos.length) {
+    lines.push("","### Selected repositories","",`<img src="${baseUrl}/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}${profile.source==="sample"?"&mode=sample":""}" alt="Project cards" />`,"",topRepos.slice(0,3).map(r=>`[${r.name}](${r.url})`).join(" · "))
+  }else if(params.layout==="list"&&topRepos.length){
+    lines.push("","### Selected repositories","",...topRepos.map(r=>`- [${r.name}](${r.url}) — ${r.description||r.language||"Code"}`))
+  }else if (topRepos.length > 0) {
     lines.push(
       ``,
       `### Selected repositories`,

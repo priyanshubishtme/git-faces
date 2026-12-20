@@ -1,4 +1,5 @@
 "use client";
+import {exportCode} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
 
 import Link from "next/link";
@@ -34,9 +35,9 @@ import { formatCompact, sanitizeUsername } from "@/lib/utils";
 
 const FILTER_CHIPS = [
   "All templates",
-  "Free",
-  "Pro",
   "Animated",
+  "Static",
+  "Community",
   "Hiring",
   "Open source",
   "Creative",
@@ -76,13 +77,16 @@ export function TemplatesBuilder({
   },[initialSkinSlug])
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<string>("All templates");
-  const [sortBy, setSortBy] = useState<"featured" | "saves" | "match">("featured");
+  const [sortBy, setSortBy] = useState<"featured" | "name" | "match">("featured");
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
   const [similarBoost, setSimilarBoost] = useState<Record<string, number> | null>(null);
 
   const [previewTab, setPreviewTab] = useState<"preview" | "code">("preview");
   const [includeDiagram, setIncludeDiagram] = useState(false);
   const [extraSections, setExtraSections] = useState<string[]>([]);
+  const [isLocal,setLocal]=useState(false)
+  useEffect(()=>setLocal(["127.0.0.1","localhost","[::1]"].includes(location.hostname)),[])
+  const [snippet,setSnippet]=useState(false)
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     try {
@@ -146,12 +150,11 @@ export function TemplatesBuilder({
 
     const q = search.trim().toLowerCase();
     const list = README_SKINS.filter((s) => {
-      if (activeFilter === "Free" && s.tier !== "free") return false;
-      if (activeFilter === "Pro" && s.tier !== "pro") return false;
+      if(activeFilter==="Static"&&s.animated)return false;
       if (activeFilter === "Animated" && !s.animated) return false;
       if (activeFilter === "Saved" && !savedSlugs.includes(s.slug)) return false;
       if (
-        !["All templates", "Free", "Pro", "Animated", "Saved"].includes(activeFilter) &&
+        !["All templates", "Static", "Animated", "Saved"].includes(activeFilter) &&
         !s.tags.includes(activeFilter)
       ) {
         return false;
@@ -167,7 +170,7 @@ export function TemplatesBuilder({
     });
 
     list.sort((a, b) => {
-      if (sortBy === "saves") return b.saves - a.saves;
+      if (sortBy === "name") return a.name.localeCompare(b.name);
       if (sortBy === "match") return (scores.get(b.slug) ?? 0) - (scores.get(a.slug) ?? 0);
       return b.featuredScore - a.featuredScore;
     });
@@ -175,19 +178,11 @@ export function TemplatesBuilder({
     return list.map((skin) => ({ skin, match: scores.get(skin.slug) ?? 72 }));
   }, [activeFilter, profile, savedSlugs, search, similarBoost, sortBy]);
 
-  const bestMatchSlug = useMemo(() => {
-    let topSlug = README_SKINS[0].slug;
-    let topScore = -1;
-    for (const item of rankedSkins) {
-      if (item.match > topScore) {
-        topScore = item.match;
-        topSlug = item.skin.slug;
-      }
-    }
-    return topSlug;
-  }, [rankedSkins]);
-
   const selectedSkin = getReadmeSkin(selectedSlug) ?? README_SKINS[0];
+  const community=selectedSkin.tags.includes("Community")
+  const [layout,setLayout]=useState<"table"|"cards"|"list">("table")
+  const [motion,setMotion]=useState(true)
+  useEffect(()=>{setMotion(!matchMedia("(prefers-reduced-motion: reduce)").matches)},[])
   const baseUrl =
     typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
 
@@ -202,19 +197,20 @@ export function TemplatesBuilder({
         accent,
         baseUrl,
         includeDiagram,
-        extraSections,
+        extraSections,layout,
       }),
-    [profile, selectedSkin.slug, palette, accent, baseUrl, includeDiagram, extraSections],
+    [profile, selectedSkin.slug, palette, accent, baseUrl, includeDiagram, extraSections,layout],
   );
 
+  const code=exportCode(markdown,baseUrl)
   async function copyMarkdown() {
-    try {await navigator.clipboard.writeText(markdown)} catch {window.prompt("Copy your Markdown",markdown); return}
+    try {await navigator.clipboard.writeText(code)} catch {window.prompt("Copy your Markdown",code); return}
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
 
   function downloadMarkdown() {
-    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([code], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -321,38 +317,13 @@ export function TemplatesBuilder({
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/builder?u=${encodeURIComponent(profile.login)}`}
+            href={`/builder?skin=${selectedSkin.slug}${profile.source==="sample"?"":"&u="+profile.login}`}
             className="btn-primary !py-1.5 !px-3 text-[12px]"
           >
             <Plus className="w-3.5 h-3.5" />
-            Customize blocks
+            Edit in studio
           </Link>
-          <button
-            type="button"
-            onClick={() =>
-              setExtraSections((prev) =>
-                prev.includes("currently-building")
-                  ? prev.filter((x) => x !== "currently-building")
-                  : [...prev, "currently-building"],
-              )
-            }
-            className={`btn-secondary !py-1.5 !px-3 text-[12px] ${
-              extraSections.includes("currently-building") ? "!bg-[var(--ink)] !text-white" : ""
-            }`}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {extraSections.includes("currently-building") ? "Section added" : "Add to your README"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIncludeDiagram((v) => !v)}
-            className={`btn-secondary !py-1.5 !px-3 text-[12px] ${
-              includeDiagram ? "!bg-[var(--ink)] !text-white" : ""
-            }`}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            {includeDiagram ? "Diagram included" : "Add a diagram"}
-          </button>
+          <Link className="btn-secondary !py-1.5" href={"/builder?tab=import"+(profile.source==="sample"?"":"&u="+profile.login)}>Import README</Link>
         </div>
       </div>
 
@@ -370,11 +341,11 @@ export function TemplatesBuilder({
             <select
               aria-label="Sort templates"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "featured" | "saves" | "match")}
+              onChange={(e) => setSortBy(e.target.value as "featured" | "name" | "match")}
               className="bg-transparent border border-[var(--hairline)] rounded-[3px] px-2.5 py-1 text-[12px] font-mono text-[var(--ink-soft)] focus:border-[var(--ink)] focus:outline-none"
             >
               <option value="featured">Sort: Featured</option>
-              <option value="saves">Sort: Most saved</option>
+              <option value="name">Sort: A–Z</option>
               <option value="match">Sort: Best match</option>
             </select>
           </div>
@@ -408,7 +379,110 @@ export function TemplatesBuilder({
             ))}
           </div>
 
-          {/* Palette & accent dots */}
+          {/* Find templates like my current README */}
+          <button
+            type="button"
+            onClick={() => {
+              const source = profile.currentReadme || `${profile.bio || ""} ${profile.languages.map((l) => l.name).join(" ")} stats graph`;
+              setSimilarBoost(rankSimilarToReadme(source));
+              setSortBy("match");
+            }}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[3px] border border-[var(--git-add)]/40 bg-[var(--git-add)]/8 text-[#1E6334] text-[13px] font-medium hover:bg-[var(--git-add)]/12 transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5" />
+              Find templates like my current README
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="shelfTools"><span>{rankedSkins.length} designs</span><button aria-pressed={motion} onClick={()=>setMotion(!motion)}>{motion?"Pause previews":"Play previews"}</button></div>
+          {!rankedSkins.length&&<button className="btn-secondary" onClick={()=>{setSearch("");setActiveFilter("All templates")}}>No matches · Clear filters</button>}
+          {/* Template grid */}
+          <div className="choices grid grid-cols-2 gap-3 max-h-[680px] overflow-y-auto thin-scroll pr-1">
+            {rankedSkins.map(({ skin, match }) => {
+              const isSelected = skin.slug === selectedSkin.slug;
+              const isSaved = savedSlugs.includes(skin.slug);
+
+              return (
+                <div
+                  key={skin.slug}
+                  role="button" aria-pressed={isSelected}
+                  tabIndex={0}
+                  onClick={() => {
+                    setSelectedSlug(skin.slug);setPreviewTab("preview");
+                    setPalette(skin.previewTheme);
+                    if(matchMedia("(max-width:1079px)").matches)document.getElementById("preview")?.scrollIntoView();
+                  }}
+                  onKeyDown={(e) => {
+                    if(e.target!==e.currentTarget)return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedSlug(skin.slug);setPreviewTab("preview");
+                      setPalette(skin.previewTheme);
+                    if(matchMedia("(max-width:1079px)").matches)document.getElementById("preview")?.scrollIntoView();
+                    }
+                  }}
+                  className={`group rounded-[4px] border overflow-hidden text-left transition-colors cursor-pointer bg-[#FBF6EC] ${
+                    isSelected
+                      ? "border-[var(--ink)] ring-1 ring-[var(--ink)]"
+                      : "border-[var(--hairline)] hover:border-[var(--ink)]"
+                  }`}
+                >
+                  <div className="coverFrame">
+                    <img
+                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&mode=sample${motion?"":"&still=1"}`}
+                      alt={skin.name}
+                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                      loading="lazy"
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSave(skin.slug);
+                      }}
+                      aria-label={isSaved ? `Unsave ${skin.name}` : `Save ${skin.name}`}
+                      className="absolute top-2 right-2 p-1 rounded-[2px] bg-[#0A0A0A]/75 text-white hover:bg-[#0A0A0A] cursor-pointer"
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-white" : ""}`} />
+                    </button>
+                  </div>
+                  <div className="skinCaption"><strong>{skin.name}</strong>
+                  <span>{sortBy==="match"?match+"% match":skin.animated?"Animated":"Static"}</span></div>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* RIGHT: Sticky live preview window */}
+        <aside id="preview" className="xl:sticky xl:top-24 hairline-card p-5 grid gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="grid gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-[22px] font-medium tracking-[-0.02em]">
+                  {selectedSkin.name}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => toggleSave(selectedSkin.slug)}
+                  className="badge hover:border-[var(--ink)] cursor-pointer gap-1"
+                >
+                  <Bookmark
+                    className={`w-3 h-3 ${savedSlugs.includes(selectedSkin.slug) ? "fill-current" : ""}`}
+                  />
+                  {savedSlugs.includes(selectedSkin.slug) ? "Saved" : "Save"}
+                </button>
+                {community&&<a href={selectedSkin.author?.url} className="badge" target="_blank" rel="noreferrer">Community · MIT ↗</a>}
+              </div>
+              <p className="text-[13px] text-[var(--ink-soft)] max-w-[54ch]">
+                {selectedSkin.description}
+              </p>
+            </div>
+          </div>
+
+          {!community&&<>
           <div className="flex flex-wrap items-center justify-between gap-3 py-2 border-y border-[var(--hairline)]">
             <div className="flex flex-wrap gap-1.5">
               {PALETTES.map((p) => (
@@ -443,131 +517,7 @@ export function TemplatesBuilder({
             </div>
           </div>
 
-          {/* Find templates like my current README */}
-          <button
-            type="button"
-            onClick={() => {
-              const source = profile.currentReadme || `${profile.bio || ""} ${profile.languages.map((l) => l.name).join(" ")} stats graph`;
-              setSimilarBoost(rankSimilarToReadme(source));
-              setSortBy("match");
-            }}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[3px] border border-[var(--git-add)]/40 bg-[var(--git-add)]/8 text-[#1E6334] text-[13px] font-medium hover:bg-[var(--git-add)]/12 transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5" />
-              Find templates like my current README
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Template grid */}
-          <div className="choices grid grid-cols-2 lg:grid-cols-3 gap-3 max-h-[680px] overflow-y-auto thin-scroll pr-1">
-            {rankedSkins.map(({ skin, match }) => {
-              const isSelected = skin.slug === selectedSkin.slug;
-              const isSaved = savedSlugs.includes(skin.slug);
-              const isBest = skin.slug === bestMatchSlug;
-              return (
-                <div
-                  key={skin.slug}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    setSelectedSlug(skin.slug);
-                    setPalette(skin.previewTheme);
-                    if(matchMedia("(max-width:1279px)").matches)document.getElementById("preview")?.scrollIntoView();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelectedSlug(skin.slug);
-                      setPalette(skin.previewTheme);
-                    if(matchMedia("(max-width:1279px)").matches)document.getElementById("preview")?.scrollIntoView();
-                    }
-                  }}
-                  className={`group rounded-[4px] border overflow-hidden text-left transition-colors cursor-pointer bg-[#FBF6EC] ${
-                    isSelected
-                      ? "border-[var(--ink)] ring-1 ring-[var(--ink)]"
-                      : "border-[var(--hairline)] hover:border-[var(--ink)]"
-                  }`}
-                >
-                  <div className="relative aspect-[820/300] bg-[#141414] overflow-hidden border-b border-[var(--hairline)]">
-                    <img
-                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&mode=sample`}
-                      alt={skin.name}
-                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                      loading="lazy"
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSave(skin.slug);
-                      }}
-                      aria-label={isSaved ? `Unsave ${skin.name}` : `Save ${skin.name}`}
-                      className="absolute top-2 right-2 p-1 rounded-[2px] bg-[#0A0A0A]/75 text-white hover:bg-[#0A0A0A] cursor-pointer"
-                    >
-                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-white" : ""}`} />
-                    </button>
-                    {isBest && (
-                      <span className="absolute bottom-1.5 left-1.5 bg-[var(--accent)] text-white font-mono text-[9px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded-[2px]">
-                        Picked for you · {match}%
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-3 grid gap-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-medium truncate">{skin.name}</span>
-                      <span className={`badge ${skin.tier === "pro" ? "badge-pro" : "badge-free"}`}>
-                        {skin.tier}
-                      </span>
-                    </div>
-                    <p className="text-[12px] text-[var(--ink-mute)] line-clamp-2 leading-[1.35]">
-                      {skin.description}
-                    </p>
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="font-mono text-[10px] text-[var(--ink-mute)]">
-                        {skin.saves + (isSaved ? 1 : 0)} saves
-                      </span>
-                      <div className="flex gap-1">
-                        {skin.animated && <span className="badge">Anim</span>}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* RIGHT: Sticky live preview window */}
-        <aside id="preview" className="xl:sticky xl:top-24 hairline-card p-5 grid gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div className="grid gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[22px] font-medium tracking-[-0.02em]">
-                  {selectedSkin.name}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => toggleSave(selectedSkin.slug)}
-                  className="badge hover:border-[var(--ink)] cursor-pointer gap-1"
-                >
-                  <Bookmark
-                    className={`w-3 h-3 ${savedSlugs.includes(selectedSkin.slug) ? "fill-current" : ""}`}
-                  />
-                  {savedSlugs.includes(selectedSkin.slug) ? "Saved" : "Save"}
-                </button>
-                <span className={`badge ${selectedSkin.tier === "pro" ? "badge-pro" : "badge-free"}`}>
-                  {selectedSkin.tier}
-                  {selectedSkin.author ? ` · @${selectedSkin.author.handle}` : ""}
-                </span>
-              </div>
-              <p className="text-[13px] text-[var(--ink-soft)] max-w-[54ch]">
-                {selectedSkin.description}
-              </p>
-            </div>
-          </div>
-
+</>}
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-2">
             <PublishReadme username={profile.login} markdown={markdown} sample={profile.source==="sample"}/>
@@ -577,10 +527,15 @@ export function TemplatesBuilder({
             </button>
             <button type="button" onClick={downloadMarkdown} className="btn-secondary text-[13px]">
               <Download className="w-3.5 h-3.5" />
-              Download README
+              Markdown
             </button>
           </div>
 
+          <div className="svgActions">
+          <a download={isLocal?"card-1.svg":profile.login+"-"+selectedSkin.slug+".svg"} href={svgUrl}><Download size={15}/> Save SVG</a>
+          <button onClick={async()=>{const embed=`![${selectedSkin.name}](${isLocal?"gitfaces/card-1.svg":baseUrl+svgUrl})`;try{await navigator.clipboard.writeText(embed);setSnippet(true);setTimeout(()=>setSnippet(false),1800)}catch{window.prompt("Copy image Markdown",embed)}}}>{snippet?"Copied ✓":"Copy image embed"}</button>
+          </div>
+          {isLocal&&<small className="exportHint">Markdown uses relative paths. Upload the gitfaces folder from Publish on GitHub → Download ZIP.</small>}
           {/* README preview */}
           <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
@@ -620,235 +575,32 @@ export function TemplatesBuilder({
               {previewTab === "preview" ? (
                 <div className="grid gap-5">
                   <img
-                    src={svgUrl}
+                    src={svgUrl+(motion?"":"&still=1")}
                     alt={`${profile.name} live README card`}
                     className="w-full rounded-[6px] border border-[#2B313A]"
                   />
 
-                  {selectedSkin.slug === "contribution-city" && (
-                    <div className="rounded-[6px] border border-[#185C4C] bg-[#072620] p-4 grid gap-3">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#53D8B8]">
-                          Population · Profile Signal
-                        </span>
-                        <span className="font-mono text-[10px] text-[#7FB8A9]">Live GitHub stats</span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {[
-                          { label: "Stars", val: formatCompact(profile.totalStars), col: "#53D8B8" },
-                          { label: "Contributions", val: formatCompact(profile.contributions.total), col: "#A78BFA" },
-                          { label: "Repos", val: String(profile.publicRepos), col: "#4AD66D" },
-                          { label: "Followers", val: formatCompact(profile.followers), col: "#58A6FF" },
-                        ].map((m) => (
-                          <div key={m.label} className="rounded-[4px] border border-[#1E5346] bg-[#0A3028] p-3">
-                            <p className="font-mono text-[10px] text-[#8CC5B6]">{m.label}</p>
-                            <p className="text-[22px] font-bold text-white mt-0.5">{m.val}</p>
-                            <div className="h-1 mt-2 rounded-full opacity-75" style={{ backgroundColor: m.col }} />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedSkin.slug === "signature-profile" && (
-                    <div className="grid gap-4">
-                      <div className="rounded-[6px] border border-[#1E344D] bg-[#0A131E] p-4 grid gap-3">
-                        <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="text-[#46D6E8] tracking-[0.1em]">PROJECTS.LIST</span>
-                          <span className="text-[#6E8CA8]">{Math.min(4, profile.repos.length)} projects</span>
-                        </div>
-                        <div className="grid sm:grid-cols-2 gap-3">
-                          {profile.repos.slice(0, 4).map((r, i) => {
-                            const pct = [87, 76, 97, 82][i % 4];
-                            const ringColor = ["#F5C542", "#9D7BFF", "#38BDF8", "#3FB950"][i % 4];
-                            return (
-                              <div key={r.name} className="rounded-[4px] border border-[#1D3249] bg-[#0D1826] p-3.5 flex items-center justify-between gap-3">
-                                <div className="min-w-0">
-                                  <p className="font-mono text-[13px] font-semibold text-white truncate">{r.name}</p>
-                                  <p className="text-[11px] text-[#7E98B3] line-clamp-2 mt-1">
-                                    {r.description || "A project in progress."}
-                                  </p>
-                                  <div className="flex items-center gap-2 mt-2 font-mono text-[10px] text-[#7E98B3]">
-                                    <span className="px-1.5 py-0.5 rounded-[2px] border border-[#2B435E] text-[#BCD2E8]">
-                                      {r.language || "Code"}
-                                    </span>
-                                    <span>★ {r.stars}</span>
-                                  </div>
-                                </div>
-                                <svg width="48" height="48" viewBox="0 0 48 48" className="shrink-0">
-                                  <circle cx="24" cy="24" r="18" fill="none" stroke="#1E344D" strokeWidth="4" />
-                                  <circle
-                                    cx="24"
-                                    cy="24"
-                                    r="18"
-                                    fill="none"
-                                    stroke={ringColor}
-                                    strokeWidth="4"
-                                    strokeDasharray={`${Math.round((pct / 100) * 113)} 113`}
-                                    transform="rotate(-90 24 24)"
-                                    strokeLinecap="round"
-                                  />
-                                  <text x="24" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontFamily="ui-monospace, monospace">
-                                    {pct}%
-                                  </text>
-                                </svg>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="rounded-[6px] border border-[#30363D] bg-[#0D1117] p-4 grid gap-2">
-                        <span className="text-[14px] font-semibold text-white">⚡ whoami</span>
-                        <pre className="font-mono text-[11px] leading-[1.6] text-[#C9D1D9] overflow-x-auto">{`const ${profile.login.replace(/[^a-zA-Z0-9_]/g, "_")}: Developer = {
-  name:      "${profile.name}",
-  location:  "${profile.location || "Earth"}",
-  currently: "building in public",
-  stack:     [${profile.languages.slice(0, 5).map((l) => `"${l.name}"`).join(", ")}],
-  repos:     ${profile.publicRepos},
-  stars:     ${profile.totalStars}
-};`}</pre>
-                      </div>
-                    </div>
-                  )}
-
-                  {selectedSkin.slug === "pixel-studio" && (
-                    <div className="rounded-[6px] border border-[#2B313A] bg-[#0B0F14] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="grid gap-1.5">
-                        <span className="font-mono text-[11px] tracking-[0.1em] text-[#4AD66D]">&gt; ACTIVITY</span>
-                        <div className="grid grid-flow-col grid-rows-4 gap-1 overflow-hidden">
-                          {profile.contributions.days.slice(-64).map((d) => (
-                            <span
-                              key={d.date}
-                              className="w-2.5 h-2.5 rounded-[1px]"
-                              style={{
-                                backgroundColor:
-                                  d.count === 0 ? "#1C2430" : d.count > 6 ? "#4ED06B" : d.count > 3 ? "#2EA043" : "#1F5B2D",
-                              }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      <div className="grid gap-1 font-mono text-[12px] shrink-0">
-                        <span className="text-[#8B949E] text-[10px]">CURRENT STREAK</span>
-                        <span className="text-white font-semibold">{profile.contributions.currentStreak} days</span>
-                        <span className="text-[#8B949E] text-[10px] mt-1">BEST STREAK</span>
-                        <span className="text-white font-semibold">{profile.contributions.bestStreak} days</span>
-                        <span className="text-[#8B949E] text-[10px] mt-1">THIS YEAR</span>
-                        <span className="text-[#4AD66D] font-semibold">{profile.contributions.total}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid gap-2 text-[14px]">
-                    <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">
-                      About
-                    </h3>
-                    <p className="text-[#C9D1D9]">
-                      {profile.bio || `Hi, I'm ${profile.name}. I build software and ship in the open.`}
-                    </p>
-                    <ul className="list-disc pl-5 text-[#C9D1D9] grid gap-1 text-[13px]">
-                      <li><strong>Repositories:</strong> {profile.publicRepos} public</li>
-                      <li><strong>Stars earned:</strong> {profile.totalStars}</li>
-                      <li><strong>Activity (12 mo):</strong> {profile.contributions.total} contributions</li>
-                      <li><strong>Best streak:</strong> {profile.contributions.bestStreak} days</li>
-                      {profile.languages.length > 0 && (
-                        <li>
-                          <strong>Top stack:</strong>{" "}
-                          {profile.languages.slice(0, 4).map((l) => `${l.name} (${l.percent}%)`).join(" · ")}
-                        </li>
-                      )}
-                    </ul>
-                  </div>
-
-                  {extraSections.includes("currently-building") && (
-                    <div className="grid gap-1.5 text-[13px]">
-                      <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">
-                        Currently building
-                      </h3>
-                      <p className="text-[#C9D1D9]">
-                        Working on <strong>{profile.repos[0]?.name || "new builds"}</strong> —{" "}
-                        {profile.repos[0]?.description || "active development."}
-                      </p>
-                    </div>
-                  )}
-
-                  {profile.repos.length > 0 && (
-                    <div className="grid gap-2">
-                      <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">
-                        Selected repositories
-                      </h3>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-[12px]">
-                          <thead>
-                            <tr className="border-b border-[#30363D] text-[#8B949E]">
-                              <th className="py-1.5 pr-3 font-medium">Repository</th>
-                              <th className="py-1.5 pr-3 font-medium">Language</th>
-                              <th className="py-1.5 text-right font-medium">Stars</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {profile.repos.slice(0, 5).map((r) => (
-                              <tr key={r.name} className="border-b border-[#21262D]">
-                                <td className="py-2 pr-3">
-                                  <a
-                                    href={r.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-[#58A6FF] hover:underline font-medium"
-                                  >
-                                    {r.name}
-                                  </a>
-                                </td>
-                                <td className="py-2 pr-3 text-[#C9D1D9]">{r.language || "—"}</td>
-                                <td className="py-2 text-right font-mono text-[#C9D1D9]">{r.stars}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-
-                  {includeDiagram && (
-                    <div className="rounded-[4px] border border-[#30363D] bg-[#161B22] p-3 font-mono text-[11px] text-[#8B949E]">
-                      [Mermaid diagram included in exported Markdown: @{profile.login} → Commits → {profile.publicRepos} Repos → {profile.totalStars} Stars]
-                    </div>
-                  )}
+                  <h3 className="text-xl">About</h3>
+                  <p>{profile.bio||profile.name}</p>
+                  <p className="text-sm">{profile.publicRepos} repositories · {profile.totalStars} stars · {profile.contributions.total} contributions · {profile.contributions.bestStreak}d best streak</p>
+                  {extraSections.length>0&&<p>Currently building · {profile.repos[0]?.name||"Exploring new projects"}</p>}
+                  <h3 className="text-xl">Selected repositories</h3>
+                  {layout==="cards"?<img src={`/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}${profile.source==="sample"?"&mode=sample":""}`} alt="Project cards"/>:
+                  profile.repos.slice(0,5).map(r=><a key={r.name} href={r.url} target="_blank" rel="noreferrer" className="repoRow"><strong>{r.name}</strong>{layout==="table"&&<small>{r.language} · ★ {r.stars}</small>}<span>{r.description}</span></a>)}
+                  {includeDiagram&&<p>@{profile.login} → Build → {profile.publicRepos} repositories → {profile.totalStars} stars</p>}
                 </div>
-              ) : (
-                <pre className="font-mono text-[12px] leading-[1.55] text-[#C9D1D9] whitespace-pre-wrap break-words">
-                  {markdown}
-                </pre>
-              )}
+              ):<pre className="whitespace-pre-wrap break-words text-xs">{code}</pre>}
             </div>
           </div>
-
-          {/* More like this horizontal strip */}
-          <div className="grid gap-2 pt-1">
-            <span className="micro-label text-[var(--ink-mute)]">More like this</span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {README_SKINS.filter((s) => s.slug !== selectedSkin.slug)
-                .slice(0, 4)
-                .map((alt) => (
-                  <button
-                    key={alt.slug}
-                    type="button"
-                    onClick={() => {
-                      setSelectedSlug(alt.slug);
-                      setPalette(alt.previewTheme);
-                    }}
-                    className="p-2.5 rounded-[3px] border border-[var(--hairline)] bg-[#FBF6EC] hover:border-[var(--ink)] text-left transition-colors cursor-pointer"
-                  >
-                    <p className="text-[12px] font-medium text-[var(--ink)] truncate">{alt.name}</p>
-                    <span className="font-mono text-[10px] text-[var(--ink-mute)] uppercase">{alt.tier}</span>
-                  </button>
-                ))}
-            </div>
+          <div className="configRepo"><strong>Repository layout</strong>
+           <div className="tabs">{(["table","list","cards"] as const).map(id=><button key={id} aria-pressed={layout===id} onClick={()=>setLayout(id)}>{id}</button>)}</div>
+          </div>
+          <div className="configRepo">
+          <label><input type="checkbox" checked={includeDiagram} onChange={e=>setIncludeDiagram(e.target.checked)}/> Workflow diagram</label>
+          <label><input type="checkbox" checked={!!extraSections.length} onChange={e=>setExtraSections(e.target.checked?["currently-building"]:[])}/> Currently building</label>
           </div>
         </aside>
       </div>
-
     </div>
-  );
+  )
 }

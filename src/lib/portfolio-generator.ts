@@ -14,11 +14,11 @@ export function rewriteCopyByToneAndGoal(
   const goalPhrase: Record<Goal, { label: string; cta: string }> = {
     "get-hired": {
       label: "open to engineering roles where craft and speed matter",
-      cta: "View GitHub & Résumé",
+      cta: "View GitHub",
     },
     "win-clients": {
       label: "helping teams ship reliable products from idea to launch",
-      cta: "Start a project",
+      cta: "Find me on GitHub",
     },
     "open-source": {
       label: "maintaining open-source tools built in public",
@@ -28,7 +28,7 @@ export function rewriteCopyByToneAndGoal(
 
   const toneMap: Record<Tone, { headline: string; intro: string }> = {
     premium: {
-      headline: `${profile.name} builds considered ${topLang} software.`,
+      headline: `${profile.name} builds with ${topLang}.`,
       intro: `${profile.bio || `${firstName} turns complex ideas into calm, dependable tools.`} Currently ${goalPhrase[goal].label}.`,
     },
     technical: {

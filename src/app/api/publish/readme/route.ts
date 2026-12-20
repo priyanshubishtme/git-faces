@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 const PublishSchema = z.object({
-  username: z.string().min(1),
+  username: z.string().max(39).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i),
   markdown: z.string().min(1).max(100_000),
   accessToken: z.string().optional(),
 });
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     const branchName = `gitfaces/readme-${Date.now()}`;
-    await fetch(`https://api.github.com/repos/${username}/${username}/git/refs`, {
+    const branchResult=await fetch(`https://api.github.com/repos/${username}/${username}/git/refs`, {
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
       }),
     });
 
+    if(!branchResult.ok)throw Error();
     const existingRes = await fetch(
       `https://api.github.com/repos/${username}/${username}/contents/README.md?ref=${defaultBranch}`,
       { headers },
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
       ? ((await existingRes.json()) as { sha?: string })
       : {};
 
-    await fetch(`https://api.github.com/repos/${username}/${username}/contents/README.md`, {
+    const updateResult=await fetch(`https://api.github.com/repos/${username}/${username}/contents/README.md`, {
       method: "PUT",
       headers,
       body: JSON.stringify({
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
       }),
     });
 
+    if(!updateResult.ok)throw Error();
     const prRes = await fetch(`https://api.github.com/repos/${username}/${username}/pulls`, {
       method: "POST",
       headers,
@@ -109,6 +111,7 @@ export async function POST(request: NextRequest) {
         base: defaultBranch,
       }),
     });
+    if(!prRes.ok)throw Error();
     const prData = (await prRes.json()) as { html_url?: string; number?: number };
 
     return NextResponse.json({

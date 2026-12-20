@@ -1,3 +1,4 @@
+import { portable } from "./portable.ts";
 import JSZip from "jszip";
 
 export async function readmeBundle(
@@ -6,26 +7,8 @@ export async function readmeBundle(
   load: (url: string) => Promise<string>,
 ) {
   const zip = new JSZip();
-  const files = new Map<string, string>();
-  const local = markdown.replace(
-    /(src|srcset)="([^"]+)"/g,
-    (attribute, key: string, src: string) => {
-      if (
-        !src.startsWith(origin + "/api/skin/") &&
-        !src.startsWith(origin + "/api/widget/")
-      )
-        return attribute;
-      const url = new URL(src);
-      if (
-        url.origin !== origin ||
-        !/^\/api\/(skin|widget)\/[\w-]+\/[\w-]+\.svg$/.test(url.pathname)
-      )
-        return attribute;
-      if (!files.has(src))
-        files.set(src, "gitfaces/card-" + (files.size + 1) + ".svg");
-      return key + '="' + files.get(src) + '"';
-    },
-  );
+  const { files, markdown: local } = portable(markdown, origin);
+  if (files.size > 80) throw Error("Too many assets");
   await Promise.all(
     Array.from(files, async ([url, path]) => {
       const svg = await load(url);
@@ -33,12 +16,6 @@ export async function readmeBundle(
       zip.file(path, svg);
     }),
   );
-  zip.file(
-    "README.md",
-    local.replace(
-      "[GitFaces](" + origin + ")",
-      "[GitFaces](https://github.com/priyanshubishtme/git-faces)",
-    ),
-  );
+  zip.file("README.md", local);
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }

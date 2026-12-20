@@ -1,5 +1,6 @@
 "use client";
 
+import {exportCode} from "@/lib/portable"
 import { useState } from "react";
 import { Check, Copy, Sparkles } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
@@ -66,6 +67,7 @@ export default function ReadmeAgentPage() {
     setOutput(md);
   }
 
+  const code=typeof window==="undefined"?"":exportCode(output,location.origin)
   return (
     <div className="mx-auto max-w-[1040px] px-5 sm:px-8 pt-24 pb-20 grid gap-8">
       <div className="grid gap-2 border-b border-[var(--hairline)] pb-8">
@@ -78,6 +80,7 @@ export default function ReadmeAgentPage() {
         </p>
       </div>
 
+      <a className="btn-secondary w-fit" href="/builder?tab=ai">Open AI layout chat ↗</a>
       <form onSubmit={generate} className="hairline-card p-6 grid gap-4">
         <div className="grid sm:grid-cols-[220px_1fr] gap-4">
           <div className="grid gap-1.5">
@@ -123,7 +126,7 @@ export default function ReadmeAgentPage() {
             <button
               type="button"
               onClick={async () => {
-                await navigator.clipboard.writeText(output);
+                await navigator.clipboard.writeText(code);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1600);
               }}
@@ -134,7 +137,7 @@ export default function ReadmeAgentPage() {
             </button>
           </div>
           <pre className="p-5 font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words text-[#C9D1D9]">
-            {output}
+            {code}
           </pre>
         </div>
       )}

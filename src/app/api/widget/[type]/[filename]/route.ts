@@ -31,9 +31,9 @@ export async function GET(
     profile = buildSampleProfile(username);
   } else {
     try {
-      profile = await getGithubProfile(username, { allowSampleFallback: true });
+      profile = await getGithubProfile(username);
     } catch {
-      profile = buildSampleProfile(username);
+      return NextResponse.json({error:"Profile unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
     }
   }
 
@@ -44,6 +44,7 @@ export async function GET(
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400",
+      "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; sandbox",
       "X-Content-Type-Options": "nosniff",
     },
   });

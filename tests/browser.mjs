@@ -23,6 +23,21 @@ try {
     return JSZip.loadAsync(await readFile(await file.path()));
   }
   await page.goto("/");
+  const status = await page.evaluate(
+    async () =>
+      (
+        await fetch("/api/design", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        })
+      ).status,
+  );
+  assert.equal(
+    status,
+    401,
+    "Same-origin requests must reach the missing-key check",
+  );
   await button("Stack layers").click();
   await button("Expand").click();
   await button("Rotate model").click();
@@ -70,6 +85,71 @@ try {
     Object.keys(custom.files).filter((path) => path.endsWith(".svg")).length >
       1,
   );
+  await page.keyboard.press("Escape");
+  await page.goto("/builder?tab=import");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "README.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("# Local import check"),
+  });
+  await button("Include Markdown block").click();
+  await button("Code").click();
+  assert.match(
+    await page.locator("#preview pre:visible").innerText(),
+    /Local import check/,
+  );
+  await button("Design with AI").click();
+  const fake = "sk-placeholder-not-a-real-key";
+  let calls = 0;
+  await page.route("**/api/design", async (route) => {
+    calls++;
+    assert.equal(route.request().headers().authorization, "Bearer " + fake);
+    assert.doesNotMatch(
+      route.request().postData(),
+      /Local import check|placeholder-not-a-real/,
+    );
+    await route.fulfill({
+      json: {
+        name: "Mock design",
+        hero: "vinyl-sleeve",
+        blocks: ["hero", "snake"],
+        role: "Designer",
+        phrase: "Explore",
+        palette: "dark",
+        accent: "green",
+      },
+    });
+  });
+  await page.locator("input[type=password]").fill(fake);
+  await page.locator(".designer textarea:visible").fill("Show projects");
+  await button("Generate with my key").click();
+  await button("Apply layout").click();
+  assert.equal(calls, 1);
+  await button("Clear key").click();
+  assert.equal(await page.locator("input[type=password]").inputValue(), "");
+  await page.locator(".savedLayouts summary").click();
+  await button("Save layout").click();
+  assert.ok(
+    !(await page.evaluate(
+      (token) => JSON.stringify(localStorage).includes(token),
+      fake,
+    )),
+  );
+  await button("Publish on GitHub").click();
+  const art = await download("Download ZIP");
+  const readme = await art.file("README.md").async("string");
+  assert.match(readme, /Local import check/);
+  assert.doesNotMatch(readme, /localhost|127\.0\.0\.1|placeholder-not-a-real/);
+  assert.match(
+    await art.file("gitfaces/card-1.svg").async("string"),
+    /MIT License/,
+  );
+  assert.match(
+    await art.file("gitfaces/card-2.svg").async("string"),
+    /Contribution snake/,
+  );
+  await page.goto("/signin");
+  await page.getByText("Mock design").first().waitFor();
   await page.goto("/portfolio/builder");
   await button(/Continue to customize/i).click();
   await page

@@ -331,7 +331,7 @@ export async function getGithubProfile(
 
     const [gql, currentReadme, byteLanguages] = await Promise.all([
       fetchGraphQLContributions(login, headers),
-      fetchProfileReadme(login, headers),
+      fetchProfileReadme(login, {Accept:"application/vnd.github+json","User-Agent":"git-faces-app"}),
       hasToken ? fetchTopRepoLanguages(login, repos, headers) : Promise.resolve(null),
     ]);
 

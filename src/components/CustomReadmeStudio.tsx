@@ -1,4 +1,5 @@
 "use client";
+import {exportCode} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
 
 import Link from "next/link";
@@ -210,8 +211,8 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
     setSelectedSkills((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
-  const baseUrl =
-    typeof window !== "undefined" ? window.location.origin : "https://git-faces.vercel.app";
+  const [baseUrl,setBaseUrl]=useState("")
+  useEffect(()=>setBaseUrl(window.location.origin),[])
   const sampleQ = profile.source === "sample" ? "&mode=sample" : "";
 
   const makeImgTag = (path: string, alt: string) => {
@@ -336,14 +337,15 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected]);
 
+  const code=exportCode(markdown,baseUrl)
   async function copyMd() {
-    try {await navigator.clipboard.writeText(markdown)} catch {window.prompt("Copy your Markdown",markdown); return}
+    try {await navigator.clipboard.writeText(code)} catch {window.prompt("Copy your Markdown",code); return}
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   }
 
   function downloadMd() {
-    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([code], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -486,7 +488,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
                 >
                   {README_SKINS.map((s) => (
                     <option key={s.slug} value={s.slug}>
-                      {s.name} ({s.tier})
+                      {s.name}
                     </option>
                   ))}
                 </select>
@@ -620,6 +622,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
             </Link>
           </div>
 
+          {code!==markdown&&<small className="exportHint">Upload the gitfaces folder from the ZIP with your Markdown. External badges may need a connection.</small>}
           <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
               <span className="font-mono text-[12px] text-[#8B949E]">
@@ -777,7 +780,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
                 </div>
               ) : (
                 <pre className="font-mono text-[12px] leading-[1.6] text-[#C9D1D9] whitespace-pre-wrap break-words">
-                  {markdown}
+                  {code}
                 </pre>
               )}
             </div>

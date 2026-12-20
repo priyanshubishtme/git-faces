@@ -28,7 +28,7 @@ const sentence = z
   .trim()
   .min(1)
   .max(140)
-  .regex(/^[^<>\n\r\[\]{}&"\x60]+$/u);
+  .regex(/^[^<>\n\r[\]{}&"\x60]+$/u);
 export const design = z.strictObject({
   name: sentence.max(50),
   hero: z.enum(names),
