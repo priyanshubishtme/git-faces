@@ -68,6 +68,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       .slice(0, 12);
   }, [allItems, query]);
 
+
   if (!open) return null;
 
   return (
@@ -87,6 +88,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           <input
             ref={inputRef}
             type="text"
+            onKeyDown={e=>{if(e.key==="Enter"&&filtered[0]){router.push(filtered[0].href);onClose()}}}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search README skins, portfolios, or tools…"

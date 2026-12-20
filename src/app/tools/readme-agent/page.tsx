@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Check, Copy, Sparkles } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {PublishReadme} from "@/components/PublishReadme";
+import type {ProfileData} from "@/lib/types";
 import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
@@ -13,15 +14,22 @@ export default function ReadmeAgentPage() {
   const [output, setOutput] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const [status,setStatus]=useState("")
+  const [login,setLogin]=useState("")
   async function generate(e: React.FormEvent) {
     e.preventDefault();
     const clean = sanitizeUsername(username) || "priyanshubishtme";
-    let profile = buildSampleProfile(clean);
+    let profile:ProfileData
+    setOutput("")
+    setStatus("Loading GitHub profile…")
     try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}?fallback=1`);
-      if (res.ok) profile = await res.json();
+      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
+      if(!res.ok)throw Error()
+      profile=await res.json()
+      setLogin(profile.login)
+      setStatus("")
     } catch {
-      // keep sample fallback
+      setStatus("Could not load this GitHub account. Check the username and try again.");return
     }
 
     const lower = prompt.toLowerCase();
@@ -106,6 +114,8 @@ export default function ReadmeAgentPage() {
         </div>
       </form>
 
+      {status&&<p role="status">{status}</p>}
+      {output&&<div><PublishReadme username={login} markdown={output} sample={false}/></div>}
       {output && (
         <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">

@@ -224,12 +224,12 @@ export function renderReadmeSkinSvg(
         <!-- Pixel art portrait built from contribution squares -->
         <rect x="28" y="28" width="218" height="218" rx="10" fill="#0B1610" stroke="#1D442A" />
         ${renderPixelAvatarSilhouette(44, 42, 12, "#238636")}
-        <!-- Right column: whoami + git log --graph -->
+        <!-- Right column: whoami and history -->
         <text x="276" y="54" font-family="ui-monospace, monospace" font-size="12" fill="#55C970">~/${login} $ whoami</text>
         ${renderHeatmapRects(profile, { ...t, heat: ["#132619", "#1E5B30", "#2A8A45", "#39C85C", "#78FF96"] }, 276, 68, 7, 2, 34)}
         <text x="276" y="166" font-family="system-ui, sans-serif" font-size="28" font-weight="700" fill="#F0FFF4">${topLang} developer</text>
         <text x="276" y="190" font-family="ui-monospace, monospace" font-size="12" fill="#70A880">📍 ${loc}  ·  @${login}</text>
-        <!-- git log --graph box -->
+        <!-- Commit history -->
         <rect x="276" y="210" width="516" height="72" rx="6" fill="#0A140F" stroke="#1E422B" />
         <text x="292" y="232" font-family="ui-monospace, monospace" font-size="11" fill="#5D8A6B">$ git log --graph --oneline --decorate</text>
         <circle cx="298" cy="256" r="4" fill="#39D353" />

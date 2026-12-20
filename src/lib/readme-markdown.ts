@@ -21,7 +21,7 @@ export function buildReadmeMarkdown(params: {
   } = params;
 
   const skin = getReadmeSkin(slug);
-  const svgUrl = `${baseUrl.replace(/\/$/, "")}/api/skin/${slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}`;
+  const svgUrl = `${baseUrl.replace(/\/$/, "")}/api/skin/${slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${profile.source==="sample"?"&mode=sample":""}`;
 
   const topRepos = profile.repos.slice(0, 5);
   const repoRows = topRepos

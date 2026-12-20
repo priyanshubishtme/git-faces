@@ -1,3 +1,4 @@
+import { portfolioStyles } from "./portfolio-styles.ts";
 import { getPortfolioSkin } from "./skin-catalog.ts";
 import type { Goal, ProfileData, Tone } from "./types.ts";
 import { escapeXml } from "./utils.ts";
@@ -60,6 +61,12 @@ export function buildStaticPortfolioHtml(params: {
   slug: string;
   tone?: Tone;
   goal?: Goal;
+  customHeadline?: string;
+  customIntro?: string;
+  availability?: string;
+  showStats?: boolean;
+  showLanguages?: boolean;
+  showRepos?: boolean;
 }): string {
   const { profile, slug, tone = "premium", goal = "get-hired" } = params;
   const skin = getPortfolioSkin(slug);
@@ -143,6 +150,12 @@ export function buildStaticPortfolioHtml(params: {
     .lang-row { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); padding: 6px 12px; border-radius: 3px; font-size: 13px; }
     .lang-dot { width: 8px; height: 8px; border-radius: 99px; }
     footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    body {overflow-wrap:anywhere}
+    header,.repo-head{gap:12px;flex-wrap:wrap}
+    .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+    .cta + section{margin-top:42px}
+    ${portfolioStyles(slug)}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
@@ -152,31 +165,43 @@ export function buildStaticPortfolioHtml(params: {
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
-      <span class="mono" style="color:var(--accent)">${escapeXml(profile.location || "Developer Portfolio")}</span>
-      <h1>${escapeXml(copy.headline)}</h1>
-      <p class="lead">${escapeXml(copy.intro)}</p>
+      <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
+      <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
+      <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>
       <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(copy.ctaLabel)} →</a>
 
-      <section class="stats">
+      ${
+        params.showStats === false
+          ? ""
+          : `<section class="stats">
         <div><span class="stat-num">${profile.publicRepos}</span><span class="mono mute">Repositories</span></div>
         <div><span class="stat-num">${profile.totalStars}</span><span class="mono mute">Stars earned</span></div>
         <div><span class="stat-num">${profile.contributions.total}</span><span class="mono mute">Contributions</span></div>
         <div><span class="stat-num">${profile.contributions.bestStreak}d</span><span class="mono mute">Best streak</span></div>
-      </section>
+      </section>`
+      }
 
-      <section>
+      ${
+        params.showRepos === false
+          ? ""
+          : `<section>
         <div class="mono mute">Selected work</div>
         <div class="grid">
           ${repoCards}
         </div>
-      </section>
+      </section>`
+      }
 
-      <section style="margin-top:48px">
+      ${
+        params.showLanguages === false
+          ? ""
+          : `<section style="margin-top:48px">
         <div class="mono mute">Languages</div>
         <div class="langs">
           ${langsHtml}
         </div>
-      </section>
+      </section>`
+      }
     </main>
     <footer>
       <span class="mono mute">© ${new Date().getFullYear()} ${escapeXml(profile.name)}</span>

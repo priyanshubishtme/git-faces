@@ -30,11 +30,11 @@ export function mountStack(
   room.dispose();
   pmrem.dispose();
   scene.environment = env.texture;
-  scene.environmentIntensity = 1.05;
+  scene.environmentIntensity = 0.78;
   const camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.1, 100);
   camera.position.set(0, 10, 13);
   camera.lookAt(0, 0, 0);
-  const light = new T.DirectionalLight(0xfff9ee, 2.1);
+  const light = new T.DirectionalLight(0xfff9ee, 1.65);
   light.position.set(-4, 7, 3);
   scene.add(light);
   const root = new T.Group();
@@ -167,7 +167,7 @@ export function mountStack(
   sheet(activity, paper, (c) =>
     label(c, "Contributions", 30, 68, 42, "#23221e"),
   );
-  const greens = [0xd0d7cd, 0x8ad998, 0x30ba68, 0x01964a, 0x006139].map(
+  const greens = [0xc0c8bd, 0x8ad998, 0x30ba68, 0x01964a, 0x006139].map(
     (color) => material(color),
   );
   for (let x = 0; x < 21; x++)
@@ -233,7 +233,7 @@ export function mountStack(
     rectangle(c, "#bdbcb6", 436, 338, 477, 24, 12);
     rectangle(c, "#dbdad4", 436, 393, 308, 24, 12);
     rectangle(c, "#181817", 436, 470, 187, 69, 34);
-    label(c, "Follow", 476, 518, 38, "white");
+    label(c, "main", 480, 518, 40, "white", true);
   }
   let current = "";
   const identity = sheet(profile, paper, (c) => drawProfile(c, "octocat"));

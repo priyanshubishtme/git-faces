@@ -1,4 +1,5 @@
 "use client";
+import { PublishReadme } from "./PublishReadme";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -9,7 +10,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  GitPullRequest,
   Play,
   Plus,
   Search,
@@ -75,19 +75,9 @@ export function TemplatesBuilder({
   const [similarBoost, setSimilarBoost] = useState<Record<string, number> | null>(null);
 
   const [previewTab, setPreviewTab] = useState<"preview" | "code">("preview");
-  const [showPopularStrip, setShowPopularStrip] = useState(true);
   const [includeDiagram, setIncludeDiagram] = useState(false);
   const [extraSections, setExtraSections] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
-  const [prModal, setPrModal] = useState<{
-    open: boolean;
-    loading: boolean;
-    message?: string;
-    steps?: string[];
-    prUrl?: string;
-    error?: string;
-  }>({ open: false, loading: false });
-
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("gitfaces_saved_readme") || "[]");
@@ -125,6 +115,7 @@ export function TemplatesBuilder({
         return;
       }
       setProfile(data as ProfileData);
+      setSimilarBoost(null);
     } catch {
       setErrorMsg("Network error while fetching GitHub data.");
     } finally {
@@ -211,7 +202,7 @@ export function TemplatesBuilder({
   );
 
   async function copyMarkdown() {
-    await navigator.clipboard.writeText(markdown);
+    try {await navigator.clipboard.writeText(markdown)} catch {window.prompt("Copy your Markdown",markdown); return}
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   }
@@ -224,39 +215,6 @@ export function TemplatesBuilder({
     a.download = "README.md";
     a.click();
     URL.revokeObjectURL(url);
-  }
-
-  async function openPublishPr() {
-    setPrModal({ open: true, loading: true });
-    try {
-      const res = await fetch("/api/publish/readme", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: profile.login, markdown }),
-      });
-      const data = await res.json();
-      if (res.status === 401) {
-        setPrModal({
-          open: true,
-          loading: false,
-          message: data.message,
-          steps: data.steps,
-        });
-        return;
-      }
-      if (!res.ok) {
-        setPrModal({ open: true, loading: false, error: data.error });
-        return;
-      }
-      setPrModal({
-        open: true,
-        loading: false,
-        prUrl: data.prUrl,
-        message: `Pull request #${data.prNumber} is ready on GitHub.`,
-      });
-    } catch {
-      setPrModal({ open: true, loading: false, error: "Could not contact publish service." });
-    }
   }
 
   return (
@@ -274,10 +232,10 @@ export function TemplatesBuilder({
             </Link>
           </div>
           <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.06]">
-            Your next README starts here.
+            Design your README
           </h1>
           <p className="text-[15px] text-[var(--ink-soft)]">
-            Choose a look. Make it yours with your GitHub profile.
+            Choose a template, adjust the colors and preview your profile.
           </p>
         </div>
 
@@ -300,7 +258,7 @@ export function TemplatesBuilder({
               type="text"
               value={usernameInput}
               onChange={(e) => setUsernameInput(e.target.value)}
-              placeholder="priyanshubishtme"
+              placeholder="GitHub username"
               className="flex-1 min-w-0 bg-transparent py-2 pr-2 font-mono text-[13px] focus:outline-none"
             />
             <button
@@ -308,7 +266,7 @@ export function TemplatesBuilder({
               disabled={loading}
               className="btn-green !rounded-none !border-0 !py-2 !px-4 text-[13px] shrink-0 disabled:opacity-60"
             >
-              {loading ? "Loading…" : "Personalize previews"}
+              {loading ? "Loading…" : "Load profile"}
             </button>
           </div>
           <p className="text-[11px] text-[var(--ink-mute)] font-mono">
@@ -393,9 +351,9 @@ export function TemplatesBuilder({
       </div>
 
       {/* Main two-column workspace */}
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-6 pt-6 items-start">
-        {/* LEFT: Template browser */}
-        <section className="hairline-card p-4 sm:p-5 grid gap-4">
+      <div className="workspace grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] gap-6 pt-6 items-start">
+        <div className="jump xl:hidden"><a href="#choices">Templates</a><a href="#preview">Preview &amp; export ↓</a></div>
+        <section id="choices" className="hairline-card p-4 sm:p-5 grid gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2.5">
               <h2 className="text-[18px] font-medium">Templates</h2>
@@ -497,7 +455,7 @@ export function TemplatesBuilder({
           </button>
 
           {/* Template grid */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[680px] overflow-y-auto thin-scroll pr-1">
+          <div className="choices grid grid-cols-2 lg:grid-cols-3 gap-3 max-h-[680px] overflow-y-auto thin-scroll pr-1">
             {rankedSkins.map(({ skin, match }) => {
               const isSelected = skin.slug === selectedSkin.slug;
               const isSaved = savedSlugs.includes(skin.slug);
@@ -510,12 +468,14 @@ export function TemplatesBuilder({
                   onClick={() => {
                     setSelectedSlug(skin.slug);
                     setPalette(skin.previewTheme);
+                    if(matchMedia("(max-width:1279px)").matches)document.getElementById("preview")?.scrollIntoView();
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       setSelectedSlug(skin.slug);
                       setPalette(skin.previewTheme);
+                    if(matchMedia("(max-width:1279px)").matches)document.getElementById("preview")?.scrollIntoView();
                     }
                   }}
                   className={`group rounded-[4px] border overflow-hidden text-left transition-colors cursor-pointer bg-[#FBF6EC] ${
@@ -574,7 +534,7 @@ export function TemplatesBuilder({
         </section>
 
         {/* RIGHT: Sticky live preview window */}
-        <aside className="xl:sticky xl:top-20 hairline-card p-5 grid gap-4">
+        <aside id="preview" className="xl:sticky xl:top-24 hairline-card p-5 grid gap-4">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
             <div className="grid gap-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -599,89 +559,12 @@ export function TemplatesBuilder({
               <p className="text-[13px] text-[var(--ink-soft)] max-w-[54ch]">
                 {selectedSkin.description}
               </p>
-              {selectedSkin.tier === "pro" && selectedSkin.recommendedFallback && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedSlug(selectedSkin.recommendedFallback!)}
-                  className="text-left text-[12px] font-mono text-[var(--accent)] hover:underline cursor-pointer"
-                >
-                  Want a free one? Switch to {getReadmeSkin(selectedSkin.recommendedFallback)?.name} →
-                </button>
-              )}
             </div>
           </div>
 
-          {selectedSkin.tier === "pro" && (
-            <div className="border border-[var(--accent)]/40 bg-[var(--accent)]/6 rounded-[3px] px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <p className="text-[12px] text-[var(--ink-soft)]">
-                Built from your real profile. Export any Pro skin for <strong>$1.99</strong>, one time.
-              </p>
-              <Link href="/pricing" className="font-mono text-[11px] uppercase text-[var(--accent-dark)] hover:underline shrink-0">
-                View plans →
-              </Link>
-            </div>
-          )}
-
-          {showPopularStrip && (
-            <div className="border border-[var(--hairline)] bg-[#F5F1E8] rounded-[4px] p-3.5 grid gap-2.5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[13px] font-medium text-[var(--ink)]">
-                    You, in the templates people pick most
-                  </p>
-                  <p className="text-[11px] text-[var(--ink-mute)]">
-                    Built from @{profile.login}. Export any Pro skin for $1.99, one time.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPopularStrip(false)}
-                  className="text-[11px] font-mono text-[var(--ink-mute)] hover:text-[var(--ink)] shrink-0 cursor-pointer"
-                >
-                  Not now
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {["wow-profile", "pixel-studio", "showcase"].map((popSlug) => {
-                  const popSkin = getReadmeSkin(popSlug);
-                  if (!popSkin) return null;
-                  return (
-                    <button
-                      key={popSlug}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSlug(popSlug);
-                        setPalette(popSkin.previewTheme);
-                      }}
-                      className={`group rounded-[3px] border overflow-hidden text-left bg-[#0B0F14] cursor-pointer transition-colors ${
-                        selectedSkin.slug === popSlug ? "border-[var(--ink)] ring-1 ring-[var(--ink)]" : "border-[var(--hairline)] hover:border-[var(--ink)]"
-                      }`}
-                    >
-                      <div className="aspect-[820/300] overflow-hidden">
-                        <img
-                          src={`/api/skin/${popSlug}/${encodeURIComponent(profile.login)}.svg?palette=${popSkin.previewTheme}&accent=${accent}${profile.source === "sample" ? "&mode=sample" : ""}`}
-                          alt={popSkin.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      </div>
-                      <div className="px-2 py-1.5 bg-[#FBF6EC] flex items-center justify-between gap-1">
-                        <span className="text-[11px] font-medium text-[var(--ink)] truncate">{popSkin.name}</span>
-                        <span className="badge badge-pro !text-[8px] !px-1 !py-0.5">Pro</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={openPublishPr} className="btn-green text-[13px]">
-              <GitPullRequest className="w-4 h-4" />
-              Publish to GitHub →
-            </button>
+            <PublishReadme username={profile.login} markdown={markdown} sample={profile.source==="sample"}/>
             <button type="button" onClick={copyMarkdown} className="btn-secondary text-[13px]">
               {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? "Copied" : "Copy README"}
@@ -692,7 +575,7 @@ export function TemplatesBuilder({
             </button>
           </div>
 
-          {/* Fake GitHub README window */}
+          {/* README preview */}
           <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -827,7 +710,7 @@ export function TemplatesBuilder({
                     <div className="rounded-[6px] border border-[#2B313A] bg-[#0B0F14] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="grid gap-1.5">
                         <span className="font-mono text-[11px] tracking-[0.1em] text-[#4AD66D]">&gt; ACTIVITY</span>
-                        <div className="grid grid-flow-col grid-rows-4 gap-1">
+                        <div className="grid grid-flow-col grid-rows-4 gap-1 overflow-hidden">
                           {profile.contributions.days.slice(-64).map((d) => (
                             <span
                               key={d.date}
@@ -960,63 +843,6 @@ export function TemplatesBuilder({
         </aside>
       </div>
 
-      {/* Publish PR modal */}
-      {prModal.open && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setPrModal({ open: false, loading: false })}
-        >
-          <div
-            className="w-full max-w-[460px] bg-[#FBF6EC] border border-[var(--ink)] rounded-[4px] p-6 grid gap-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <span className="micro-label text-[var(--accent)]">Publish via Pull Request</span>
-              <button
-                type="button"
-                onClick={() => setPrModal({ open: false, loading: false })}
-                className="text-[var(--ink-mute)] hover:text-[var(--ink)] cursor-pointer"
-                aria-label="Close dialog"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {prModal.loading ? (
-              <p className="text-[14px] text-[var(--ink-soft)]">Checking GitHub authorization…</p>
-            ) : prModal.prUrl ? (
-              <div className="grid gap-3">
-                <p className="text-[16px] font-medium text-[var(--git-add)]">{prModal.message}</p>
-                <a href={prModal.prUrl} target="_blank" rel="noreferrer" className="btn-green">
-                  Open Pull Request on GitHub →
-                </a>
-              </div>
-            ) : (
-              <div className="grid gap-3">
-                <p className="text-[14px] text-[var(--ink-soft)]">
-                  {prModal.error || prModal.message}
-                </p>
-                {prModal.steps && (
-                  <ol className="list-decimal pl-5 text-[13px] text-[var(--ink-soft)] grid gap-1 font-mono">
-                    {prModal.steps.map((st) => (
-                      <li key={st}>{st}</li>
-                    ))}
-                  </ol>
-                )}
-                <div className="flex flex-wrap gap-2 pt-2">
-                  <Link href="/signin" className="btn-primary text-[13px]">
-                    Sign in with GitHub →
-                  </Link>
-                  <button type="button" onClick={downloadMarkdown} className="btn-secondary text-[13px]">
-                    Download README.md
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

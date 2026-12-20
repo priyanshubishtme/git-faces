@@ -291,7 +291,7 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
   {
     slug: "terminal-os",
     name: "Portfolio OS",
-    description: "Interactive shell and tabbed file explorer where visitors inspect your shipped code like a repo.",
+    description: "A terminal-style project index with a command prompt and a green-on-black palette.",
     kind: "portfolio",
     tier: "free",
     style: "Technical",
@@ -339,7 +339,7 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
   {
     slug: "collector-card",
     name: "Collector Card",
-    description: "Interactive developer trading card front & back showing your stats, streak, and top builds.",
+    description: "A collectible profile card with a foil border, statistics and featured projects.",
     kind: "portfolio",
     tier: "pro",
     style: "Product",

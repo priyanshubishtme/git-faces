@@ -4,12 +4,20 @@ import { z } from "zod";
 import { getGithubProfile } from "@/lib/github";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 import { buildSampleProfile } from "@/lib/sample-profile";
-import type { Goal, Tone } from "@/lib/types";
 
 const ExportBodySchema = z.object({
+  customHeadline: z.string().max(500).optional(),
+  customIntro: z.string().max(5000).optional(),
+  availability: z.string().max(500).optional(),
+  showStats: z.boolean().optional(),
+  showRepos: z.boolean().optional(),
+  showLanguages: z.boolean().optional(),
+  sample: z.boolean().optional(),
   username: z.string().min(1).max(60),
   slug: z.string().min(1).max(60),
-  tone: z.enum(["premium", "technical", "minimal", "playful", "founder"]).optional(),
+  tone: z
+    .enum(["premium", "technical", "minimal", "playful", "founder"])
+    .optional(),
   goal: z.enum(["get-hired", "win-clients", "open-source"]).optional(),
 });
 
@@ -24,21 +32,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { username, slug, tone = "premium", goal = "get-hired" } = parsed.data;
+    const { username, slug } = parsed.data;
 
-    let profile;
-    try {
-      profile = await getGithubProfile(username, { allowSampleFallback: true });
-    } catch {
-      profile = buildSampleProfile(username);
-    }
-
-    const html = buildStaticPortfolioHtml({
-      profile,
-      slug,
-      tone: tone as Tone,
-      goal: goal as Goal,
-    });
+    const profile = parsed.data.sample
+      ? buildSampleProfile(username)
+      : await getGithubProfile(username);
+    const html = buildStaticPortfolioHtml({ ...parsed.data, profile });
 
     const zip = new JSZip();
     zip.file("index.html", html);

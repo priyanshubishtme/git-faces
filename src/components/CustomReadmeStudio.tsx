@@ -1,4 +1,5 @@
 "use client";
+import { PublishReadme } from "./PublishReadme";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -8,7 +9,6 @@ import {
   Check,
   Copy,
   Download,
-  GitPullRequest,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -126,20 +126,20 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const [editorPane, setEditorPane] = useState<"components" | "content" | "stack">("components");
   const [copied, setCopied] = useState(false);
-  const [prModal, setPrModal] = useState<{ open: boolean; msg?: string; url?: string }>({ open: false });
-
+  const [failure,setFailure]=useState("")
   async function loadUser(raw: string) {
     const clean = sanitizeUsername(raw);
     if (!clean) return;
-    setLoading(true);
+    setFailure("");setLoading(true);
     try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}?fallback=1`);
+      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
+      if(!res.ok) throw Error()
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
         setProfile(data);
         if (data.blog && !website) setWebsite(data.blog);
       }
-    } finally {
+    } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {
       setLoading(false);
     }
   }
@@ -290,7 +290,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
   }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl]);
 
   async function copyMd() {
-    await navigator.clipboard.writeText(markdown);
+    try {await navigator.clipboard.writeText(markdown)} catch {window.prompt("Copy your Markdown",markdown); return}
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   }
@@ -305,25 +305,12 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
     URL.revokeObjectURL(url);
   }
 
-  async function publishPr() {
-    const res = await fetch("/api/publish/readme", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: profile.login, markdown }),
-    });
-    const data = await res.json();
-    setPrModal({
-      open: true,
-      msg: data.message || data.error,
-      url: data.prUrl,
-    });
-  }
-
   const enabledCount = blocks.filter((b) => b.enabled).length;
 
   return (
     <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 pb-20">
-      {/* Header */}
+      {failure&&<p role="alert">{failure}</p>}
+      {profile.source==="sample"&&<p className="badge mb-4">Sample preview</p>}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-[var(--hairline)]">
         <div className="grid gap-2">
           <div className="flex items-center gap-2.5">
@@ -331,7 +318,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
             <span className="badge">{enabledCount} active blocks</span>
           </div>
           <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.06]">
-            Build your own README, block by block.
+            Customize your README
           </h1>
           <p className="text-[15px] text-[var(--ink-soft)] max-w-[58ch]">
             Mix dynamic SVG widgets, custom text, tech stack icons, badges, diagrams, and native GitHub accordions. Everything exports as clean GitHub-safe Markdown + SVG.
@@ -361,7 +348,8 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
       {/* Main split */}
       <div className="grid xl:grid-cols-[420px_1fr] gap-6 pt-6 items-start">
         {/* LEFT: Component & Content controls */}
-        <section className="hairline-card p-5 grid gap-5">
+        <div className="jump xl:hidden"><a href="#choices">Edit blocks</a><a href="#preview">Preview &amp; export ↓</a></div>
+        <section id="choices" className="hairline-card p-5 grid gap-5">
           {/* Sub-tabs */}
           <div className="grid grid-cols-3 border border-[var(--ink)] rounded-[3px] overflow-hidden text-[11px] font-mono uppercase tracking-[0.05em]">
             {[
@@ -545,13 +533,10 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
           )}
         </section>
 
-        {/* RIGHT: Live Preview Window */}
-        <section className="grid gap-4">
+        <section id="preview" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={publishPr} className="btn-green text-[13px]">
-                <GitPullRequest className="w-4 h-4" /> Publish PR to GitHub →
-              </button>
+              <PublishReadme username={profile.login} markdown={markdown} sample={profile.source==="sample"}/>
               <button type="button" onClick={copyMd} className="btn-secondary text-[13px]">
                 {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? "Copied" : "Copy Markdown"}
@@ -729,39 +714,6 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
         </section>
       </div>
 
-      {prModal.open && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-          onClick={() => setPrModal({ open: false })}
-        >
-          <div
-            className="w-full max-w-[440px] bg-[#FBF6EC] border border-[var(--ink)] rounded-[4px] p-6 grid gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center">
-              <span className="micro-label text-[var(--accent)]">Pull Request Publish</span>
-              <button type="button" onClick={() => setPrModal({ open: false })} className="cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-[14px] text-[var(--ink-soft)]">{prModal.msg}</p>
-            <div className="flex gap-2 pt-2">
-              {prModal.url ? (
-                <a href={prModal.url} target="_blank" rel="noreferrer" className="btn-green text-[13px]">
-                  Open PR →
-                </a>
-              ) : (
-                <Link href="/signin" className="btn-primary text-[13px]">
-                  Sign in with GitHub →
-                </Link>
-              )}
-              <button type="button" onClick={downloadMd} className="btn-secondary text-[13px]">
-                Download README.md
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

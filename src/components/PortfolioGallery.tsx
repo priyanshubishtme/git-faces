@@ -1,23 +1,57 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Heart, Search } from "lucide-react";
 import { PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 
-const STYLES = ["All styles", "3D", "Creative", "Technical", "Editorial", "Product", "Recruiter"] as const;
+const STYLES = [
+  "All styles",
+  "3D",
+  "Creative",
+  "Technical",
+  "Editorial",
+  "Product",
+  "Recruiter",
+] as const;
 
-export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: string }) {
+export function PortfolioGallery({
+  initialUsername = "",
+}: {
+  initialUsername?: string;
+}) {
   const [search, setSearch] = useState("");
   const [tier, setTier] = useState<"all" | "free" | "pro">("all");
   const [style, setStyle] = useState<string>("All styles");
   const [liked, setLiked] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
 
+  const [ready, setReady] = useState(false);
+  const [onlySaved, setOnlySaved] = useState(false);
+  useEffect(() => {
+    try {
+      const data = JSON.parse(
+        localStorage.getItem("gitfaces_portfolios") || "{}",
+      );
+      if (Array.isArray(data.liked)) setLiked(data.liked);
+      if (Array.isArray(data.saved)) setSaved(data.saved);
+    } catch {}
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (ready)
+      try {
+        localStorage.setItem(
+          "gitfaces_portfolios",
+          JSON.stringify({ liked, saved }),
+        );
+      } catch {}
+  }, [ready, liked, saved]);
   const items = useMemo(() => {
     const q = search.trim().toLowerCase();
     return PORTFOLIO_SKINS.filter((s) => {
+      if (onlySaved && !saved.includes(s.slug)) return false;
       if (tier !== "all" && s.tier !== tier) return false;
       if (style !== "All styles" && s.style !== style) return false;
       if (q) {
@@ -29,18 +63,21 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
       }
       return true;
     });
-  }, [search, style, tier]);
+  }, [search, style, tier, onlySaved, saved]);
 
   return (
     <div className="mx-auto max-w-[1380px] px-6 lg:px-10 pt-28 pb-20">
       <div className="pb-10 border-b border-[var(--hairline)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="grid gap-3 max-w-[600px]">
-          <span className="micro-label text-[var(--accent)]">Portfolio Systems</span>
+          <span className="micro-label text-[var(--accent)]">
+            Portfolio templates
+          </span>
           <h1 className="text-[34px] sm:text-[44px] font-medium tracking-[-0.03em] leading-[1.06]">
-            Your GitHub, as a live website.
+            Build your portfolio
           </h1>
           <p className="text-[16px] text-[var(--ink-soft)] leading-[1.55]">
-            Choose a layout, tailor the headline and sections for your goal, and publish to one link or export as a static ZIP.
+            Choose a layout for your repositories, edit your introduction and
+            download the website as a ZIP.
           </p>
         </div>
         <Link
@@ -51,7 +88,7 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
           }
           className="btn-primary shrink-0"
         >
-          Open builder wizard →
+          Open builder →
         </Link>
       </div>
 
@@ -76,7 +113,9 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
                 type="button"
                 onClick={() => setTier(t)}
                 className={`px-4 py-2 uppercase tracking-[0.06em] cursor-pointer ${
-                  tier === t ? "bg-[var(--ink)] text-white" : "text-[var(--ink-soft)] hover:bg-black/5"
+                  tier === t
+                    ? "bg-[var(--ink)] text-white"
+                    : "text-[var(--ink-soft)] hover:bg-black/5"
                 }`}
               >
                 {t === "all" ? "All" : t}
@@ -86,6 +125,14 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            className="btn-secondary !py-1.5 !px-3 aria-pressed:!bg-black aria-pressed:!text-white"
+            aria-pressed={onlySaved}
+            onClick={() => setOnlySaved(!onlySaved)}
+          >
+            <Bookmark size={14} />
+            Saved
+          </button>
           {STYLES.map((st) => (
             <button
               key={st}
@@ -104,6 +151,11 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
       </div>
 
       {/* Spacious 3-column grid of REAL miniature websites */}
+      {items.length === 0 && (
+        <p className="py-10">
+          No matching portfolios. Try clearing your search or filters.
+        </p>
+      )}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-7 pt-10">
         {items.map((tpl) => {
           const isLiked = liked.includes(tpl.slug);
@@ -120,10 +172,13 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
                 href={href}
                 className="relative aspect-[16/12] border-b border-[var(--hairline)] overflow-hidden block"
               >
-                <PortfolioMiniPreview skin={tpl} username={initialUsername || "octocat"} />
+                <PortfolioMiniPreview
+                  skin={tpl}
+                  username={initialUsername || "octocat"}
+                />
                 <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute inset-0 bg-black/40 flex items-center justify-center">
                   <span className="bg-[#FBF6EC] text-[var(--ink)] px-4 py-2 rounded-[4px] text-[12px] font-mono uppercase tracking-[0.06em]">
-                    Preview experience →
+                    Preview template →
                   </span>
                 </span>
               </Link>
@@ -131,10 +186,15 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
               <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                 <div className="grid gap-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Link href={href} className="text-[17px] font-medium hover:text-[var(--accent)]">
+                    <Link
+                      href={href}
+                      className="text-[17px] font-medium hover:text-[var(--accent)]"
+                    >
                       {tpl.name}
                     </Link>
-                    <span className={`badge ${tpl.tier === "pro" ? "badge-pro" : "badge-free"}`}>
+                    <span
+                      className={`badge ${tpl.tier === "pro" ? "badge-pro" : "badge-free"}`}
+                    >
                       {tpl.tier}
                     </span>
                   </div>
@@ -151,23 +211,35 @@ export function PortfolioGallery({ initialUsername = "" }: { initialUsername?: s
                     <button
                       type="button"
                       onClick={() =>
-                        setLiked((p) => (p.includes(tpl.slug) ? p.filter((x) => x !== tpl.slug) : [...p, tpl.slug]))
+                        setLiked((p) =>
+                          p.includes(tpl.slug)
+                            ? p.filter((x) => x !== tpl.slug)
+                            : [...p, tpl.slug],
+                        )
                       }
                       className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)] cursor-pointer"
                       aria-label={`Like ${tpl.name}`}
                     >
-                      <Heart className={`w-3.5 h-3.5 ${isLiked ? "fill-[#D14B3B] text-[#D14B3B]" : ""}`} />
+                      <Heart
+                        className={`w-3.5 h-3.5 ${isLiked ? "fill-[#D14B3B] text-[#D14B3B]" : ""}`}
+                      />
                       {tpl.likes + (isLiked ? 1 : 0)}
                     </button>
                     <button
                       type="button"
                       onClick={() =>
-                        setSaved((p) => (p.includes(tpl.slug) ? p.filter((x) => x !== tpl.slug) : [...p, tpl.slug]))
+                        setSaved((p) =>
+                          p.includes(tpl.slug)
+                            ? p.filter((x) => x !== tpl.slug)
+                            : [...p, tpl.slug],
+                        )
                       }
                       className="text-[var(--ink-mute)] hover:text-[var(--ink)] cursor-pointer"
                       aria-label={`Save ${tpl.name}`}
                     >
-                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-current text-[var(--ink)]" : ""}`} />
+                      <Bookmark
+                        className={`w-3.5 h-3.5 ${isSaved ? "fill-current text-[var(--ink)]" : ""}`}
+                      />
                     </button>
                   </div>
                 </div>

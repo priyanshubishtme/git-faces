@@ -502,3 +502,166 @@ button:disabled {
     gap: 32px;
   }
 }
+.publish {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(92vw, 520px);
+  border: 1px solid var(--hairline);
+  padding: 28px;
+  border-radius: 20px;
+  background: white;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.publish::backdrop {
+  background: #14131166;
+  backdrop-filter: blur(6px);
+}
+.publish li a {
+  color: #b13806;
+  text-decoration: underline;
+}
+.publish p,
+main [role="alert"] {
+  margin: 14px 0;
+  color: #a52b07;
+  font-size: 14px;
+}
+#preview {
+  scroll-margin-top: 92px;
+}
+.workspace {
+  grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+}
+.workspace > section {
+  position: sticky;
+  top: 98px;
+  max-height: calc(100dvh - 114px);
+  overflow: auto;
+}
+.workspace > section .choices {
+  min-height: 270px;
+  overflow: visible;
+  max-height: none;
+}
+.workspace > aside {
+  position: static;
+}
+.choices [role="button"] {
+  border-radius: 12px;
+  transition: box-shadow 0.2s;
+}
+.choices [role="button"]:hover {
+  box-shadow: 0 2px 8px #2116011c;
+}
+@media (max-width: 1279px) {
+  .workspace {
+    grid-template-columns: 100%;
+  }
+  .workspace > section {
+    position: static;
+    max-height: none;
+  }
+  .workspace > section .choices {
+    overflow: auto;
+    max-height: 370px;
+    min-height: 0;
+  }
+}
+@media (max-width: 570px) {
+  .workspace > aside {
+    padding: 12px;
+  }
+  .workspace .btn-secondary,
+  .workspace .btn-green {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .workspace > section {
+    padding: 12px;
+  }
+  .workspace > section button {
+    white-space: normal;
+  }
+}
+.profileLink {
+  display: none;
+}
+@media (max-width: 750px) {
+  .profileLink {
+    display: block;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .steps button {
+    display: flex;
+    justify-content: center;
+    font-size: 12px;
+    width: 100%;
+    padding: 9px 0;
+    letter-spacing: 0;
+  }
+  .rig {
+    left: 0;
+    right: 0;
+  }
+  .machine {
+    height: min(106vw, 490px);
+  }
+  .switches {
+    bottom: 2%;
+  }
+}
+@media (max-width: 1279px) {
+  .jump {
+    position: sticky;
+    top: 78px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 560;
+    font-size: 14px;
+    color: white;
+    background: #22221f;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px #1918151c;
+  }
+  .jump a {
+    padding: 12px 15px;
+  }
+  #preview,
+  #choices {
+    scroll-margin-top: 144px;
+  }
+}
+@media (max-width: 750px) {
+  .jump {
+    top: 65px;
+  }
+}
+@media (max-width: 355px) {
+  .bar .find {
+    display: none;
+  }
+  .alternate {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .pitch form {
+    gap: 6px;
+  }
+  .pitch form button {
+    padding-inline: 8px;
+  }
+  .pitch input {
+    font-size: 14px !important;
+  }
+  .steps button {
+    font-size: 11px;
+  }
+}

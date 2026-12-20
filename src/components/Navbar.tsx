@@ -76,7 +76,7 @@ export function Navbar() {
           <Brand />
           <nav className={menu ? "links expanded" : "links"}>
             {links.slice(0, 3)}
-            <Link className="md:hidden" href="/signin">
+            <Link className="profileLink" href="/signin">
               My profile
             </Link>
             <div className="tools">
