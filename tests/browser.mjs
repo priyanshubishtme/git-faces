@@ -86,6 +86,12 @@ try {
   );
   await page.keyboard.press("Escape");
   await page.goto("/builder?u=priyanshubishtme");
+  await button("Mobile canvas").click()
+  assert.equal(await page.locator(".paper").evaluate(e=>e.clientWidth<=375),true)
+  await button("Desktop canvas").click()
+  await button("Move selected section right").click()
+  assert.match(await page.locator(".orderCards button").nth(1).innerText(),/Profile banner/)
+  await button("Move selected section left").click()
   await button("Export README").click();
   const custom = await download("Download ZIP");
   assert.ok(
@@ -130,7 +136,7 @@ try {
   await button("Connect OpenAI").click()
   await page.locator("input[type=password]").fill(fake)
   await button("Use key").click()
-  await page.locator(".designer textarea:visible").fill("Show projects");
+  await page.locator(".aiPane textarea:visible").fill("Show projects");
   await button("Generate with my key").click();
   await button("Apply layout").click();
   assert.equal(calls, 1);

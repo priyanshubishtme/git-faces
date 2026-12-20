@@ -140,6 +140,7 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
             </button>
           </div>
         ))}
+        {!messages.length&&<div className="briefIdeas"><small>Try a starting point</small>{["A minimal portfolio for hiring managers","Highlight my open source projects","A dark banner with a contribution snake"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}>{text}</button>)}</div>}
         <label>
           {messages.length ? "Refine the layout" : "Describe a layout"}
           <textarea

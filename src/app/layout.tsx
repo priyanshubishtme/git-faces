@@ -8,6 +8,7 @@ import "./editor.css";
 import "./gallery.css";
 import "./lab.css";
 import "./workbench.css";
+import "./custom-studio.css";
 
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";

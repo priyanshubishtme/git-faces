@@ -4,8 +4,9 @@ import {exportCode} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Layers,Type,Boxes,Import,Sparkles,Images,Monitor,Smartphone,PanelRight,ChevronLeft,ChevronRight,GripVertical,Maximize2,Minimize2,
   ArrowDown,
   ArrowUp,
   Check,
@@ -134,8 +135,27 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
   const [showPreview,setShowPreview]=useState(Boolean(initialSkin||widget))
   const [expanded,expand]=useState(false)
+  const [phone,device]=useState(false)
+  const [zoom,scale]=useState(100)
+  const [aiOpen,openAi]=useState(initialPane==="ai"||window.innerWidth>=1220)
+  const [mobileAi,setMobileAi]=useState(initialPane==="ai")
+  const rail=useRef<HTMLElement>(null)
+  const [selectedBlock,focusBlock]=useState<BlockId>("hero")
+  function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"){
+    setEditorPane(panel);setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
+    rail.current?.scrollTo(0,0)
+  }
+  function shift(id:BlockId,to:number){
+    const visible=blocks.filter(b=>b.enabled)
+    const index=visible.findIndex(b=>b.id===id)
+    if(index<0||to<0||to>=visible.length)return
+    visible.splice(to,0,...visible.splice(index,1))
+    setBlocks([...visible,...blocks.filter(b=>!b.enabled)])
+    focusBlock(id);setTab("preview")
+  }
+
   const [tab, setTab] = useState<"preview" | "code">("preview");
-  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"ai"|"import">(initialPane==="ai"||initialPane==="import"?initialPane:"components");
+  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"themes"|"import">(initialPane==="import"?"import":"components");
   const [raw,setRaw]=useState("")
   const [imported,setImported]=useState("")
   const [note,setNote]=useState("")
@@ -155,7 +175,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       const active=layout.blocks.map(id=>({...DEFAULT_BLOCKS.find(b=>b.id===id)!,enabled:true}))
       return [...active,...prev.filter(b=>!active.some(a=>a.id===b.id)).map(b=>({...b,enabled:["note","imported"].includes(b.id)&&b.enabled}))]
     })
-    setNotice("Applied "+layout.name);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
+    setNotice("Applied "+layout.name);setMobileAi(false);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
   }
   useEffect(()=>{
     const list=readDesigns()
@@ -200,8 +220,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
 
   function toggleBlock(id: BlockId) {
-    if(id==="imported"&&!imported){setEditorPane("import");return}
-    if(id==="note"&&!note){setEditorPane("content");return}
+    if(id==="imported"&&!imported){pickPanel("import");return}
+    if(id==="note"&&!note){pickPanel("content");return}
     setTab("preview");setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
   }
 
@@ -369,14 +389,27 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     const timer=setTimeout(()=>setNotice(""),3200)
     return ()=>clearTimeout(timer)
   },[notice])
-  const enabledCount = blocks.filter((b) => b.enabled).length;
+  const active=blocks.filter(b=>b.enabled)
+  const chosen=active.find(b=>b.id===selectedBlock)||active[0]
+  const position=active.indexOf(chosen)
+  const enabledCount=active.length
+  const controls=[
+    {id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
+    {id:"content",name:"Text & links",icon:Type},{id:"stack",name:"Skills",icon:Boxes},
+    {id:"import",name:"Import README",icon:Import}
+  ] as const
 
   return (
-    <div className="desk" data-preview={showPreview} data-wide={expanded}>
+    <div className="desk" data-preview={showPreview} data-wide={expanded} data-ai={aiOpen} data-chat={mobileAi}>
       <div className="deskHead">
        <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
-       <h1>README studio</h1>
-       <span className="deskCount">{enabledCount} sections</span>
+       <h1>Custom Studio</h1>
+       <div className="canvasTools">
+       <button aria-label="Desktop canvas" aria-pressed={!phone} onClick={()=>device(false)}><Monitor size={17}/></button>
+       <button aria-label="Mobile canvas" aria-pressed={phone} onClick={()=>device(true)}><Smartphone size={17}/></button>
+       <select aria-label="Canvas zoom" value={zoom} onChange={e=>scale(+e.target.value)}>{[60,80,100,120,150].map(n=><option value={n} key={n}>{n}%</option>)}</select>
+       <button aria-label={expanded?"Back to editing":"Full preview"} onClick={()=>expand(!expanded)}>{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
+       </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -388,7 +421,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           <input
             value={usernameInput}
             onChange={(e) => setUsernameInput(e.target.value)}
-            placeholder="github-username"
+            aria-label="GitHub username" placeholder="github-username"
             className="flex-1 min-w-0 py-2 pr-2 font-mono text-[13px] bg-transparent focus:outline-none"
           />
           <button type="submit" disabled={loading} className="bg-[var(--ink)] text-white px-4 text-[13px] font-medium cursor-pointer">
@@ -398,39 +431,23 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
         <PublishReadme username={profile.login} markdown={markdown}/>
       </div>
       {failure&&<p role="alert">{failure}</p>}
-      <div className="quickLayouts">
-      <select aria-label="Choose a layout" value="" onChange={e=>{const x=[...presets,...profileLayouts.map(x=>x.layout)].find(p=>p.name===e.target.value);if(x)applyLayout(x)}}><option value="">Choose a layout</option>{[...presets,...profileLayouts.map(x=>x.layout)].map(p=><option key={p.name}>{p.name}</option>)}</select>
-      <button onClick={()=>{setShowPreview(false);setEditorPane("import");document.getElementById("choices")?.scrollTo(0,0)}}>Import README</button>
-      <button onClick={()=>{setShowPreview(false);setEditorPane("ai");document.getElementById("choices")?.scrollTo(0,0)}}>✦ Design with AI</button>
-      <button className="deskToggle" onClick={()=>setShowPreview(!showPreview)}>{showPreview?"Edit":"Preview"}</button>
-      </div>
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
-      <div className="editor grid xl:grid-cols-[440px_minmax(0,1fr)] gap-6 pt-6 items-start">
-        {/* LEFT: Component & Content controls */}
-
-        <section id="choices" className="hairline-card p-5 grid gap-5">
-          {/* Sub-tabs */}
-          <div className="paneTabs">
-            {[
-              { id: "components" as const, label: "Sections" },
-              { id: "content" as const, label: "Text & links" },
-              { id: "stack" as const, label: "Skills" },
-
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={editorPane===t.id} onClick={() => {setEditorPane(t.id);document.getElementById("choices")?.scrollTo(0,0)}}
-                className={`py-2 cursor-pointer ${
-                  editorPane === t.id ? "bg-[var(--ink)] text-white" : "text-[var(--ink-soft)] hover:bg-black/5"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div hidden={editorPane!=="ai"}><DesignChat username={profile.login} apply={applyLayout}/></div>
+      <div className="editor">
+        <nav className="toolRail" aria-label="Studio tools">
+          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&!mobileAi&&(!showPreview||window.innerWidth>=950)} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
+          <button aria-label="Design with AI" aria-pressed={aiOpen} onClick={()=>{
+            if(window.innerWidth<950){setMobileAi(!mobileAi);openAi(!mobileAi);setShowPreview(false)}
+            else openAi(true)
+          }}><Sparkles size={20}/>AI</button>
+          <button className="switchView" onClick={()=>{setMobileAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
+        </nav>
+        <section id="choices" ref={rail}>
+          <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
+          {editorPane==="components"&&<>      <select aria-label="Choose a layout" value="" onChange={e=>{const x=[...presets,...profileLayouts.map(x=>x.layout)].find(p=>p.name===e.target.value);if(x)applyLayout(x)}}><option value="">Choose a layout</option>{[...presets,...profileLayouts.map(x=>x.layout)].map(p=><option key={p.name}>{p.name}</option>)}</select>
+</>}
+          {editorPane==="themes"&&<div className="bannerShelf">{README_SKINS.map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
+            setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setShowPreview(true)
+          }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&still=1"}/>{s.name}</button>)}</div>}
           {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);setBlocks(prev=>[...prev.filter(b=>b.id==="imported").map(b=>({...b,enabled:true})),...prev.filter(b=>b.id!=="imported")]);setTab("preview");setShowPreview(true);setNotice("Added your Markdown at the top.")}}/>}
           {editorPane==="components"&&<details className="colors"><summary>Colors &amp; stats style</summary>
           <div className="grid gap-3 pb-4 border-b border-[var(--hairline)]">
@@ -611,53 +628,17 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           </details>
         </section>
 
-        <section id="preview" className="grid gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-secondary" onClick={()=>expand(!expanded)}>{expanded?"Back to editing":"Full preview ↗"}</button>
-              <button type="button" onClick={copyMd} className="btn-secondary text-[13px]">
-                {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? "Copied" : "Copy Markdown"}
-              </button>
-              <button type="button" onClick={downloadMd} className="btn-secondary text-[13px]">
-                <Download className="w-3.5 h-3.5" /> Download README.md
-              </button>
-            </div>
-
-            <Link href={"/templates?u="+profile.login} className="font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)]">
-              ← Back to template gallery
-            </Link>
+        <section id="preview">
+          <div className="canvasBar">
+            <strong>README.md</strong>
+            <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button>
+            <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
+            <button aria-label="Copy Markdown" title="Copy Markdown" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
+            <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
+            <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={()=>openAi(!aiOpen)}><PanelRight size={16}/></button>
           </div>
-
-          <small className="exportHint">Choose Export README for daily updates. Markdown alone needs the matching SVG files.</small>
-          <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
-              <span className="font-mono text-[12px] text-[#8B949E]">
-                {profile.login} / README.md
-              </span>
-              <div className="flex border border-[#30363D] rounded-[3px] overflow-hidden text-[11px] font-mono">
-                <button
-                  type="button"
-                  onClick={() => setTab("preview")}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    tab === "preview" ? "bg-[#30363D] text-white" : "text-[#8B949E]"
-                  }`}
-                >
-                  Preview
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("code")}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    tab === "code" ? "bg-[#30363D] text-white" : "text-[#8B949E]"
-                  }`}
-                >
-                  Code
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 max-h-[760px] overflow-y-auto thin-scroll" key={heroSlug}>
+          <div className="thin-scroll stageScroll" key={heroSlug}>
+            <div className="paper" style={{maxWidth:phone?375:950,zoom:zoom/100}}>
               {tab === "preview" ? <ReadmePreview markdown={markdown}/> : (
                 <pre className="font-mono text-[12px] leading-[1.6] text-[#C9D1D9] whitespace-pre-wrap break-words">
                   {code}
@@ -666,8 +647,23 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             </div>
           </div>
         </section>
+        <aside className="aiPane" hidden={!aiOpen}>
+          <button className="closeAI" aria-label="Close AI panel" onClick={()=>{openAi(false);setMobileAi(false)}}>✕</button>
+          <DesignChat username={profile.login} apply={applyLayout}/>
+        </aside>
+        <section className="orderStrip">
+          <div><strong>Page order</strong><small>{enabledCount} sections</small>
+          <button aria-label="Move selected section left" disabled={position<1} onClick={()=>shift(chosen.id,position-1)}><ChevronLeft size={17}/></button>
+          <button aria-label="Move selected section right" disabled={position<0||position===active.length-1} onClick={()=>shift(chosen.id,position+1)}><ChevronRight size={17}/></button>
+          <Link href={"/templates?u="+profile.login}>All templates ↗</Link></div>
+          <div className="orderCards">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
+          onClick={()=>focusBlock(block.id)}
+          onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)}
+          onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();shift(e.dataTransfer.getData("text/gitfaces") as BlockId,i)}}>
+          <GripVertical size={15}/><small>{i+1}</small>{block.label}</button>)}
+          {!active.length&&<span>Choose a section to start your README.</span>}</div>
+        </section>
       </div>
-
     </div>
-  );
+  )
 }
