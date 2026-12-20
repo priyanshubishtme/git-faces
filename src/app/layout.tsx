@@ -1,48 +1,26 @@
 import type { Metadata } from "next";
-import { DM_Mono, Manrope, Space_Grotesk } from "next/font/google";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./globals.css";
+import "./studio.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-space-grotesk",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-const dmMono = DM_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-dm-mono",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "GitFaces — Your code has a story. Give it a face.",
+  title: "GitFaces — GitHub README & portfolio studio",
   description:
-    "Developer Identity Studio: turn your public GitHub repositories, languages, and contributions into an expressive README, portfolio website, and living activity landscape.",
+    "Turn your GitHub projects and activity into a custom README and a personal portfolio.",
+  icons: { icon: "/face.svg" },
 };
-
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   return (
-    <html
-      lang="en"
-      className={`${spaceGrotesk.variable} ${manrope.variable} ${dmMono.variable}`}
-    >
-      <body className="antialiased selection:bg-[#D7FF62] selection:text-[#171914]">
+    <html lang="en">
+      <body>
         <Navbar />
         <main className="min-h-screen">{children}</main>
         <Footer />
@@ -51,3 +29,4 @@ export default function RootLayout({
     </html>
   );
 }
+
