@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  layouts,
+  focusSection,layouts,
   projectSection,
   refreshProjects,
 } from "../src/lib/projects.ts";
@@ -48,3 +48,7 @@ test("An image-only README omits all optional sections", () => {
   });
   assert.doesNotMatch(text, /###/);
 });
+test("Currently building follows the top repository while keeping nearby text",()=>{
+  const latest={...profile,repos:[{...profile.repos[0],name:"next-project"}]}
+  assert.equal(refreshProjects("Intro\n"+focusSection(profile)+"\nOutro",latest),"Intro\n"+focusSection(latest)+"\nOutro")
+})

@@ -153,3 +153,7 @@ html .desk .editor #choices button[data-skill][aria-pressed=true]{background:#20
 .componentBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .componentBar button{padding:9px 7px;font-size:12px}
 }
+.siteView>div,.siteDialog>div,.applyPortfolio{display:flex;align-items:center;gap:10px}
+.siteView>div{height:auto;min-height:60px;padding-block:8px;flex-wrap:wrap}
+.applyPortfolio .btn-primary{padding:10px 15px;white-space:nowrap;font-size:13px}
+@media(max-width:610px){.siteView>div{padding:12px;gap:10px}.applyPortfolio{width:100%;justify-content:space-between;gap:5px}.applyPortfolio :is(.fullSite,.btn-primary){font-size:12px;padding:9px 10px}}

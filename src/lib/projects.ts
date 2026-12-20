@@ -60,8 +60,14 @@ export function projectSection(
   return [...lines, "", "<!-- /gitfaces:projects -->"].join("\n");
 }
 
+export function focusSection(p:ProfileData){
+ const r=p.repos[0]
+ const link=r?`[**${escapeXml(r.name).replaceAll("_","\\_")}**](${r.url})`:"No public projects yet."
+ return ["<!-- gitfaces:focus -->","", "### Currently building","",link,"","<!-- /gitfaces:focus -->"].join("\n")
+}
+
 export function refreshProjects(md: string, p: ProfileData) {
-  return md.replace(
+  return md.replace(/^<!-- gitfaces:focus -->\r?\n[\s\S]*?^<!-- \/gitfaces:focus -->$/gm,()=>focusSection(p)).replace(
     /^<!-- gitfaces:projects (table|list|cards) ([\w.,*-]+) -->\r?\n[\s\S]*?^<!-- \/gitfaces:projects -->$/gm,
     (_, layout: Layout, names: string) =>
       projectSection(p, layout, names === "*" ? [] : names.split(",")),

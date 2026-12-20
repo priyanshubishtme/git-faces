@@ -1,4 +1,4 @@
-import { projectSection, workflowDiagram } from "./projects.ts";
+import { focusSection,projectSection, workflowDiagram } from "./projects.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml } from "./utils.ts";
 import { getReadmeSkin } from "./skin-catalog.ts";
@@ -63,14 +63,7 @@ export function buildReadmeMarkdown(params: {
     if (langsList) lines.push("- **Top stack:** " + langsList);
   }
   if (extraSections.includes("currently-building")) {
-    const active = profile.repos[0];
-    lines.push(
-      ``,
-      `### Currently building`,
-      active
-        ? `- Working on **[${active.name}](${active.url})** — ${active.description || "active development."}`
-        : `- Exploring new ideas and open-source tools.`,
-    );
+    lines.push("",focusSection(profile));
   }
 
   if (params.showProjects !== false)

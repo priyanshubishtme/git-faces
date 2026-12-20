@@ -61,3 +61,10 @@ test("SVG comments conform to XML", () => {
       assert.doesNotMatch(match[1], /--|-$/, skin.slug);
   }
 });
+test("The illustrated banners accept palette and accent changes",()=>{
+ for(const slug of ["alpine-dawn","spectral-twist","night-transit","contribution-tide","carbon-print","lunar-archive","index-sheet","block-garden"]){
+ const light=renderReadmeSkinSvg(slug,profile,"light","green")
+ assert.notEqual(light,renderReadmeSkinSvg(slug,profile,"dark","green"))
+ assert.notEqual(light,renderReadmeSkinSvg(slug,profile,"light","red"))
+ }
+})

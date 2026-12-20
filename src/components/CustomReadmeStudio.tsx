@@ -1,7 +1,7 @@
 "use client";
 import {DraftButton} from "./Account"
 import {studio} from "@/lib/draft"
-import {layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
+import {focusSection,layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
 import {ProjectOptions} from "./ProjectOptions"
 import {ReadmePreview} from "./ReadmePreview"
 import {exportCode} from "@/lib/portable"
@@ -132,7 +132,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   // Editable custom text fields
   const [bio,setBio]=useState(data.bio||"")
   const [customRole, setCustomRole] = useState("Developer");
-  const [typingLine, setTypingLine] = useState("Building fast web apps & developer tools.");
+  const [typingLine, setTypingLine] = useState("Building fast web apps and developer tools.");
   const [workingOn, setWorkingOn] = useState(data.repos[0]?.name||"Open source");
   const [mantra, setMantra] = useState("Make useful things, then make them clear.");
   const [website, setWebsite] = useState(data.blog||"");
@@ -187,7 +187,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [format,setFormat]=useState(layoutOf(initialOptions.format))
   const [selected,setSelected]=useState<string[]>(()=>initialOptions.projects?.split(",").filter(n=>data.repos.some(r=>r.name===n)).slice(0,6)||[])
 
-  function applyLayout(layout:Design & {theme?:string;repo?:string}){
+  function applyLayout(layout:Design & {theme?:string;repo?:string;format?:string}){
+    if(layout.format)setFormat(layoutOf(layout.format))
     recolor(layout.theme&&Object.hasOwn(statsThemes,layout.theme)?layout.theme:"")
     pin(layout.repo||"")
     setDesignName(layout.name)
@@ -215,7 +216,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     }
   },[savedName,layout,widget,phrase])
   function saveDesign(){
-    const parsed=savedDesign.safeParse({theme:cardColor,repo:pinName,name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
+    const parsed=savedDesign.safeParse({format,theme:cardColor,repo:pinName,name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
       blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note"&&b.id!=="focus").map(b=>b.id)})
     if(!parsed.success){setNotice("Choose a block and use short plain text for the name, role and typing phrase.");return}
     const list=[parsed.data,...readDesigns().filter(d=>d.name!==parsed.data.name)].slice(0,12)
@@ -362,11 +363,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             `<p align="center">\n  ${makeImgTag(`/api/widget/trophies/${encodeURIComponent(profile.login)}.svg`, "GitHub trophies")}\n</p>`,
           );
           break;
-        case "focus":{
-          const current=profile.repos[0]
-          if(current)parts.push("### Currently building\n\n["+current.name+"]("+current.url+")")
-          break
-        }
+        case "focus":parts.push(focusSection(profile));break
         case "repos":
           parts.push(projectSection(profile,format,selected))
           break
@@ -649,7 +646,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             </div>
           )}
           <details className="designer savedLayouts"><summary>Save or reuse a layout</summary>
-          <p>Remember the block order, theme, role and typing phrase on this device. Imported text, links and keys are excluded.</p>
+          <p>Remember the block order, project layout, theme, role and typing phrase on this device. Imported text, links and keys are excluded.</p>
           <input aria-label="Layout name" value={designName} onChange={e=>setDesignName(e.target.value)} maxLength={50}/>
           <button className="btn-secondary" onClick={saveDesign}>Save layout</button>
           {saved.map(d=><button key={d.name} className="btn-secondary" onClick={()=>applyLayout(d)}>{d.name}</button>)}

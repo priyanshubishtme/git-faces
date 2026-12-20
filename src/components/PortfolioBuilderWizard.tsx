@@ -43,15 +43,16 @@ const TONES: Array<{ id: Tone; label: string }> = [
 type Props={
   initialUsername?: string;
   initialTemplate?: string;
+  customize?:boolean;
 }
 export function PortfolioBuilderWizard(props:Props){
 return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
-function Workbench({data,
+function Workbench({data,customize,
   initialUsername = "",
   initialTemplate = "kinetic-editorial",
 }: Props & {data:ProfileData}) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(customize?2:1);
   const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
   const [profile, setProfile] = useState<ProfileData>(data);
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -91,7 +92,7 @@ function Workbench({data,
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
       if (!res.ok) throw Error()
-      const next=await res.json();setProfile(next);selectProjects([]);syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
+      const next=await res.json();setProfile(next);selectProjects([]);describe({});email("");setCustomHeadline("");setCustomIntro("");syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
     } catch {
       setFailure("Could not load that GitHub profile. Check the name and try again.")
     } finally {

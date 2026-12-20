@@ -175,8 +175,10 @@ try {
   );
   await page.goto("/signin");
   await page.getByText("Mock design").first().waitFor();
-  await page.goto("/portfolio/builder?u=priyanshubishtme");
-  await button(/Continue to customize/i).click();
+  await page.goto("/portfolio/template/violet-drift");
+  await page.getByRole("link",{name:/Use template/}).click()
+  await page.waitForURL(/portfolio\/builder.*u=priyanshubishtme/)
+  await page.locator("h1").filter({hasText:"Violet Drift"}).waitFor()
   await page.getByText("Appearance & projects",{exact:true}).click()
   await page.getByLabel("Headline style").selectOption("mono")
   await page.getByLabel("Motion",{exact:true}).uncheck()

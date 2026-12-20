@@ -9,7 +9,7 @@ export default async function PortfolioBuilderPage({
   return (
     <PortfolioBuilderWizard key={JSON.stringify(params)}
       initialUsername={params.u || ""}
-      initialTemplate={params.template || "kinetic-editorial"}
+      customize={!!params.template} initialTemplate={params.template || "kinetic-editorial"}
     />
   );
 }

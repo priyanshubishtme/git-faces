@@ -1,5 +1,6 @@
 import { escapeXml, truncate } from "./utils.ts";
-import type { ReadmeSkinMeta, ProfileData } from "./types.ts";
+import {resolveTheme} from "./palettes.ts"
+import type { ReadmeSkinMeta, ProfileData, PaletteId, AccentId } from "./types.ts";
 
 const designs = [
   [
@@ -77,17 +78,21 @@ export const series: ReadmeSkinMeta[] = designs.map(
     kind: "readme",
     tags: ["Animated", "Creative", "Open source"],
     previewTheme: [0, 4, 6, 7].includes(i) ? "light" : "dark",
-    palettes: ["light", "dark"],
+    palettes: ["light","dark","terminal","jewel","warm"],
     saves: 0,
     featuredScore: 107 - i,
   }),
 );
 const repeat = (length: number, fn: (i: number) => string) =>
   Array.from({ length }, (_, i) => fn(i)).join("");
-export function seriesArt(slug: string, p: ProfileData) {
+export function seriesArt(slug: string, p: ProfileData,palette:PaletteId,token:AccentId) {
   const d = designs.find((row) => row[0] === slug);
   if (!d) return;
-  const [, , , bg, ink, accent] = d;
+  const theme=resolveTheme(palette,token)
+  const original=series.find(s=>s.slug===slug)?.previewTheme===palette
+  const bg=original?d[3]:theme.bg
+  const ink=original?d[4]:theme.ink
+  const accent=token==="copper"&&original?d[5]:theme.accent
   const title = escapeXml(truncate(p.name, 24)),
     user = escapeXml(p.login);
   const text = (x: number, y: number, s: string, size = 17, c = ink) =>
@@ -151,7 +156,7 @@ export function seriesArt(slug: string, p: ProfileData) {
         .slice(0, 3)
         .map(
           (r, i) =>
-            `<g transform="translate(${553 + 18 * i},${42 + i * 83})"><path d="M0 0h150l25 18h210v100H0Z" fill="${["#527ac6", "#adc3f2", "#ff9763"][i]}"/>${text(22, 57, "0" + (i + 1) + "  /  " + truncate(r.name, 23), 18)}</g>`,
+            `<g transform="translate(${553 + 18 * i},${42 + i * 83})"><path d="M0 0h150l25 18h210v100H0Z" fill="${["#527ac6", "#adc3f2", "#ff9763"][i]}"/>${text(22, 57, "0" + (i + 1) + "  /  " + truncate(r.name, 23), 18,"#101828")}</g>`,
         )
         .join("");
       break;
@@ -172,7 +177,7 @@ export function seriesArt(slug: string, p: ProfileData) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="350" viewBox="0 0 1024 350" role="img" aria-label="${title} GitHub profile">
  <style>@keyframes motion{to{transform:translateY(-7px)}}@keyframes turn{to{transform:rotate(360deg)}}.visual{animation:motion 4s ease-in-out infinite alternate}.stamp{transform-origin:774px 174px;animation:turn 55s linear infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
  <rect width="1024" height="350" rx="16" fill="${bg}"/><g class="visual">${art}</g>
- ${text(44, 61, "GITHUB  /  @" + truncate(p.login, 30), 15, accent)}
+ ${text(44, 61, "GITHUB  /  @" + truncate(p.login, 30), 15, ink)}
  <text x="42" y="172" font-size="${Math.min(58, 675 / Math.max(1, Math.min(p.name.length, 24)))}" fill="${ink}" font-family="system-ui,sans-serif" font-weight="700">${title}</text>
  ${text(
    44,
@@ -185,7 +190,7 @@ export function seriesArt(slug: string, p: ProfileData) {
      39,
    ),
  )}
- <path d="M44 260h355" stroke="${ink}" opacity=".28"/>
+ <path d="M44 260h355" stroke="${accent}" stroke-width="4"/>
  <text x="44" y="302" fill="${ink}" font-size="16" font-family="monospace">${p.publicRepos} REPOS   /   ${p.totalStars} STARS   /   ${p.contributions.total} CONTRIBUTIONS</text>
  <title>@${user}</title></svg>`;
 }

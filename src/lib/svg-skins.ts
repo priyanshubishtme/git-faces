@@ -105,7 +105,7 @@ export function renderReadmeSkinSvg(
   palette: PaletteId = "dark",
   accent: AccentId = "copper",
 ): string {
-  const artwork=seriesArt(slug,profile)||renderCommunity(slug,profile);
+  const artwork=seriesArt(slug,profile,palette,accent)||renderCommunity(slug,profile);
   if(artwork)return artwork;
   const t = resolveTheme(palette, accent);
   const name = escapeXml(truncate(profile.name, 26));

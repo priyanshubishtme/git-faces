@@ -91,7 +91,7 @@ export const presets: Design[] = [
     phrase: "Built in public",
   },
 ];
-export const savedDesign=design.extend({theme:z.string().max(60).optional(),repo:z.string().max(100).optional()})
+export const savedDesign=design.extend({format:z.enum(["table","cards","list"]).optional(),theme:z.string().max(60).optional(),repo:z.string().max(100).optional()})
 export function readDesigns(): z.infer<typeof savedDesign>[] {
   try {
     return z
