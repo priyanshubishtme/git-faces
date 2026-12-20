@@ -1,10 +1,11 @@
 "use client";
+import {useProfileName} from "./useProfileName"
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Heart, Search } from "lucide-react";
 import { PORTFOLIO_SKINS } from "@/lib/skin-catalog";
-import { remembered } from "./session"
+
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 
 const STYLES = [
@@ -22,8 +23,8 @@ export function PortfolioGallery({
 }: {
   initialUsername?: string;
 }) {
-  const [initialUsername,fill]=useState(provided)
-  useEffect(()=>{fill(provided||remembered())},[provided])
+  const savedLogin=useProfileName()
+  const initialUsername=provided||savedLogin
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState<string>("All styles");
   const [liked, setLiked] = useState<string[]>([]);
@@ -159,7 +160,7 @@ export function PortfolioGallery({
               >
                 <PortfolioMiniPreview
                   skin={tpl}
-                  username={initialUsername || "priyanshubishtme"}
+                  username={initialUsername || "octocat"}
                 />
                 <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute inset-0 bg-black/40 flex items-center justify-center">
                   <span className="bg-[#FBF6EC] text-[var(--ink)] px-4 py-2 rounded-[4px] text-[12px] font-mono uppercase tracking-[0.06em]">

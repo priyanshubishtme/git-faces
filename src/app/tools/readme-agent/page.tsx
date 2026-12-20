@@ -20,7 +20,8 @@ export default function ReadmeAgentPage() {
   const [login,setLogin]=useState("")
   async function generate(e: React.FormEvent) {
     e.preventDefault();
-    const clean = sanitizeUsername(username) || "priyanshubishtme";
+    const clean = sanitizeUsername(username);
+    if(!clean){setStatus("Enter a GitHub username first.");return}
     let profile:ProfileData
     setOutput("")
     setStatus("Loading GitHub profile…")

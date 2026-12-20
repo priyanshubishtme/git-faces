@@ -149,6 +149,8 @@ export const references: Record<string, string[][]> = {
     ],
   ],
   "README kits": [
+    ["https://github.com/aixisstudio/github-profile-templates","Profile layouts","Compare stack badges and modular introductions."],
+    ["https://github.com/Jenesyx/pretty-github","Pretty GitHub","Explore themed sections and matching decoration."],
     [
       "https://github.com/abhisheknaiidu/awesome-github-profile-readme",
       "Awesome Profile README",

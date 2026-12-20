@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, Search, X, PanelsTopLeft, FileCode2, Wrench, Compass } from "lucide-react";
 import { PORTFOLIO_SKINS, README_SKINS } from "@/lib/skin-catalog";
 
 type CommandItem = {
@@ -14,7 +14,8 @@ type CommandItem = {
 };
 
 const QUICK_ROUTES: CommandItem[] = [
-  {id:"cards",label:"Stats cards",description:"Download SVGs and copy Markdown",group:"Tools",href:"/tools/stats"},
+  {id:"updates",label:"Automatic updates",description:"Set up daily GitHub Actions for your README",group:"Pages",href:"/learn/readme-tutorial"},
+  {id:"cards",label:"Stats cards",description:"Components, contribution heatmap, snake, languages and SVGs",group:"Tools",href:"/tools/stats"},
   {id:"inspiration",label:"Inspiration",description:"Profiles, design galleries and templates",group:"Pages",href:"/inspiration"},
   {id:"import",label:"Import README",description:"Open an existing file or public repository",group:"Tools",href:"/builder?tab=import"},
   {id:"designer",label:"AI designer",description:"Compose a layout using your own OpenAI key",group:"Tools",href:"/builder?tab=ai"},
@@ -47,7 +48,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       id: `rs-${s.slug}`,
       label: s.name,
       description: s.description,
-      group: "README Skins",
+      group: "README designs",
       href: `/templates?skin=${s.slug}`,
     }));
     const portfolioItems: CommandItem[] = PORTFOLIO_SKINS.map((s) => ({
@@ -65,10 +66,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     if (!q) return allItems.slice(0, 10);
     return allItems
       .filter(
-        (item) =>
-          item.label.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.group.toLowerCase().includes(q),
+        item=>q.split(/\s+/).every(word=>[item.label,item.description,item.group,item.href].join(" ").toLowerCase().includes(word)),
       )
       .sort((a,b)=>Number(b.label.toLowerCase().includes(q))-Number(a.label.toLowerCase().includes(q)))
       .slice(0, 30);
@@ -125,7 +123,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         <div className="max-h-[380px] overflow-y-auto thin-scroll p-2">
           {filtered.length === 0 ? (
             <p className="text-[14px] text-[var(--ink-mute)] p-4 text-center">
-              No templates matched &ldquo;{query}&rdquo;.
+              No results for &ldquo;{query}&rdquo;.
             </p>
           ) : (
             filtered.map((item,i) => (
@@ -137,7 +135,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 }}
                 className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left rounded-[3px] hover:bg-black/5 transition-colors cursor-pointer"
               >
-                <div className="min-w-0">
+                <span className="commandGlyph">{item.group==="Tools"?<Wrench/>:item.group==="Portfolios"?<PanelsTopLeft/>:item.group==="Pages"?<Compass/>:<FileCode2/>}</span>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-[14px] font-medium text-[var(--ink)] truncate">
                       {item.label}

@@ -10,7 +10,8 @@ export async function GET(
 ) {
   const { slug, filename } = await context.params;
   const rawUser = filename.replace(/\.svg$/i, "");
-  const username = sanitizeUsername(rawUser) || "priyanshubishtme";
+  const username = sanitizeUsername(rawUser);
+  if(!username)return NextResponse.json({error:"Enter a GitHub username."},{status:400});
   const palette = (request.nextUrl.searchParams.get("palette") || "dark") as PaletteId;
   const accent = (request.nextUrl.searchParams.get("accent") || "copper") as AccentId;
 

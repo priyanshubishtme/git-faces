@@ -16,6 +16,7 @@ const groups = [
     pages: [
       ["GitHub Wrapped", "/tools/github-wrapped"],
       ["Developer avatars", "/tools/avatars"],
+      ["Stats & components","/tools/stats"],
       ["README agent", "/tools/readme-agent"],
       ["My profile", "/signin"],
     ],
@@ -25,6 +26,7 @@ const groups = [
     pages: [
       ["README guide", "/learn/readme-tutorial"],
       ["Portfolio guide", "/learn/portfolio-tutorial"],
+      ["Inspiration","/inspiration"],
       ["Journal", "/blog"],
       ["Pricing", "/#pricing"],
     ],
@@ -38,7 +40,7 @@ export function Footer() {
         <div className="footGrid">
           <div>
             <Brand />
-            <p>Build a home for your work on GitHub.</p>
+            <p>Turn your public GitHub projects into a README and portfolio.</p><Link className="footStart" href="/#workspace">How saving works ↗</Link>
           </div>
           {groups.map((group) => (
             <div key={group.title}>

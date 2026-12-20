@@ -1,4 +1,5 @@
 "use client";
+import {useProfileName} from "./useProfileName"
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -25,6 +26,7 @@ const featured = picks.map((slug) =>
   README_SKINS.find((s) => s.slug === slug)!,
 );
 export function Showroom() {
+  const username=useProfileName()||"octocat"
   const [portfolio, setPortfolio] = useState(false);
   const [start, setStart] = useState(0);
   const items = portfolio ? PORTFOLIO_SKINS : featured;
@@ -71,14 +73,14 @@ export function Showroom() {
             >
               <div className={"tile " + (portfolio ? "miniSite" : "")}>
                 {item.kind === "portfolio" ? (
-                  <PortfolioMiniPreview skin={item} />
+                  <PortfolioMiniPreview skin={item} username={username} />
                 ) : (
                   <img
                     alt={item.name}
                     src={
                       "/api/skin/" +
                       item.slug +
-                      "/priyanshubishtme.svg?palette=" +
+                      "/"+username+".svg?palette=" +
                       item.previewTheme +
                       "&accent=copper"
                     }

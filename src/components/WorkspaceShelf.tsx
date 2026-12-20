@@ -37,7 +37,7 @@ export function WorkspaceShelf() {
   );
   return (
     <section className="library hairline-card">
-      <h2>Your library</h2>
+      <h2>Your library</h2><p>Reopen a saved Studio layout or apply a bookmarked design to @{login}. This collection stays in this browser.</p>
       <p>Layouts and bookmarks saved in this browser</p>
       {layouts.map((d) => (
         <div key={d.name}>

@@ -1,5 +1,6 @@
 "use client";
 
+import {useProfileName} from "@/components/useProfileName";
 import { useState } from "react";
 import { sanitizeUsername } from "@/lib/utils";
 
@@ -13,8 +14,9 @@ const THEMES = [
 ];
 
 export default function AvatarsToolPage() {
-  const [username, setUsername] = useState("priyanshubishtme");
-  const clean = sanitizeUsername(username) || "priyanshubishtme";
+  const [value, setUsername] = useState<string>();
+  const login=useProfileName();const username=value??login;
+  const clean = sanitizeUsername(username) || "GF";
   const initial = clean.slice(0, 2).toUpperCase();
 
   function download(theme:typeof THEMES[number]){
@@ -84,7 +86,7 @@ export default function AvatarsToolPage() {
             </div>
             <div className="p-4 flex items-center justify-between">
               <span className="text-[15px] font-medium">{theme.name}</span>
-              <button onClick={()=>download(theme)} className="btn-secondary">Save PNG ↓</button>
+              <button disabled={!sanitizeUsername(username)} onClick={()=>download(theme)} className="btn-secondary">Save PNG ↓</button>
             </div>
           </div>
         ))}

@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { LandingHero } from "@/components/LandingHero";
 import { Showroom } from "@/components/Showroom";
-import {Rating} from "@/components/Rating"
+
 import { Faq } from "@/components/Faq";
 import { README_SKINS, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 export default function Home() {
@@ -34,6 +34,13 @@ export default function Home() {
           {name:"My profile",href:"/signin",icon:GalleryVerticalEnd},
           {name:"Guides",href:"/learn/readme-tutorial",icon:BookOpen}
         ].map(({name,href,icon:Icon})=><Link key={href} href={href}><Icon size={16}/>{name}</Link>)}</div>
+      </section>
+      <section className="wrap workspaceGuide" id="workspace">
+        <div><div className="eyebrow"><span/>Your workspace</div>
+        <h2>Where does my work go?</h2>
+        <Link href="/signin">Manage my profile <ArrowRight size={16}/></Link></div>
+        <div><h3>Private mode</h3><p>Start with a public GitHub username. Your profile choice, bookmarks and saved layouts stay in this browser. GitFaces reads public GitHub data.</p></div>
+        <div><h3>Free account</h3><p>Sign up once, then sign in on another device. Choose Save draft to store edits on the server. Only you decide when to publish.</p></div>
       </section>
       <section className="wrap freePlan" id="pricing">
         <div>
@@ -75,7 +82,7 @@ export default function Home() {
         </div>
       </section>
       <Faq />
-      <Rating/>
+
     </>
   );
 }

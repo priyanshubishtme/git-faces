@@ -45,10 +45,8 @@ try {
     401,
     "Same-origin requests must reach the missing-key check",
   );
-  await button("Stack layers").click();
-  await button("Expand").click();
-  await button("Rotate model").click();
-  await button("Reset model").click();
+  await page.locator(".machine canvas").waitFor()
+  assert.equal(await page.locator(".machine button").count(),0)
   await button("Portfolio").click();
   await page.locator(".tile iframe").nth(2).waitFor({state:"attached"});assert.equal(await page.locator(".tile iframe").count(), 3);
   await page.keyboard.press("Control+k");
@@ -74,6 +72,12 @@ try {
       return images.filter((img) => !img.naturalWidth).map((img) => img.src);
     });
   assert.deepEqual(broken, []);
+  for(const [layout,selector] of [["list","ul a strong"],["cards","td[width]"],["table","th"]]){
+    await page.locator(".layoutOptions button").filter({hasText:layout}).click()
+    await page.locator("#preview .markdown-body "+selector).first().waitFor()
+  }
+  await button("Split").click()
+  await page.locator(".sideCode pre").first().waitFor()
   await button("Export README").click();
   const zip = await download("Download ZIP");
   assert.ok(zip.file(".github/workflows/gitfaces.yml"))
@@ -264,7 +268,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "Desktop and phone checks passed, including 3D controls, search, previews and ZIP exports.",
+    "Desktop and phone checks passed, including automatic 3D scene, search, previews and ZIP exports.",
   );
 } finally {
   await browser.close();

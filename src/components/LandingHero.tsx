@@ -1,4 +1,5 @@
 "use client";
+import {useProfileName} from "./useProfileName"
 import { ArrowRight, Github, ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -7,14 +8,8 @@ import { GitHeroScene } from "./GitHeroScene";
 export function LandingHero() {
   const [user, setUser] = useState("");
   const router = useRouter();
-  useEffect(() => {
-    try {
-      setUser(
-        JSON.parse(localStorage.getItem("gitfaces_session") || "null")?.login ||
-          "",
-      );
-    } catch {}
-  }, []);
+  const profile=useProfileName()
+  useEffect(()=>{if(profile)setUser(old=>old||profile)},[profile])
   const username = user.trim().replace(/^@/, "");
   return (
     <section className="hero">

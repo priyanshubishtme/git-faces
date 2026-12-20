@@ -1,4 +1,5 @@
 "use client";
+import {useProfileName} from "./useProfileName"
 import Link from "next/link";
 import { useState } from "react";
 import { profileLayouts } from "@/lib/profile-layouts";
@@ -10,7 +11,8 @@ import {getPortfolioSkin} from "@/lib/skin-catalog"
 const matches=["prism-index","field-notes","kinetic-editorial","alpine-press","liquid-chrome","one-page-resume","tidal-form","collector-card","release-vault","type-foundry"]
 const groups = ["Profiles", ...Object.keys(references)];
 export function ReferenceLibrary({ initial,user }: { initial: string;user?:string }) {
-  const username=user&&/^[a-z0-9-]{1,39}$/i.test(user)?user:""
+  const saved=useProfileName()
+  const username=user&&/^[a-z0-9-]{1,39}$/i.test(user)?user:saved
   function withUser(url:string){return username?url+(url.includes("?")?"&":"?")+"u="+username:url}
   const [group, set] = useState(
     groups.includes(initial) ? initial : "Profiles",
@@ -28,7 +30,7 @@ export function ReferenceLibrary({ initial,user }: { initial: string;user?:strin
       image:
         "/api/skin/" +
         layout.hero +
-        "/"+(username||"priyanshubishtme")+".svg?palette=" +
+        "/"+(username||"octocat")+".svg?palette=" +
         layout.palette +
         "&accent=" +
         layout.accent,
@@ -59,7 +61,7 @@ export function ReferenceLibrary({ initial,user }: { initial: string;user?:strin
                 ? "See templates"
                 : "See portfolios",
           image: widget
-            ? "/api/widget/" + key + "/"+(username||"priyanshubishtme")+".svg?theme=dracula"
+            ? "/api/widget/" + key + "/"+(username||"octocat")+".svg?theme=dracula"
             : "",
           blocks: "",
         };
@@ -83,7 +85,7 @@ export function ReferenceLibrary({ initial,user }: { initial: string;user?:strin
           </span>
           <h1>
             Inspiration<span>.</span>
-          </h1>
+          </h1><p>{username?"Previews use @"+username+".":"Artwork previews use @octocat until you choose a profile."} Open a source for the original or customize a layout in GitFaces.</p>
           <p>
             Browse the originals or start with a GitFaces layout inspired by
             them.
@@ -134,7 +136,10 @@ export function ReferenceLibrary({ initial,user }: { initial: string;user?:strin
               </small>
               <h2>{title}</h2>
               <p>{summary}</p>
-              {blocks && <small>{blocks}</small>}
+              {blocks && <details className="recipe"><summary>Inside this layout · {blocks.split(" · ").length} sections</summary>
+                <ol>{blocks.split(" · ").map((b,i)=><li key={b}>{i+1}. {({hero:"Banner",pin:"Pinned project",ring:"Language chart",repos:"Featured repositories",stats:"Profile statistics"} as Record<string,string>)[b]||b}</li>)}</ol>
+                <p>Use layout opens Custom studio with these sections. Edit the banner, text and links or reorder the blocks.</p>
+              </details>}
               <div>
                 <Link target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={withUser(href)}>{action} →</Link>
                 <a href={url} target="_blank" rel="noreferrer">

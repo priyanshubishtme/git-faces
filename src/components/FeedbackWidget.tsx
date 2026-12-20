@@ -1,5 +1,6 @@
 "use client";
 
+import {Rating} from "./Rating";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { MessageSquare, X } from "lucide-react";
@@ -10,7 +11,7 @@ export function FeedbackWidget() {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
-  if (pathname === "/"||pathname==="/builder") return null;
+  if (pathname==="/builder") return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -35,18 +36,18 @@ export function FeedbackWidget() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 hidden lg:block">
+    <div className="feedbackDock fixed bottom-4 right-4 z-40">
       {!open ? (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          aria-label="Feedback" onClick={() => setOpen(true)}
           className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-[var(--hairline)] hover:border-[var(--ink)] rounded-xl text-[12px] font-mono uppercase tracking-[0.06em] text-[var(--ink-soft)] transition-colors cursor-pointer"
         >
           <MessageSquare className="w-3.5 h-3.5" />
-          Feedback
+          <span>Feedback</span>
         </button>
       ) : (
-        <form
+        <div className="feedbackPanel"><form
           onSubmit={submit}
           className="w-[300px] bg-white border border-[var(--ink)] rounded-[4px] p-4 grid gap-3"
         >
@@ -66,7 +67,7 @@ export function FeedbackWidget() {
             onChange={(e) => setMessage(e.target.value)}
             placeholder="What should we improve on this screen?"
             rows={3} minLength={2} maxLength={1000}
-            className="w-full bg-white/70 border border-[var(--hairline)] rounded-xl p-2.5 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-mute)] focus:border-[var(--ink)] focus:outline-none resize-none"
+            className="w-full bg-transparent border border-[var(--hairline)] rounded-xl p-2.5 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-mute)] focus:border-[var(--ink)] focus:outline-none resize-none"
           />
           {status === "sent" && (
             <p className="text-[12px] text-[var(--git-add)] font-mono">Thanks — feedback saved.</p>
@@ -81,7 +82,7 @@ export function FeedbackWidget() {
           >
             {status === "sending" ? "Sending…" : "Send note"}
           </button>
-        </form>
+        </form><Rating/></div>
       )}
     </div>
   );

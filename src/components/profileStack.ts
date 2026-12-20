@@ -15,7 +15,7 @@ function surface(size: number, draw: (ctx: CanvasRenderingContext2D) => void) {
 
 export function mountStack(
   canvas: HTMLCanvasElement,
-  control: { closed: boolean; angle: number; user: string; counts:number[] },
+  control: { user: string; counts:number[] },
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -178,8 +178,9 @@ export function mountStack(
   let drawn:number[]|null=null
   function updateCalendar(counts:number[]){
     const max=Math.max(1,...counts)
-    cells.count=counts.length
-    counts.forEach((n,i)=>{
+    const values=counts.length?counts:Array<number>(147).fill(0)
+    cells.count=values.length
+    values.forEach((n,i)=>{
       const level=n?Math.ceil(4*Math.sqrt(n/max)):0
       const height=.032+level*.093
       transform.makeScale(1,height,1).setPosition((Math.floor(i/7)-10)*.238,.097+height/2,.24+(i%7-3)*.31)
@@ -238,7 +239,7 @@ export function mountStack(
     label(c, "main", 480, 518, 40, "white", true);
   }
   let current = "";
-  const identity = sheet(profile, paper, (c) => drawProfile(c, "priyanshubishtme"));
+  const identity = sheet(profile, paper, (c) => drawProfile(c, "your-handle"));
   [pumpkin, material(0xffb534), greens[2]].forEach((color, i) =>
     disc(profile, color, 0.075, 0.027, -2.32 + i * 0.24, 0.111, -1.24),
   );
@@ -296,25 +297,13 @@ export function mountStack(
     visible = entry.isIntersecting;
   });
   observer.observe(canvas);
-  let drag: number | undefined;
-  let tilt = 0;
-  canvas.onpointerdown = (e) => {
-    drag = e.clientX;
-    canvas.setPointerCapture(e.pointerId);
-  };
-  canvas.onlostpointercapture = () => {
-    drag = undefined;
-  };
-  canvas.onpointermove = (e) => {
-    if (drag !== undefined) {
-      control.angle += (e.clientX - drag) * 0.012;
-      drag = e.clientX;
-    } else if (!reduced.matches)
-      tilt = (e.offsetX / canvas.clientWidth - 0.5) * 0.26;
-  };
-  canvas.onpointerleave = () => {
-    tilt = 0;
-  };
+  let tilt=0, lift=0
+  canvas.onpointermove=e=>{
+    if(reduced.matches||e.pointerType==="touch")return
+    tilt=(e.offsetX/canvas.clientWidth-.5)*.74
+    lift=(e.offsetY/canvas.clientHeight-.5)*.22
+  }
+  canvas.onpointerleave=()=>{tilt=0;lift=0}
   let spread = reduced.matches ? 1 : 0,
     theta = -0.46,
     last = 0;
@@ -322,12 +311,12 @@ export function mountStack(
     if (!visible || ms - last < 30) return;
     last = ms;
     if(drawn!==control.counts){updateCalendar(control.counts);dirty=true}
-    const goal = control.closed ? 0 : 1;
-    const angle = control.angle - 0.46 + tilt;
+    const goal = reduced.matches ? 1 : .86 + .14*Math.cos(ms*.0009);
+    const angle = -0.46 + (reduced.matches?0:tilt);
     if (
       reduced.matches &&
       !dirty &&
-      current === (control.user || "priyanshubishtme") &&
+      current === (control.user || "your-handle") &&
       spread === goal &&
       theta === angle
     )
@@ -336,10 +325,11 @@ export function mountStack(
     spread += (goal - spread) * speed;
     theta += (angle - theta) * speed;
     const time = reduced.matches ? 0 : ms * 0.001;
+    root.rotation.x = reduced.matches?0:root.rotation.x*.9+lift*.1;
     root.rotation.y = theta + 0.076 * Math.sin(time * 0.79);
     root.position.y = 0.062 * Math.sin(time * 1.66);
 
-    const user = control.user || "priyanshubishtme";
+    const user = control.user || "your-handle";
     if (user !== current) {
       current = user;
       drawProfile(identity.image.getContext("2d"), user);
@@ -359,10 +349,8 @@ export function mountStack(
     renderer.setAnimationLoop(null);
     resize.disconnect();
     observer.disconnect();
-    canvas.onpointerdown =
       canvas.onpointermove =
       canvas.onpointerleave =
-      canvas.onlostpointercapture =
         null;
     scene.traverse((o) => {
       if (o instanceof T.Mesh) {

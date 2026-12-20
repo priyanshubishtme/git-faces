@@ -5,7 +5,7 @@ import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
 export function PortfolioMiniPreview({
   skin,
-  username = "priyanshubishtme",
+  username = "octocat",
 }: {
   skin: PortfolioSkinMeta;
   username?: string;

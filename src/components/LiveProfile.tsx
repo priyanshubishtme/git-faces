@@ -1,5 +1,6 @@
 "use client";
-import { remembered, remember } from "./session";
+import {useProfileName} from "./useProfileName"
+import { remember } from "./session";
 import { useState, useEffect, type ReactNode } from "react";
 import type { ProfileData } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
@@ -38,12 +39,13 @@ export function LiveProfile({
   const [result, set] = useState<ProfileData>();
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
+  const stored=useProfileName()
   const [requested, request] = useState("");
   const [returnTo,route]=useState("/templates")
   useEffect(()=>route(location.pathname+location.search),[])
   useEffect(() => {
-    if (!username && !mini && remembered()) request(remembered());
-  }, [username, mini]);
+    if (!username && !mini && stored) request(stored);
+  }, [username, mini, stored]);
   const login = sanitizeUsername(requested || username || "");
   const [name, input] = useState("");
 

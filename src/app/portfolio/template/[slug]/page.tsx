@@ -23,6 +23,6 @@ export default async function PortfolioTemplateDetailPage({
     <form action="/portfolio/builder"><input type="hidden" name="template" value={slug}/><span>@</span>
     <input placeholder="Your username" name="u" aria-label="GitHub username" defaultValue={prefill} required pattern="[a-zA-Z0-9\-]{1,39}"/>
     <button className="btn-primary">Use template <ArrowRight size={16}/></button></form></div>
-    <PortfolioView slug={slug} username={prefill||"priyanshubishtme"}/>
+    <PortfolioView slug={slug} username={prefill||""}/>
   </div>
 }

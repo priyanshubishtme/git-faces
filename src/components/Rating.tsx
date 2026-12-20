@@ -12,7 +12,7 @@ export function Rating(){
  if(!stars||busy)return
  send(true)
  try{
- const response=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"GitFaces rating "+stars+"/5",page:"/"})})
+ const response=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"GitFaces rating "+stars+"/5",page:location.pathname})})
  if(!response.ok)throw Error()
  report("Thanks for rating GitFaces.")
  }catch{report("Couldn’t send your rating. Please try again.")}
