@@ -123,7 +123,7 @@ export function PortfolioGallery({
             <button
               key={st}
               type="button"
-              onClick={() => setStyle(st)}
+              aria-pressed={style===st} onClick={() => setStyle(st)}
               className={`px-3 py-1.5 rounded-[3px] text-[11px] font-mono uppercase tracking-[0.05em] border cursor-pointer ${
                 style === st
                   ? "bg-[var(--ink)] text-white border-[var(--ink)]"
@@ -137,11 +137,7 @@ export function PortfolioGallery({
       </div>
 
       {/* Spacious 3-column grid of REAL miniature websites */}
-      {items.length === 0 && (
-        <p className="py-10">
-          No matching portfolios. Try clearing your search or filters.
-        </p>
-      )}
+      {!items.length&&<button className="emptyRoom" onClick={()=>{setSearch("");setOnlySaved(false);setStyle("All styles")}}>No portfolios found · Clear filters</button>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
         {items.map((tpl) => {
           const isLiked = liked.includes(tpl.slug);

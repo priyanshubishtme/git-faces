@@ -1,5 +1,6 @@
 "use client";
 import {useProfileName} from "./useProfileName"
+import {recipe} from "@/lib/collections"
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -12,8 +13,8 @@ import { README_SKINS, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 
 const picks = [
-  "aurora-veil",
-  "vinyl-sleeve",
+  "afterglow",
+  "paper-field",
   "pixel-studio",
   "mission-patch",
   "star-atlas",
@@ -82,7 +83,7 @@ export function Showroom() {
                       item.slug +
                       "/"+username+".svg?palette=" +
                       item.previewTheme +
-                      "&accent=copper"
+                      "&accent="+recipe(item.slug).accent
                     }
                   />
                 )}

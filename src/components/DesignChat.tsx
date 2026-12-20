@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react";
 export function DesignChat({ apply,username }: {username:string; apply: (d: Design) => void }) {
   const last=useRef<HTMLDivElement>(null)
   const modal=useRef<HTMLDialogElement>(null)
+  const [verified,verify]=useState(false)
   const [connected,connect]=useState(false)
   const key = useRef<HTMLInputElement>(null);
   const [prompt, setPrompt] = useState("");
@@ -32,7 +33,7 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
   function clear() {
     pending.current?.abort();
     if (key.current) key.current.value = "";
-    connect(false);setMessages([]);
+    verify(false);connect(false);setMessages([]);
     setApplied(undefined);
     setError("");
     setPrompt("");
@@ -75,12 +76,12 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
             });
             const result = await response.json();
             if (!response.ok) {
-              setError(result.error || "Request failed.");
+              verify(false);setError(result.error || "Request failed.");
               return;
             }
             const layout = design.parse(result);
             if(controller.signal.aborted)return;
-            setMessages([...messages.slice(-4), { prompt, layout }]);
+            verify(true);setMessages([...messages.slice(-4), { prompt, layout }]);
             setPrompt("");
           } catch {
             if (!controller.signal.aborted)
@@ -91,12 +92,13 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
         }}
       >
         <button type="button" className="btn-secondary" onClick={()=>modal.current?.showModal()}>{connected?"Manage API key":"Connect OpenAI"}</button>
+        {connected&&<small role="status">{verified?"OpenAI responded successfully.":"Key in memory · Generate a design to check access."}</small>}
         <dialog ref={modal} className="keyDialog" aria-label="Connect OpenAI" onClose={()=>{if(!connected&&key.current)key.current.value=""}}>
         <h3>Connect OpenAI</h3>
         <label>
           OpenAI API key
           <input
-            ref={key}
+            onChange={()=>verify(false)} ref={key}
             type="password"
             autoComplete="off"
             spellCheck={false}

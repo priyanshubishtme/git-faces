@@ -3,29 +3,20 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, Download, ArrowUpRight } from "lucide-react";
 import { cards, type CardId } from "@/lib/chart-cards";
-import { statsThemes } from "@/lib/stats-themes";
+import {useAccess} from "./Access"
+import {ColorPicker} from "./VisualPicker"
 import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
 
 const cardIcons={overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
-const themes = Object.keys(statsThemes);
-const featured = [
-  "tokyonight",
-  "radical",
-  "dracula",
-  "default",
-  "gruvbox",
-  "nord",
-  "merko",
-  "synthwave",
-];
 type Props={ initial: string; card: string }
 export function StatsLab(props:Props){
 return <LiveProfile username={props.initial}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
 function Workbench({data, initial, card }: Props & {data:ProfileData}) {
+  const {session,ask}=useAccess()
   const [id, choose] = useState<CardId>(
     Object.hasOwn(cards, card) ? (card as CardId) : "overview",
   );
@@ -61,7 +52,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           fail(
             "Could not load that GitHub profile. The previous preview is still shown.",
           );
-          load("");
+          loading(false);load("");
         }
       })
       .finally(() => {
@@ -179,7 +170,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           <div className="workflowHelp">
            <strong>Keep this card up to date</strong>
            <p>Choose Export ZIP with daily updates to get this card, its renderer and the GitHub Actions workflow. Add all folders to your profile repository once.</p>
-           <a href="/api/refresh-kit?file=workflow" download="gitfaces.yml">Download workflow (.yml) ↓</a>
+           <a onClick={e=>{if(!session?.account){e.preventDefault();ask("login",()=>{location.assign("/api/refresh-kit?file=workflow")})}}} href="/api/refresh-kit?file=workflow" download="gitfaces.yml">Download workflow (.yml) ↓</a>
            <small>Requires the matching gitfaces folder from the ZIP. Put the file in .github/workflows/.</small>
           </div>
           <div className="labCode">
@@ -244,30 +235,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
               />
             </label>
           )}
-          <label>
-            Theme · {themes.length} palettes
-            <select value={theme} onChange={(e) => pick(e.target.value)}>
-              {themes.map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-          <div className="swatches">
-            {featured.map((k) => (
-              <button
-                title={k}
-                aria-label={k}
-                aria-pressed={k === theme}
-                key={k}
-                style={{ background: statsThemes[k][0] }}
-                onClick={() => pick(k)}
-              >
-                {statsThemes[k].slice(1).map((c, i) => (
-                  <i key={i} style={{ background: c }} />
-                ))}
-              </button>
-            ))}
-          </div>
+          <ColorPicker theme={theme} choose={pick}/>
           <p>
             Colors from{" "}
             <a

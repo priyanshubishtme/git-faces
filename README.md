@@ -15,10 +15,10 @@ The development server defaults to http://localhost:3000. For production preview
 
 ## Workflows
 
-- **Templates** offers 55 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
+- **Templates** offers 60 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Export README** downloads README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. The action refreshes SVGs and the marked repository section daily. It keeps hand-picked repositories in order or selects the top six automatically. Keep both gitfaces:projects comments intact. Review all three before using them. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
-- **Portfolio** provides 29 themes. You can choose up to 12 projects, override descriptions, change the project layout and add a contact address. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
+- **Portfolio** provides 32 themes. You can choose up to 12 projects, override descriptions, change the project layout and add a contact address. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
 
@@ -34,9 +34,9 @@ The 74 solid and transparent palettes are adapted from [GitHub Readme Stats](htt
 
 Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Feedback and voluntary ratings are stored in SQLite across restarts. The app requires a Node.js server for the API routes. The exported portfolio is static.
 
-## Private use and optional accounts
+## Preview and sign in
 
-Use a public handle without signing up. The browser remembers the last profile, goal, theme, bookmarks and locally saved layouts. Forget profile clears the username and goal. Shared browsers can still see local bookmarks and layouts. The handle selects public data and does not prove GitHub ownership.
+Browse the demo or preview a public handle without signing up. Sign in to apply a design, open Studio, use AI or download a complete project. The browser remembers the last profile, goal, theme, bookmarks and locally saved layouts. Sign out clears the username and goal. Shared browsers can still see local bookmarks and layouts. The handle selects public data and does not prove GitHub ownership.
 
 A free GitFaces account uses a separate account name and password. Sign up from My profile. **Save draft** explicitly saves one README and one portfolio draft per GitHub username. It overwrites that draft. Open My profile to resume on another browser using the same server. Drafts include imported text, selected sections and contact fields. Keep secrets out of draft content. AI keys and chat history are excluded. There is no email recovery or GitHub OAuth.
 

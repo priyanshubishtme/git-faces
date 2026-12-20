@@ -1,4 +1,5 @@
 "use client";
+import {StudioMode,LayoutPicker,ColorPicker,SectionArt} from "./VisualPicker"
 import {DraftButton} from "./Account"
 import {studio} from "@/lib/draft"
 import {recipe} from "@/lib/collections"
@@ -13,8 +14,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Layers,Type,Boxes,Import,Sparkles,Images,Monitor,Smartphone,PanelRight,ChevronLeft,ChevronRight,GripVertical,Maximize2,Minimize2,
-  ArrowDown,
-  ArrowUp,
+  PanelsTopLeft,FolderGit2,Plus,
   Check,
   Copy,
   Download,
@@ -34,7 +34,7 @@ import {ImportPanel} from "./ImportPanel"
 import {cards} from "@/lib/chart-cards"
 import {statsThemes} from "@/lib/stats-themes"
 import {profileLayouts} from "@/lib/profile-layouts"
-import {savedDesign,readDesigns,presets,type Design} from "@/lib/design"
+import {savedDesign,readDesigns,type Design} from "@/lib/design"
 import { escapeXml,sanitizeUsername } from "@/lib/utils";
 
 type BlockId = "insight"|"focus"| "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
@@ -125,17 +125,20 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [loading, setLoading] = useState(false);
 
   const [palette, setPalette] = useState<PaletteId>(Object.keys(PALETTE_LABELS).find(k=>k===initialOptions.palette) as PaletteId||README_SKINS.find(s=>s.slug===initialSkin)?.previewTheme||"dark");
-  const [accent, setAccent] = useState<AccentId>(ACCENT_TOKENS.find(t=>t.id===initialOptions.accent)?.id||"copper");
+  const [accent, setAccent] = useState<AccentId>(ACCENT_TOKENS.find(t=>t.id===initialOptions.accent)?.id||recipe(initialSkin||"afterglow").accent);
   const [autoDarkLight, setAutoDarkLight] = useState(false);
-  const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"signature-profile");
-  const [blocks, setBlocks] = useState<BlockConfig[]>(()=>[...DEFAULT_BLOCKS].sort((a,b)=>Number(b.enabled)-Number(a.enabled)));
+  const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"afterglow");
+  const [blocks, setBlocks] = useState<BlockConfig[]>(()=>{
+    const ids=["hero","about","insight","repos","skills"]
+    return DEFAULT_BLOCKS.map(b=>({...b,enabled:ids.includes(b.id)})).sort((a,b)=>(a.enabled?ids.indexOf(a.id):100)-(b.enabled?ids.indexOf(b.id):100))
+  });
   const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
 
   // Editable custom text fields
   const [bio,setBio]=useState(data.bio||data.name)
-  const [customRole, setCustomRole] = useState(initialOptions.sections?"":"Developer");
+  const [customRole, setCustomRole] = useState("");
   const [typingLine, setTypingLine] = useState("Building fast web apps and developer tools.");
-  const [workingOn, setWorkingOn] = useState(initialOptions.sections?"":data.repos[0]?.name||"");
+  const [workingOn, setWorkingOn] = useState("");
   const [mantra, setMantra] = useState("Make useful things, then make them clear.");
   const [website, setWebsite] = useState(data.blog||"");
   const [twitter, setTwitter] = useState("");
@@ -162,7 +165,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   },[aiOpen])
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
-  function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"|"projects"){
+  function pickPanel(panel:"layouts"|"components"|"content"|"stack"|"import"|"themes"|"projects"){
     setEditorPane(panel);setFilter("");activeOnly(false);setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
@@ -176,7 +179,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   }
 
   const [tab, setTab] = useState<"preview" | "code" | "both">("preview");
-  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"themes"|"import"|"projects">(initialPane==="import"?"import":"components");
+  const [editorPane, setEditorPane] = useState<"layouts"|"components" | "content" | "stack"|"themes"|"import"|"projects">(initialPane==="import"?"import":initialSkin||widget?"components":"layouts");
   const [raw,setRaw]=useState("")
   const [imported,setImported]=useState("")
   const [note,setNote]=useState("")
@@ -252,17 +255,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   function toggleBlock(id: BlockId) {
     if(id==="imported"&&!imported){pickPanel("import");return}
     if(id==="note"&&!note){pickPanel("content");return}
+    if(blocks.find(b=>b.id===id)?.enabled&&active.length===1){setNotice("Keep one section or add another first.");return}
     setTab("preview");setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
-  }
-
-  function moveBlock(index: number, delta: -1 | 1) {
-    setBlocks((prev) => {
-      const next = [...prev];
-      const target = index + delta;
-      if (target < 0 || target >= next.length) return prev;
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
   }
 
   function toggleSkill(id: string) {
@@ -415,17 +409,17 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const position=active.indexOf(chosen)
   const enabledCount=active.length
   const controls=[
-    {id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
+    {id:"layouts",name:"Layouts",icon:PanelsTopLeft},{id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
     {id:"content",name:"Text & links",icon:Type},{id:"stack",name:"Skills",icon:Boxes},
-    {id:"projects",name:"Projects",icon:Boxes},
-    {id:"import",name:"Import README",icon:Import}
+    {id:"projects",name:"Projects",icon:FolderGit2},
+    {id:"import",name:"Import",icon:Import}
   ] as const
 
   return (
     <div className="desk" data-preview={showPreview} data-wide={expanded} data-ai={aiOpen} data-chat={mobileAi}>
       <div className="deskHead">
        <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
-       <h1>Custom Studio</h1><ThemeSwitch/>
+       <StudioMode login={profile.login}/><ThemeSwitch/>
        <div className="canvasTools">
        <button aria-label="Desktop canvas" aria-pressed={!phone} onClick={()=>device(false)}><Monitor size={17}/></button>
        <button aria-label="Mobile canvas" aria-pressed={phone} onClick={()=>device(true)}><Smartphone size={17}/></button>
@@ -468,17 +462,16 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
         </nav>
         <section id="choices" ref={rail}>
           <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
-          {editorPane==="components"&&<>      <select aria-label="Choose a layout" value="" onChange={e=>{const x=[...presets,...profileLayouts.map(x=>x.layout)].find(p=>p.name===e.target.value);if(x)applyLayout(x)}}><option value="">Choose a layout</option>{[...presets,...profileLayouts.map(x=>x.layout)].map(p=><option key={p.name}>{p.name}</option>)}</select>
-</>}
+          {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={designName}/>}
           {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>searchBanners(e.target.value)} placeholder="Find a banner…"/>
           {!README_SKINS.some(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase()))&&<p>No matching banners.</p>}
           {README_SKINS.filter(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase())).map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
-            setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setShowPreview(true)
+            setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setAccent(recipe(s.slug).accent);setShowPreview(true)
           }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&still=1"}/>{s.name}</button>)}</div>}
           {editorPane==="projects"&&<><label><input type="checkbox" checked={active.some(b=>b.id==="repos")} onChange={()=>toggleBlock("repos")}/> Show featured repositories</label>
           <ProjectOptions profile={profile} layout={format} choose={v=>{enable("repos");setFormat(v)}} selected={selected} select={v=>{setSelected(v);enable("repos")}}/></>}
           {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);setBlocks(prev=>[...prev.filter(b=>b.id==="imported").map(b=>({...b,enabled:true})),...prev.filter(b=>b.id!=="imported")]);setTab("preview");setShowPreview(true);setNotice("Added your Markdown at the top.")}}/>}
-          {editorPane==="components"&&<details className="colors"><summary>Colors &amp; stats style</summary>
+          {(editorPane==="components"||editorPane==="themes")&&<details className="colors"><summary>Colors &amp; stats style</summary>
           <div className="grid gap-3 pb-4 border-b border-[var(--hairline)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="micro-label text-[var(--ink-mute)] inline-flex items-center gap-1.5">
@@ -494,7 +487,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
               </label>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {!autoDarkLight&&<label className="w-full text-sm">Stats card theme<select className="field" value={cardColor} onChange={e=>recolor(e.target.value)}><option value="">Match banner</option>{Object.keys(statsThemes).map(k=><option key={k}>{k}</option>)}</select></label>}
+              {!autoDarkLight&&<ColorPicker theme={cardColor} choose={v=>{recolor(v);if(!active.some(b=>Object.hasOwn(cards,b.id)))enable("stats")}} match/>}
               {blocks.some(b=>b.id==="pin"&&b.enabled)&&<label className="w-full text-sm">Pinned project<select className="field" value={pinName} onChange={e=>pin(e.target.value)}><option value="">First repository</option>{profile.repos.map(r=><option key={r.name}>{r.name}</option>)}</select></label>}
               {(["dark", "light", "terminal", "jewel", "warm"] as PaletteId[]).map((p) => (
                 <button
@@ -505,7 +498,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                     palette === p ? "border-[var(--ink)] bg-black/5 font-medium" : "border-[var(--hairline)] text-[var(--ink-mute)]"
                   }`}
                 >
-                  {PALETTE_LABELS[p]}
+                  <i className="paletteDot" style={{background:({light:"#fff",dark:"#121620",terminal:"#135232",warm:"#ead6b4",jewel:"#7334a6"})[p]}}/>{PALETTE_LABELS[p]}
                 </button>
               ))}
             </div>
@@ -529,69 +522,14 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           </details>}
           {editorPane === "components" && (
             <div className="grid gap-2">
-              <div className="grid gap-1.5 mb-2">
-                <label className="micro-label text-[var(--ink-mute)]" htmlFor="hero-skin-select">
-                  Profile banner
-                </label>
-                <select
-                  id="hero-skin-select"
-                  value={heroSlug}
-                  onChange={(e) => {setHeroSlug(e.target.value);enable("hero");setTab("preview");document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)}}
-                  className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-2 text-[13px]"
-                >
-                  {README_SKINS.map((s) => (
-                    <option key={s.slug} value={s.slug}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               <input className="field" aria-label="Search blocks" placeholder="Find a section…" value={filter} onChange={e=>setFilter(e.target.value)}/>
               <div className="sectionScope"><button aria-pressed={!onlyActive} onClick={()=>activeOnly(false)}>All sections</button><button aria-pressed={onlyActive} onClick={()=>activeOnly(true)}>In use ({active.length})</button></div>
               {!blocks.some(b=>(!onlyActive||b.enabled)&&(b.label+" "+b.desc).toLowerCase().includes(filter.toLowerCase()))&&<p>No matching sections.</p>}
-              {blocks.map((block, idx) => (!onlyActive||block.enabled)&&(block.label+" "+block.desc).toLowerCase().includes(filter.toLowerCase())&&(
-                <div
-                  key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("application/x-gitfaces-block",String(idx))}
-                  onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData("application/x-gitfaces-block");if(from&&Number.isInteger(+from)&&+from>=0&&+from<blocks.length){const next=[...blocks];next.splice(idx,0,...next.splice(+from,1));setBlocks(next)}}}
-                  className={`p-2.5 rounded-[3px] border flex items-center justify-between gap-2 ${
-                    block.enabled ? "border-[var(--ink)] bg-white/70" : "border-[var(--hairline)] opacity-75"
-                  }`}
-                >
-                  <label className="flex items-start gap-2.5 cursor-pointer min-w-0 flex-1">
-                    <input
-                      type="checkbox"
-                      checked={block.enabled}
-                      onChange={() => toggleBlock(block.id)}
-                      className="mt-1"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-medium truncate">{block.label}</p>
-                      <p className="text-[11px] text-[var(--ink-mute)] truncate">{block.desc}</p>
-                    </div>
-                  </label>
-                  <div className="flex items-center gap-0.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => block.enabled?shift(block.id,active.indexOf(block)-1):moveBlock(idx,-1)}
-                      disabled={block.enabled?active.indexOf(block)===0:idx===0}
-                      className="p-1 text-[var(--ink-mute)] hover:text-[var(--ink)] disabled:opacity-25 cursor-pointer"
-                      aria-label={`Move ${block.label} up`}
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => block.enabled?shift(block.id,active.indexOf(block)+1):moveBlock(idx,1)}
-                      disabled={block.enabled?active.indexOf(block)===active.length-1:idx===blocks.length-1}
-                      className="p-1 text-[var(--ink-mute)] hover:text-[var(--ink)] disabled:opacity-25 cursor-pointer"
-                      aria-label={`Move ${block.label} down`}
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+              <div className="visualBlocks">{blocks.filter(b=>(!onlyActive||b.enabled)&&(b.label+" "+b.desc).toLowerCase().includes(filter.toLowerCase())).map(block=>(
+               <button key={block.id} aria-label={block.label} title={block.desc} aria-pressed={block.enabled} onClick={()=>{toggleBlock(block.id);focusBlock(block.id)}}>
+                 <div><SectionArt id={block.id} hero={heroSlug} user={profile.login} palette={palette} accent={accent} theme={cardColor}/></div>
+                 <span>{block.label}{block.enabled?<Check size={15}/>:<Plus size={15}/>}</span>
+               </button>))}</div>
             </div>
           )}
 
@@ -641,7 +579,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                           : "border-[var(--hairline)] text-[var(--ink-soft)] hover:border-[var(--ink)]"
                       }`}
                     >
-                      {active?"✓ ":"+ "}{sk.label}
+                      <img loading="lazy" src={"https://skillicons.dev/icons?i="+sk.id} height="18" width="18" alt="" onError={e=>{e.currentTarget.hidden=true}}/>{sk.label}{active&&<Check size={14}/>}
                     </button>
                   );
                 })}
@@ -686,6 +624,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           <div><strong>Page order</strong><small>{enabledCount} sections</small>
           <button aria-label="Move selected section left" disabled={position<1} onClick={()=>shift(chosen.id,position-1)}><ChevronLeft size={17}/></button>
           <button aria-label="Move selected section right" disabled={position<0||position===active.length-1} onClick={()=>shift(chosen.id,position+1)}><ChevronRight size={17}/></button>
+          <button className="addSection" onClick={()=>pickPanel("components")}><Plus size={15}/> Section</button>
           <Link href={"/templates?u="+profile.login}>All templates ↗</Link></div>
           <div className="orderCards" aria-label="Drag sections to reorder, or select one and use the arrow buttons">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
           onClick={()=>{focusBlock(block.id);setTab("preview")

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { buildStaticPortfolioHtml,rewriteCopyByToneAndGoal } from "@/lib/portfolio-generator";
 import {FullSite} from "./PortfolioView"
+import {StudioMode,PortfolioPicker} from "./VisualPicker"
 import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { getPortfolioSkin, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import type { Goal, ProfileData, Tone } from "@/lib/types";
@@ -144,7 +145,7 @@ function Workbench({data,customize,
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
         <div>
-          <span className="micro-label text-[var(--accent)]">Portfolio builder</span>
+          <StudioMode portfolio login={profile.login}/>
           <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] mt-1">
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
@@ -158,6 +159,7 @@ function Workbench({data,customize,
             <li key={s.id}>
               <button
                 type="button"
+                aria-current={step===s.id?"step":undefined} data-done={step>s.id}
                 onClick={() => setStep(s.id)}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border text-[12px] font-mono uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap ${
                   step === s.id
@@ -236,18 +238,7 @@ function Workbench({data,customize,
           {step === 2 && (
             <>
               <div className="grid gap-2">
-                <span className="micro-label text-[var(--ink-mute)]">Template</span>
-                <select
-                  value={templateSlug}
-                  onChange={(e) => {setTemplateSlug(e.target.value);tint(undefined)}}
-                  className="bg-white/85 border border-[var(--ink)] rounded-[3px] px-3 py-2 text-[14px]"
-                >
-                  {PORTFOLIO_SKINS.map((s) => (
-                    <option key={s.slug} value={s.slug}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                <PortfolioPicker slug={templateSlug} login={profile.login} choose={slug=>{setTemplateSlug(slug);tint(undefined)}}/>
               </div>
 
               <div className="grid gap-2">
@@ -396,7 +387,7 @@ function Workbench({data,customize,
         </aside>
 
         {/* Right live preview */}
-        <section className="grid gap-3">
+        <section className="grid gap-3 siteStage">
           <div className="flex items-center justify-between">
             <span className="micro-label text-[var(--ink-mute)]">
               Live preview · {activeSkin.name}

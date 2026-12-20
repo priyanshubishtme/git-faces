@@ -143,3 +143,114 @@
 .readmeRoom .roomActions>.btn-green{background:var(--panel-bg);color:var(--ink)}
 .readmeRoom .roomActions>.btn-green:hover{background:var(--soft)}
 .readmeRoom .designWall button[aria-pressed=true]{border-color:#f56a28}
+
+.studioMode,.studioMode a,.switchSite,.portfolioChooser header,.addSection,.visualColors>div:first-child,.studioLayouts strong,.visualBlocks button>span{display:flex;align-items:center;gap:7px}
+.studioMode{padding:4px;border-radius:12px;background:var(--tile,var(--page-sub));gap:2px;width:fit-content}
+.studioMode a{font-size:12px;line-height:1.3;font-weight:580;border-radius:9px;padding:8px 10px;color:var(--ink-soft)}
+.studioMode [aria-current=page]{background:var(--panel,var(--panel-bg));box-shadow:0 1px 5px #07090b1f;color:var(--ink)}
+.studioMode a:hover{color:var(--blue,#2c6cd1)}
+.studioLayouts,.visualBlocks,.visualColors>div:nth-last-of-type(1){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.desk .editor .studioLayouts button,.desk .editor .visualBlocks button{min-width:0;display:flex;flex-direction:column;gap:7px;padding:6px 6px 10px;color:var(--ink);border-radius:12px;background:var(--tile);border:1px solid var(--hairline);text-align:left;overflow:hidden}
+.desk .editor :is(.studioLayouts,.visualBlocks) button:is(:hover,[aria-pressed=true]),.visualColors button:is(:hover,[aria-pressed=true]),.portfolioChooser>div button:is(:hover,[aria-pressed=true]){border-color:var(--blue,#3475df);box-shadow:inset 0 0 0 1px var(--blue,#3475df)}
+.studioLayouts img,.visualBlocks button>div{background:var(--panel);border-radius:8px;width:100%;height:auto;aspect-ratio:2.26;object-fit:contain;overflow:hidden}
+.studioLayouts strong,.visualBlocks button>span{padding-inline:3px;justify-content:space-between;font-size:12px;letter-spacing:-.01em;line-height:1.3;font-weight:590;width:100%;overflow-wrap:anywhere;gap:4px}
+.studioLayouts small{color:var(--ink-mute);font-size:11px;line-height:1.4;padding-inline:3px;text-transform:capitalize;overflow-wrap:anywhere}
+.studioLayouts svg,.visualBlocks svg{flex:none;color:var(--blue)}
+.visualBlocks button>div{display:grid;place-items:center;aspect-ratio:2}
+.visualBlocks button>div img{width:100%;height:100%;min-height:0;object-fit:contain}
+.sectionDrawing{width:100%;padding:6%;display:grid;gap:6px;font-size:clamp(8px,.65vw,11px);color:var(--ink-soft);font-weight:550;overflow-wrap:anywhere}
+.sectionDrawing i{display:block;width:90%;background:var(--hairline);height:4px;border-radius:2px}
+.sectionDrawing i+i{width:55%;background:var(--blue);opacity:.55}
+.sectionDrawing.skills,.sectionDrawing.diagram,.sectionDrawing.social{color:var(--blue);font-family:monospace;text-align:center}
+.sectionDrawing.skills{word-spacing:5px;font-weight:700;font-size:12px}
+.desk .editor .orderStrip .addSection{background:var(--blueTint);color:var(--blue);padding:6px 9px;font-size:12px;white-space:nowrap}
+.desk .editor #choices .colors{background:var(--tile);padding:12px;border-radius:12px}
+.desk .editor #choices .colors .paletteDot{display:inline-block;width:11px;height:11px;border:1px solid var(--hairline);border-radius:50%;margin-right:5px}
+.desk .editor .bannerShelf{order:1}
+.desk .editor #choices:has(.bannerShelf) .savedLayouts{order:2}
+.desk .editor .bannerShelf button{flex:none}
+.desk .editor .bannerShelf img{width:100%;border-radius:8px;margin-bottom:9px}
+.visualColors{display:grid;gap:10px;width:100%;font-size:13px}
+.visualColors>div:first-child{justify-content:space-between;font-weight:600}
+.visualColors>div:first-child button,.visualColors>button{font-size:12px;color:var(--blue,#3978d8);padding:6px;display:flex;align-items:center;gap:5px;justify-content:center}
+.visualColors>div:nth-last-of-type(1){max-height:254px;overflow:auto;scrollbar-width:thin;gap:7px}
+.visualColors>div:nth-last-of-type(1)>button{border:1px solid var(--hairline);border-radius:8px;padding:5px;min-width:0;background:var(--panel,var(--panel-bg));color:var(--ink)}
+.visualColors button span{border:1px solid #8883;border-radius:5px;padding:8px;display:flex;justify-content:center;gap:4px}
+.visualColors i{height:14px;aspect-ratio:1;border-radius:50%}
+.visualColors small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:capitalize;font-size:11px;padding-top:4px}
+.switchSite{justify-content:space-between;background:var(--page-sub);border-radius:10px;padding:13px;font-size:14px;font-weight:560}
+.portfolioChooser{margin:auto;width:min(1000px,95vw);max-height:90dvh;overflow:auto;background:var(--panel-bg);color:var(--ink);border:1px solid var(--hairline);border-radius:20px;padding:0 20px 20px}
+.portfolioChooser::backdrop{background:#10182799;backdrop-filter:blur(6px)}
+.portfolioChooser header{position:sticky;top:0;background:var(--panel-bg);z-index:3;padding:20px 0;gap:12px;flex-wrap:wrap}
+.portfolioChooser header strong{font-size:20px;letter-spacing:-.03em}
+.portfolioChooser header input{margin-left:auto;min-width:0;width:min(42%,275px);background:var(--page-sub);padding:10px;border-radius:10px}
+.portfolioChooser>div{display:grid;gap:15px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.portfolioChooser>div button{background:var(--panel-bg);border:1px solid var(--hairline);border-radius:13px;text-align:left;overflow:hidden;padding:7px;display:grid;gap:6px}
+.portfolioChooser>div button>span{overflow:hidden;width:100%;aspect-ratio:1.45;display:block;border-radius:8px}
+.portfolioChooser>div b,.portfolioChooser>div small{padding-left:6px}
+.portfolioChooser>div small{color:var(--ink-mute)}
+.portfolioDesk .siteStage{min-width:0}
+.portfolioDesk .siteStage>div:first-child{flex-wrap:wrap;gap:7px}
+.portfolioDesk .siteStage>div:first-child>div:last-child{background:var(--panel-bg)}
+@media(min-width:1250px){.desk .editor{grid-template-columns:80px clamp(310px,25vw,410px) minmax(0,1fr)}}
+@media(min-width:950px) and (max-width:1250px){.desk .deskHead{padding:0 10px;gap:7px}.desk .deskHead .brand{font-size:0;gap:0}.desk .deskHead form{width:155px}.studioMode a{padding:8px 7px}.desk .deskHead .btn-green{padding-inline:9px}}
+@media(max-width:949px){
+.desk .editor .toolRail button{min-width:55px;min-height:48px}
+.desk .editor .toolRail{scrollbar-width:thin}
+.desk .editor .toolRail .switchView{position:sticky;right:0;background:var(--tile);color:var(--ink);box-shadow:-5px 0 8px #13162116}
+.studioLayouts,.visualBlocks{grid-template-columns:repeat(auto-fill,minmax(min(145px,100%),1fr))}
+}
+@media(max-width:640px){
+.desk .deskHead{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px;padding:7px 8px}
+.desk .deskHead .brand{display:flex;grid-row:1;grid-column:1}
+.desk .deskHead .studioMode{grid-column:2/4;grid-row:1}
+.desk .deskHead .themeSwitch{grid-column:4;grid-row:1;justify-self:end}
+.desk .deskHead form{grid-row:2;grid-column:1/3;width:100%;min-width:0;max-width:none}
+.desk .deskHead form button{padding:8px 6px;font-size:11px}
+.desk .deskHead .saveRemote{grid-column:3;grid-row:2;font-size:11px;padding:6px;min-width:0}
+.desk .deskHead .btn-green{grid-column:4;grid-row:2;font-size:11px;gap:4px;padding:6px 7px}
+.desk .orderStrip>div:first-child{gap:4px}
+.desk .orderStrip>div:first-child>small,.desk .orderStrip>div:first-child>a{display:none}
+.desk .editor .orderStrip .addSection{margin-left:auto}
+.portfolioChooser header input{order:2;width:100%}
+.portfolioChooser header button{margin-left:auto}
+}
+@media(max-width:380px){.desk .deskHead .btn-green svg{display:none}.studioMode a{padding:7px;font-size:11px}.visualBlocks,.studioLayouts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.desk .editor #choices button[data-skill][aria-pressed=true]::before{content:none}
+.desk .editor #choices button[data-skill]{display:inline-flex;gap:7px;align-items:center}
+.desk .editor #choices button[data-skill] img{width:19px;height:19px;flex:none}
+.desk .toolRail button{flex-shrink:0}
+[data-theme=dark] .lab .labTitle form{background:var(--panel-bg);border-color:var(--hairline);color:var(--ink)}
+.lab .labTitle form input{background:transparent;color:var(--ink);min-width:0}
+[data-theme=dark] .portfolioDesk .steps button[data-done=true]{color:#8cddb3;background:#1c392c;border-color:#458366}
+.portfolioDesk .steps button[aria-current=step]{background:var(--ink);color:var(--panel-bg)}
+.portfolioDesk .steps button{border-radius:9px;min-height:34px}
+.emptyRoom{display:block;width:100%;padding:24px;background:var(--page-sub);border-radius:14px;margin-top:16px}
+.lab .componentBar button[aria-pressed=true]{box-shadow:0 1px 3px #0b050821}
+@media(max-width:949px){
+.desk .editor,.desk[data-ai=true] .editor{grid-template-rows:61px minmax(0,1fr) 102px}
+.desk .editor .toolRail{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));overflow:visible;align-items:stretch;gap:2px}
+.desk .editor .toolRail button,.desk .editor .toolRail button.switchView{position:static;box-shadow:none;min-width:0;min-height:0;font-size:10px;line-height:1.1;padding:3px 0;gap:4px}
+}
+@media(max-width:610px){
+.desk .editor,.desk[data-ai=true] .editor{grid-template-rows:101px minmax(0,1fr) 92px}
+.desk .editor .toolRail{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:1fr 1fr}
+.desk .editor .toolRail button.switchView{grid-column:span 2;flex-direction:row;gap:7px;font-size:12px}
+.desk .editor .toolRail button:nth-child(7){font-size:9px}
+.desk .editor .orderStrip{display:flex;flex-direction:column;gap:2px}
+.desk .editor .orderCards{flex:1;min-height:0;padding-block:1px}
+.desk .editor .orderCards button{min-height:34px;padding:6px 10px}
+.desk .editor .orderStrip>div:first-child{height:31px}
+.desk .editor .orderStrip>div:first-child button{padding:4px 8px}
+.desk .editor #choices{padding:0 11px 12px}
+.desk .editor #choices .panelHeading{padding-top:10px;padding-bottom:9px}
+.desk .editor .canvasBar{padding-bottom:5px;gap:0}
+.desk .editor .canvasBar button{padding:7px 6px}
+}
+@media(max-width:370px){.desk .editor .canvasBar button{padding:6px 4px}.desk .editor .orderStrip>div:first-child strong{font-size:12px}}
+@media(max-height:620px) and (max-width:949px){
+.desk .editor,.desk[data-ai=true] .editor{grid-template-rows:52px minmax(0,1fr) 56px}
+.desk .editor .toolRail{display:flex;overflow-x:auto}.desk .editor .toolRail button{min-width:54px}
+.desk .editor .orderStrip>div:first-child{display:none}
+}

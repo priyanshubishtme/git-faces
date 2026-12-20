@@ -6,6 +6,16 @@ function repeat(n: number, fn: (i: number) => string) {
 }
 export function sculpture(slug: string, p: ProfileData) {
   switch (slug) {
+    case "cherry-loop":
+      return '<b>'+repeat(116,i=>{
+        const a=i*Math.PI/58
+        const r=22+8*Math.cos(3*a)
+        return `<i style="--x:${(r*Math.cos(a*2)).toFixed(2)}cqw;--y:${(r*Math.sin(a*2)).toFixed(2)}cqw;--z:${(15*Math.sin(a*3)).toFixed(2)}cqw"></i>`
+      })+'</b>'
+    case "night-library":
+      return '<b>'+p.repos.slice(0,8).map((r,i)=>`<i style="--delay:${i*-.63}s;--h:${49+i%3*5}cqw;--color:${["#b75436","#284353","#d2a457","#867aa7"][i%4]}"><span>${escapeXml(truncate(r.name,21))}</span><small>0${i+1}</small></i>`).join("")+'</b>'
+    case "copper-wave":
+      return '<svg viewBox="0 0 1000 244">'+repeat(62,i=>`<path d="M-10 ${100+i*1.8} Q180 ${i*5-50} 390 ${100+82*Math.sin(i/21)} T730 ${104+90*Math.cos(i/20)} Q930 ${i*5-70} 1010 170" fill="none" stroke="var(--accent)" stroke-opacity=".72" style="animation-delay:${-i*.07}s"/>`)+'</svg>'
     case "folio-carousel":
       return (
         "<b>" +
@@ -68,6 +78,38 @@ main:has(.art:hover) .art b{animation-play-state:paused}
 }
 `;
 export const sculptureStyles: Record<string, string> = {
+  "cherry-loop": scene+`
+@keyframes tumble{from{transform:rotateX(-15deg) rotateZ(-40deg)}to{transform:rotateX(345deg) rotateZ(320deg)}}
+.art b{animation:tumble 35s linear infinite;transform:rotateZ(-30deg)}
+.art:after{content:"";position:absolute;bottom:4%;left:20%;width:60%;height:8%;background:radial-gradient(ellipse,#6b291943,transparent 69%);filter:blur(5px)}
+.art b i{height:16cqw;width:16cqw;left:42%;top:42%;transform:translate3d(var(--x),var(--y),var(--z));border-radius:50%;background:radial-gradient(ellipse at 30% 24%,#ffdace 1%,var(--accent) 21%,#820518 54%,#380613 72%,#ee576b);box-shadow:inset -1cqw -1cqw 3cqw #1b0314aa}
+h1{font-size:clamp(42px,6vw,92px);letter-spacing:-.08em}
+.cta{background:var(--accent)}
+@media(min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}.repo-card{min-height:220px;padding:32px}.repo-card:nth-child(even){translate:0 30px}}
+.repo-card:nth-child(3n+1){background:var(--accent);color:var(--bg)}
+.repo-card:nth-child(3n+1) :is(p,.repo-meta,.mono){color:inherit}
+`,
+  "night-library": scene+`
+.art{perspective:1100px}
+.art b{display:flex;justify-content:center;align-items:end;bottom:22%;transform:rotateY(-26deg) rotateX(-8deg);animation:scan 10s ease-in-out alternate infinite}
+@keyframes scan{to{transform:rotateY(24deg) rotateX(7deg)}}
+.art b:after{content:"";position:absolute;width:92%;height:3cqw;background:linear-gradient(#efbf76,#513327);bottom:-3cqw;box-shadow:0 3cqw 6cqw #f2984936}
+.art b i{position:relative;height:var(--h);width:9cqw;background:linear-gradient(90deg,#0008,transparent 24%,#ffffff28 52%,#0007),var(--color);border-radius:1cqw;transform-style:preserve-3d;animation:read 5s ease infinite alternate;animation-delay:var(--delay)}
+@keyframes read{to{transform:translateZ(6cqw) translateY(-2cqw)}}
+.art b i:before{content:"";position:absolute;inset:0 0 auto;height:18cqw;background:repeating-linear-gradient(90deg,#fdf5dc,#f9e6c0 .4cqw,#a89373 .45cqw);transform:rotateX(-90deg);transform-origin:top}
+.art b i:after{content:"";position:absolute;inset:0 auto 0 100%;width:18cqw;transform:rotateY(90deg);transform-origin:left;background:linear-gradient(90deg,#0006,#0001),var(--color)}
+.art b i span{display:block;writing-mode:vertical-rl;font:2.9cqw Georgia;color:white;padding:4cqw 3cqw;text-shadow:0 1px 4px black}
+.art b i small{position:absolute;bottom:2cqw;left:2cqw;color:white;font-size:2.1cqw}
+h1{font:normal clamp(41px,6vw,73px)/1 Georgia;letter-spacing:-.05em}.grid{grid-template-columns:1fr;gap:0}.repo-card{border-width:1px 0 0;border-radius:0;padding-inline:0}.repo-head strong{font:normal 30px Georgia;color:var(--accent)}
+`,
+  "copper-wave":scene+`
+.art{float:none;width:100%;aspect-ratio:1000/244;margin:-20px auto 16px}
+.art path{animation:ripple 5s ease-in-out alternate infinite}
+@keyframes ripple{to{transform:translateY(17px) scaleY(.86)}}
+main{text-align:center}h1,.lead{margin-inline:auto}h1{max-width:23ch}.grid,.langs{text-align:left}
+.grid{counter-reset:entry}.repo-card{padding:24px;border-radius:0;border-width:0 0 1px}
+.repo-card:before{counter-increment:entry;content:counter(entry,decimal-leading-zero);font:18px monospace;color:var(--accent);display:block;margin-bottom:24px}
+`,
   "folio-carousel":
     scene +
     `

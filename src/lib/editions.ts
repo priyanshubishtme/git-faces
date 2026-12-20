@@ -11,6 +11,9 @@ const catalog: [
   string,
   string,
 ][] = [
+  ["cherry-loop","Cherry Loop","3D","#fbf4ee","#221514","#bd1936","A polished crimson knot with a soft shadow and a staggered gallery."],
+  ["night-library","Night Library","3D","#0c1521","#fcf4e4","#ffbd74","Your projects as a rotating bookshelf above a detailed work index."],
+  ["copper-wave","Copper Wave","3D","#101011","#fff5ea","#ff9655","A full-width animated copper surface, centered typography and numbered work."],
   ["violet-drift","Violet Drift","3D","#0d0a19","#f6f4ff","#c9b3ff","A kinetic violet sculpture and a staggered gallery of projects."],
   ["folio-carousel","Folio Carousel","3D","#faf3e6","#211a14","#a63316","Your repositories orbit a print-inspired project directory."],
   ["terrain-lab","Terrain Lab","3D","#071916","#f3fff8","#89ffd5","A moving 3D relief of your last 105 days of contributions."],

@@ -195,6 +195,12 @@ export function renderCommunity(slug: string, p: ProfileData) {
         const chars = Array.from(
           tag.includes('data-case="upper"') ? text.toUpperCase() : text,
         );
+        // Fit identity text to the original lettering box rather than cutting off surnames.
+        if (["name","name_first","name_last","name_tape","commander","passenger","signature","handle","github"].includes(key) && chars.length>max && max>=5 && !tag.includes("textLength=")){
+          const capacity=max*(tag.includes('data-case="upper"')?.65:.55)
+          const units=Math.min(capacity,chars.length*.54)
+          return tag.slice(0,-1)+' textLength="'+units.toFixed(2)+'em" lengthAdjust="spacingAndGlyphs">'+escapeXml(chars.join(""))
+        }
         return (
           tag +
           escapeXml(
