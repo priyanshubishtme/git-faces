@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { LandingHero } from "@/components/LandingHero";
 import { Showroom } from "@/components/Showroom";
+import {Rating} from "@/components/Rating"
 import { Faq } from "@/components/Faq";
 import { README_SKINS, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 export default function Home() {
@@ -74,6 +75,7 @@ export default function Home() {
         </div>
       </section>
       <Faq />
+      <Rating/>
     </>
   );
 }

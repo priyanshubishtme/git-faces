@@ -193,3 +193,11 @@
 .profileStart input{min-width:0;width:100%;flex:1}
 .profileStart button{white-space:nowrap;padding-inline:13px}
 .profileStart a{color:#ab3a11;font-size:14px}
+
+.rateSite,.rateSite form{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.rateSite{justify-content:space-between;border-top:1px solid var(--hairline);padding:32px 0;gap:16px}
+.rateSite h2{font-size:25px;font-weight:550;letter-spacing:-.04em}
+.rateSite p{font-size:14px;color:#555}
+.rateSite button[type=button]{padding:6px}
+.rateSite button[type=submit]{margin-left:8px}
+.rateSite button:disabled{opacity:.6}
