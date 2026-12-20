@@ -6,7 +6,7 @@ import { PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 const STEPS = [
   {
     num: "01",
-    title: "Pick a portfolio design system",
+    title: "Pick a portfolio layout",
     body: "Choose from Editorial, Recruiter, Technical, Creative, 3D, or Product layouts. Every design renders real repos and language bars.",
     skinIndex: 0,
   },
@@ -19,7 +19,7 @@ const STEPS = [
   {
     num: "03",
     title: "Customize sections & export",
-    body: "Override your headline, bio, or availability badge. Download a complete offline static ZIP (index.html + profile.json) or preview live at /p/<username>.",
+    body: "Download the ZIP to keep your custom text and selected sections. The live link shows the template with your public GitHub data, goal and tone.",
     skinIndex: 2,
   },
 ];

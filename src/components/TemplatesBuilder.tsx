@@ -14,7 +14,6 @@ import {
   Plus,
   Search,
   Sparkles,
-  X,
 } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
 import { buildSampleProfile } from "@/lib/sample-profile";
@@ -68,6 +67,13 @@ export function TemplatesBuilder({
     () => getReadmeSkin(initialSkinSlug)?.previewTheme ?? "dark",
   );
   const [accent, setAccent] = useState<AccentId>("copper");
+  useEffect(()=>{
+    const selected=getReadmeSkin(initialSkinSlug)
+    if(selected){
+      setSelectedSlug(selected.slug)
+      setPalette(selected.previewTheme)
+    }
+  },[initialSkinSlug])
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<string>("All templates");
   const [sortBy, setSortBy] = useState<"featured" | "saves" | "match">("featured");

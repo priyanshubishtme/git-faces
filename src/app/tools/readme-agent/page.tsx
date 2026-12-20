@@ -74,7 +74,7 @@ export default function ReadmeAgentPage() {
           README Agent
         </h1>
         <p className="text-[16px] text-[var(--ink-soft)]">
-          Ask for a README, watch it build live.
+          Use keywords to pick a template and generate Markdown from your GitHub profile.
         </p>
       </div>
 

@@ -10,7 +10,6 @@ import {
   Copy,
   Download,
   SlidersHorizontal,
-  X,
 } from "lucide-react";
 import { buildSampleProfile } from "@/lib/sample-profile";
 import { README_SKINS } from "@/lib/skin-catalog";
@@ -321,7 +320,7 @@ export function CustomReadmeStudio({ initialUsername = "" }: { initialUsername?:
             Customize your README
           </h1>
           <p className="text-[15px] text-[var(--ink-soft)] max-w-[58ch]">
-            Mix dynamic SVG widgets, custom text, tech stack icons, badges, diagrams, and native GitHub accordions. Everything exports as clean GitHub-safe Markdown + SVG.
+            Reorder blocks, edit your introduction and choose the statistics to show.
           </p>
         </div>
 

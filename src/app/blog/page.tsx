@@ -4,23 +4,23 @@ const POSTS = [
   {
     date: "DEC 2026",
     tag: "Craft",
-    title: "Why animated SVGs beat bloated README widgets",
-    excerpt: "GitHub strips scripts and external CSS. Here is how pure inline CSS animations stay fast, crisp, and safe.",
+    title: "Preview animated README templates",
+    excerpt: "Select Animated to see which designs use motion, then try different palettes with your profile.",
     href: "/templates",
   },
   {
     date: "NOV 2026",
     tag: "Hiring",
-    title: "What hiring managers actually scan in the first 12 seconds",
-    excerpt: "Clear role positioning, real project outcomes, and fast repo links beat wall-of-badge profiles every time.",
+    title: "Write a README for your next job search",
+    excerpt: "Start with your role and a project you’re proud of. Link directly to the code and describe what changed for the people who use it.",
     href: "/learn/readme-tutorial",
   },
   {
     date: "OCT 2026",
     tag: "Architecture",
-    title: "Building safe one-click publishing with pull requests",
-    excerpt: "Never push straight to a user's main branch. Branch, commit, open a PR, and let the owner approve the diff.",
-    href: "/portfolio/builder",
+    title: "Turn your repositories into a portfolio",
+    excerpt: "Choose a goal and writing style, then export a static site you can host anywhere.",
+    href: "/learn/portfolio-tutorial",
   },
 ];
 
@@ -30,10 +30,10 @@ export default function BlogPage() {
       <div className="grid gap-3 border-b border-[var(--hairline)] pb-8 mb-10">
         <span className="micro-label text-[var(--accent)]">Journal</span>
         <h1 className="text-[36px] sm:text-[46px] font-medium tracking-[-0.03em] leading-[1.06]">
-          Blog
+          Field notes
         </h1>
         <p className="text-[16px] text-[var(--ink-soft)] max-w-[48ch]">
-          Notes on developer identity, calm interfaces, and shipping in public.
+          Short guides to presenting your work on GitHub.
         </p>
       </div>
 

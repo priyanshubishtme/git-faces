@@ -25,8 +25,8 @@ const STEPS = [
   },
   {
     num: "04",
-    title: "Publish safely via Pull Request",
-    body: "Copy the Markdown, download README.md, or open a pull request on username/username. Nothing changes on main until you review and merge it.",
+    title: "Upload your profile on GitHub",
+    body: "Choose Publish on GitHub and download the ZIP. Upload the extracted README.md and gitfaces folder to a branch of your profile repository. Review the changes in a pull request before merging.",
     img: "/api/skin/pixel-studio/octocat.svg?palette=dark&accent=copper&mode=sample",
     alt: "Example Pixel Studio animated room README card",
   },

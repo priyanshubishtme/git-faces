@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Github, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, LogOut, ShieldCheck } from "lucide-react";
 import { sanitizeUsername } from "@/lib/utils";
 
 type LocalUser = {
