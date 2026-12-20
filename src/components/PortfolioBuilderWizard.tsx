@@ -57,6 +57,10 @@ function Workbench({data,
   const [templateSlug, setTemplateSlug] = useState(() =>
     getPortfolioSkin(initialTemplate) ? initialTemplate : "kinetic-editorial",
   );
+  const [font,setFont]=useState<"original"|"serif"|"mono"|"sans">("original")
+  const [accentColor,tint]=useState<string>()
+  const [motion,animate]=useState(true)
+  const [projects,selectProjects]=useState<string[]>([])
   const [goal, setGoal] = useState<Goal>("get-hired");
   const [tone, setTone] = useState<Tone>("premium");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "phone">("desktop");
@@ -82,7 +86,7 @@ function Workbench({data,
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
       if (!res.ok) throw Error()
-      const next=await res.json();setProfile(next);syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
+      const next=await res.json();setProfile(next);selectProjects([]);syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
     } catch {
       setFailure("Could not load that GitHub profile. Check the name and try again.")
     } finally {
@@ -102,7 +106,7 @@ function Workbench({data,
           username: profile.login,
           slug: templateSlug,
           
-          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,
+          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projects,
           tone,
           goal,
         }),
@@ -127,7 +131,7 @@ function Workbench({data,
       ? "max-w-[680px]"
       : "max-w-full";
 
-  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats})
+  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projects})
   return (
     <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
       {failure&&<p role="alert">{failure}</p>}
@@ -225,7 +229,7 @@ function Workbench({data,
                 <span className="micro-label text-[var(--ink-mute)]">Template</span>
                 <select
                   value={templateSlug}
-                  onChange={(e) => setTemplateSlug(e.target.value)}
+                  onChange={(e) => {setTemplateSlug(e.target.value);tint(undefined)}}
                   className="bg-white/85 border border-[var(--ink)] rounded-[3px] px-3 py-2 text-[14px]"
                 >
                   {PORTFOLIO_SKINS.map((s) => (
@@ -237,6 +241,14 @@ function Workbench({data,
               </div>
 
               <div className="grid gap-2">
+                <details className="styleKit"><summary>Appearance & projects</summary>
+                <label>Headline style<select value={font} onChange={e=>setFont(e.target.value as typeof font)}>{["original","serif","mono","sans"].map(v=><option key={v}>{v}</option>)}</select></label>
+                <label>Accent color<input type="color" value={accentColor||activeSkin.accentHex} onChange={e=>tint(e.target.value)}/></label>
+                <label>Motion<input type="checkbox" checked={motion} onChange={e=>animate(e.target.checked)}/></label>
+                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([])}}>Reset appearance & projects</button>
+                <p>Pick up to six projects in display order. Leave empty for the top six.</p>
+                <div>{profile.repos.map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===6&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
+                </details>
                 <span className="micro-label text-[var(--ink-mute)]">Writing tone</span>
                 <div className="flex flex-wrap gap-1.5">
                   {TONES.map((t) => (

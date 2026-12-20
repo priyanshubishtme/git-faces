@@ -62,6 +62,10 @@ export function buildStaticPortfolioHtml(params: {
   slug: string;
   tone?: Tone;
   goal?: Goal;
+  font?: "original"|"serif"|"mono"|"sans";
+  accentColor?: string;
+  motion?:boolean;
+  projects?:string[];
   customHeadline?: string;
   customIntro?: string;
   availability?: string;
@@ -73,13 +77,14 @@ export function buildStaticPortfolioHtml(params: {
   const skin = getPortfolioSkin(slug);
   const bg = skin?.bgHex ?? "#FBF6EC";
   const fg = skin?.fgHex ?? "#0A0A0A";
-  const accent = skin?.accentHex ?? "#C4572B";
+  const accent = params.accentColor&&/^#[0-9a-f]{6}$/i.test(params.accentColor)?params.accentColor:skin?.accentHex ?? "#C4572B";
   const isDark = bg.startsWith("#0") || bg.startsWith("#1");
   const mute = isDark ? "#A19A90" : "#5F584F";
   const line = isDark ? "#2A2622" : "#E4DBD2";
   const copy = rewriteCopyByToneAndGoal(profile, tone, goal);
 
-  const repoCards = profile.repos
+  const chosen=params.projects?.length?params.projects.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos
+  const repoCards = chosen
     .slice(0, 6)
     .map(
       (r) => `
@@ -157,6 +162,8 @@ export function buildStaticPortfolioHtml(params: {
     .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
     .cta + section{margin-top:42px}
     ${portfolioStyles(slug)}
+    ${params.font==="serif"?"h1{font-family:Georgia,serif}":params.font==="mono"?"h1{font-family:monospace}":params.font==="sans"?"h1{font-family:system-ui,sans-serif}":""}
+    ${params.motion===false?"*,*::before,*::after{animation:none!important;transition:none!important}":""}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   </style>
 </head>
@@ -167,7 +174,7 @@ export function buildStaticPortfolioHtml(params: {
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
-      ${editionArt(slug,params.showRepos===false?{...profile,repos:[]}:profile)}
+      ${editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
       <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
       <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
       <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>

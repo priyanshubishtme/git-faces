@@ -167,12 +167,21 @@ try {
   await page.getByText("Mock design").first().waitFor();
   await page.goto("/portfolio/builder?u=priyanshubishtme");
   await button(/Continue to customize/i).click();
+  await page.getByText("Appearance & projects").click()
+  await page.getByLabel("Headline style").selectOption("mono")
+  await page.getByLabel("Motion",{exact:true}).uncheck()
+  await page.locator(".styleKit div input").first().check()
+  await page.waitForFunction(()=>document.querySelector('iframe[title="Portfolio preview"]')?.srcdoc.includes("h1{font-family:monospace}"))
+  await page.getByText("Appearance & projects").click()
   await page
     .getByPlaceholder(/Custom headline/)
     .fill("A custom portfolio headline");
   await button(/Review draft/i).click();
   await button(/Publish options/i).click();
   const site = await download(/Download ZIP/);
+  const markup=await site.file("index.html").async("string")
+  assert.match(markup,/h1\{font-family:monospace\}/)
+  assert.equal(markup.match(/class="repo-card"/g)?.length,1)
   assert.match(
     await site.file("index.html").async("string"),
     /A custom portfolio headline/,

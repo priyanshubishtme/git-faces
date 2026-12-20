@@ -18,7 +18,7 @@ The development server defaults to http://localhost:3000. For production preview
 - **Templates** offers 47 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Export README** downloads README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. Review all three before using them. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
-- **Portfolio** provides twenty themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
+- **Portfolio** provides 23 themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
 

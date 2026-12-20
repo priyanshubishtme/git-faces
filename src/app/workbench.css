@@ -64,3 +64,12 @@ body:has(.desk) .topbar,body:has(.desk)>footer,body:has(.desk) .feedbackTab{disp
 .detailSite{width:94%}
 .alternate{flex-wrap:wrap}
 }
+
+.styleKit{font-size:14px;background:#eeeee8;border:1px solid var(--hairline);padding:12px;border-radius:12px;min-width:0}
+.styleKit summary{cursor:pointer;font-weight:600}
+.styleKit label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;overflow-wrap:anywhere}
+.styleKit select{background:white;padding:6px 12px;border-radius:8px}
+.styleKit input{accent-color:#d84a1a}
+.styleKit button{color:#a83e13;margin:12px 0}
+.styleKit>div{max-height:150px;overflow:auto;padding-right:10px}
+@media(min-width:1024px){.portfolioDesk section{position:sticky;top:94px}}

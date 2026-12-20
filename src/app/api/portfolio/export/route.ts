@@ -5,6 +5,10 @@ import { getGithubProfile } from "@/lib/github";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
 const ExportBodySchema = z.object({
+  font:z.enum(["original","serif","mono","sans"]).optional(),
+  accentColor:z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+  motion:z.boolean().optional(),
+  projects:z.array(z.string().max(100)).max(6).optional(),
   customHeadline: z.string().max(500).optional(),
   customIntro: z.string().max(5000).optional(),
   availability: z.string().max(500).optional(),
