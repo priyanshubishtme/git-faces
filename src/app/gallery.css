@@ -163,3 +163,15 @@
     padding: 10px;
   }
 }
+
+/* Keep the scroll container from distributing its height over every row. */
+.workspace .choices { grid-auto-rows:max-content; align-content:start; overscroll-behavior:contain }
+.workspace .choices > [role=button] { min-width:0; min-height:max-content }
+@media(max-width:560px){
+ .workspace .choices {grid-template-columns:1fr;max-height:60dvh}
+ .workspace .coverFrame{aspect-ratio:2.5}
+ .workspace .skinCaption{display:flex;padding:12px}
+ .workspace .skinCaption strong{font-size:15px}
+ .workspace .jump{z-index:6}
+ .workspace #preview{scroll-margin-top:58px}
+}

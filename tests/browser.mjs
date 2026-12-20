@@ -200,6 +200,9 @@ try {
     .getByText("Templates", { exact: true })
     .click();
   await page.waitForURL("**/templates");
+  const firstCard=page.locator(".choices > [role=button]").first()
+  await firstCard.waitFor()
+  assert.ok(await firstCard.evaluate(e=>e.clientHeight>=120 && e.scrollHeight<=e.clientHeight+1),"Mobile template collapsed")
   await page.locator(".jump a").last().click();
   await page.waitForURL("**/templates#preview");
   for (const url of [
