@@ -87,10 +87,10 @@ try {
   await page.keyboard.press("Escape");
   await page.goto("/builder?u=priyanshubishtme");
   await button("Mobile canvas").click()
-  assert.equal(await page.locator(".paper").evaluate(e=>e.clientWidth<=375),true)
+  await page.waitForFunction(()=>document.querySelector(".paper")?.clientWidth<=375)
   await button("Desktop canvas").click()
   await button("Move selected section right").click()
-  assert.match(await page.locator(".orderCards button").nth(1).innerText(),/Profile banner/)
+  await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
   await button("Move selected section left").click()
   await button("Export README").click();
   const custom = await download("Download ZIP");
@@ -167,12 +167,12 @@ try {
   await page.getByText("Mock design").first().waitFor();
   await page.goto("/portfolio/builder?u=priyanshubishtme");
   await button(/Continue to customize/i).click();
-  await page.getByText("Appearance & projects").click()
+  await page.getByText("Appearance & projects",{exact:true}).click()
   await page.getByLabel("Headline style").selectOption("mono")
   await page.getByLabel("Motion",{exact:true}).uncheck()
   await page.locator(".styleKit div input").first().check()
   await page.waitForFunction(()=>document.querySelector('iframe[title="Portfolio preview"]')?.srcdoc.includes("h1{font-family:monospace}"))
-  await page.getByText("Appearance & projects").click()
+  await page.getByText("Appearance & projects",{exact:true}).click()
   await page
     .getByPlaceholder(/Custom headline/)
     .fill("A custom portfolio headline");
