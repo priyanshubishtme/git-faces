@@ -36,7 +36,9 @@ for (const { path, src } of images) {
 }
 process.chdir("..");
 const c = p.contributions;
-const lines = readFileSync("README.md", "utf8").split("\n");
+const original=readFileSync("README.md","utf8")
+const newline=original.includes("\r\n")?"\r\n":"\n"
+const lines=original.split(/\r?\n/)
 let inTable = false,
   fence = false;
 const next = lines.map((line) => {
@@ -100,7 +102,7 @@ const next = lines.map((line) => {
     );
 });
 for (const [path, svg] of files) writeFileSync(path, svg);
-writeFileSync("README.md", next.join("\n"));
+writeFileSync("README.md", next.join(newline));
 console.log(
   "Refreshed",
   files.length,

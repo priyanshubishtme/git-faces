@@ -13,7 +13,7 @@ import {
   Download,
   SlidersHorizontal,
 } from "lucide-react";
-import {LiveProfile} from "@/components/LiveProfile";
+import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { README_SKINS } from "@/lib/skin-catalog";
 import {
   ACCENT_TOKENS,
@@ -189,7 +189,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       if(!res.ok) throw Error()
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
-        setProfile(data);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
+        setProfile(data);syncProfile(data.login);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
         setWebsite(data.blog||"");pin("")
       }
     } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {

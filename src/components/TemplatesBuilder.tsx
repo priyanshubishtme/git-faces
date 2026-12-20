@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
 import {ReadmePreview} from "./ReadmePreview"
-import {LiveProfile} from "@/components/LiveProfile";
+import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import {
   computeMatchScore,
   getReadmeSkin,
@@ -127,7 +127,7 @@ function Workbench({data,
         setErrorMsg(data.error || "Could not load that GitHub profile.");
         return;
       }
-      setProfile(data as ProfileData);
+      setProfile(data as ProfileData);syncProfile(data.login);
       setSimilarBoost(null);
     } catch {
       setErrorMsg("Network error while fetching GitHub data.");

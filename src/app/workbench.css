@@ -58,6 +58,7 @@ body:has(.desk) .topbar,body:has(.desk)>footer,body:has(.desk) .feedbackTab{disp
 .desk .editor{display:grid;grid-template-columns:minmax(322px,29%) minmax(0,1fr);gap:22px;padding:0 2.5%;flex:1;min-height:0;align-items:stretch}
 .desk .editor #choices,.desk .editor #preview{min-height:0;min-width:0;max-height:none;position:static;border:1px solid #dedcd5;border-radius:18px;background:white}
 .desk .editor #choices{align-content:start;overflow:auto;gap:15px;padding:0 16px 16px;scrollbar-width:thin;scroll-padding:75px}
+.desk .paneTabs button[aria-pressed=true]:hover{background:#1c1c1b;color:white}
 .desk .editor #choices>*{min-width:0}
 .desk .paneTabs{position:sticky;top:0;z-index:2;border-top:14px solid white;box-shadow:0 0 0 6px white}
 .desk .editor #choices select,.desk .editor #choices input:not([type=checkbox]),.desk .editor textarea{border-radius:9px;min-width:0;max-width:100%;font-size:14px}

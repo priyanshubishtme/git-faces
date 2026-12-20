@@ -3,6 +3,12 @@ import { useState, useEffect, type ReactNode } from "react";
 import type { ProfileData } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
+export function syncProfile(login:string){
+  const url=new URL(location.href)
+  url.searchParams.set("u",login)
+  history.replaceState(null,"",url)
+  window.dispatchEvent(new Event("gitfaces-profile"))
+}
 const pending = new Map<string, Promise<ProfileData>>();
 function load(login: string) {
   if (!pending.has(login))

@@ -58,8 +58,23 @@ export function Navbar() {
       document.removeEventListener("pointerdown", outside);
     };
   }, []);
+  const [handle,keepHandle]=useState("")
+  useEffect(()=>{
+    function sync(){
+      const u=new URLSearchParams(location.search).get("u")||""
+      keepHandle(/^[a-z0-9-]{1,39}$/i.test(u)?u:"")
+    }
+    sync()
+    window.addEventListener("gitfaces-profile",sync)
+    window.addEventListener("popstate",sync)
+    return ()=>{window.removeEventListener("gitfaces-profile",sync);window.removeEventListener("popstate",sync)}
+  },[path])
+  function destination(url:string){
+    if(!handle||!["/builder","/templates","/portfolio","/tools/stats"].includes(url.split("?")[0]))return url
+    return url+(url.includes("?")?"&":"?")+"u="+handle
+  }
   const links = items.map(([name, url]) => (
-    <Link key={url} target={url.startsWith("/builder")?"_blank":undefined} rel="noopener" aria-current={path === url ? "page" : undefined} href={url}>
+    <Link key={url} target={url.startsWith("/builder")?"_blank":undefined} rel="noopener" aria-current={path === url ? "page" : undefined} href={destination(url)}>
       {name}
     </Link>
   ));

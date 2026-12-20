@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Copy, Download, ArrowUpRight } from "lucide-react";
 import { cards, type CardId } from "@/lib/chart-cards";
 import { statsThemes } from "@/lib/stats-themes";
-import {LiveProfile} from "@/components/LiveProfile";
+import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
@@ -50,7 +50,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
         if (!r.ok) throw Error();
         const data = await r.json();
         if (!controller.signal.aborted) {
-          set(data);
+          set(data);syncProfile(data.login);
           pin("");
         }
       })

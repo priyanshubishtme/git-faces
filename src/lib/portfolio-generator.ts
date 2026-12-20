@@ -154,7 +154,7 @@ export function buildStaticPortfolioHtml(params: {
     footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
     body {overflow-wrap:anywhere}
     header,.repo-head{gap:12px;flex-wrap:wrap}
-    .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+    .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
     .cta + section{margin-top:42px}
     ${portfolioStyles(slug)}
     @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

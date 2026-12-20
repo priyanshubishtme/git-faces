@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { buildStaticPortfolioHtml,rewriteCopyByToneAndGoal } from "@/lib/portfolio-generator";
 import {FullSite} from "./PortfolioView"
-import {LiveProfile} from "@/components/LiveProfile";
+import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { getPortfolioSkin, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import type { Goal, ProfileData, Tone } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
@@ -82,7 +82,7 @@ function Workbench({data,
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
       if (!res.ok) throw Error()
-      const next=await res.json();setProfile(next);setAvailability(next.location||"Developer Portfolio")
+      const next=await res.json();setProfile(next);syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
     } catch {
       setFailure("Could not load that GitHub profile. Check the name and try again.")
     } finally {
