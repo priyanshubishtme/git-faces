@@ -1,4 +1,5 @@
 "use client"
+import {workflowDiagram} from "@/lib/projects"
 import MarkdownIt from "markdown-it"
 import sanitize from "sanitize-html"
 import {useDeferredValue,useMemo} from "react"
@@ -14,10 +15,13 @@ function preview(markdown:string){
      (u.protocol==="https:"&&["skillicons.dev","img.shields.io"].includes(u.hostname))
    }catch{return false}
  }
- return sanitize(parser.render(markdown),{
+ const diagram=workflowDiagram().split("\n\n")[1]
+ const visual='<div class="shipFlow"><span>Branch</span> → <span>Commit</span> → <span>Pull request</span> → <span>Review</span> → <span>Merge</span></div>'
+ return sanitize(parser.render(markdown.replaceAll(diagram,visual)),{
  allowedTags:[...sanitize.defaults.allowedTags,"img","picture","source","details","summary","del","kbd"],
- allowedAttributes:{a:["href","target","rel"],img:["src","alt","width","height"],source:["srcset","media"],p:["align"],div:["align"],th:["align"],td:["align"],code:["class"]},
+ allowedAttributes:{a:["href","target","rel"],img:["src","alt","width","height"],source:["srcset","media"],p:["align"],div:["align","class"],th:["align"],td:["align","width"],code:["class"]},
  allowProtocolRelative:false,
+ allowedClasses:{div:["shipFlow"]},
  allowedSchemes:["http","https","mailto"],
  transformTags:{
  a:(_,attrs)=>({tagName:"a",attribs:{href:/^https?:\/\//.test(attrs.href||"")?attrs.href:"",target:"_blank",rel:"noreferrer"}}),

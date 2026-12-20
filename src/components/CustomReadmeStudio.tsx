@@ -1,6 +1,8 @@
 "use client";
 import {DraftButton} from "./Account"
 import {studio} from "@/lib/draft"
+import {layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
+import {ProjectOptions} from "./ProjectOptions"
 import {ReadmePreview} from "./ReadmePreview"
 import {exportCode} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
@@ -34,7 +36,7 @@ import {profileLayouts} from "@/lib/profile-layouts"
 import {savedDesign,readDesigns,presets,type Design} from "@/lib/design"
 import { escapeXml,sanitizeUsername } from "@/lib/utils";
 
-type BlockId = "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
+type BlockId = "focus"| "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -74,7 +76,8 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "languages", label: "Most Used Languages", desc: "Real language share bar & breakdown", enabled: true },
   { id: "heatmap", label: "Contribution Heatmap", desc: "Last 40 weeks of commit density", enabled: false },
   { id: "trophies", label: "Milestone Trophies", desc: "Rank badges for stars, repos & streak", enabled: false },
-  { id: "repos", label: "Featured Repositories", desc: "Live table sorted by stars", enabled: true },
+  {id:"focus",label:"Currently building",desc:"Highlight the leading repository",enabled:false},
+  { id: "repos", label: "Featured Repositories", desc: "Table, list or cards · choose projects", enabled: true },
   { id: "whoami", label: "whoami Code Block", desc: "TypeScript developer profile snippet", enabled: false },
   { id: "diagram", label: "Mermaid Workflow", desc: "Native GitHub flowchart diagram", enabled: false },
   { id: "faq", label: "Expandable FAQ", desc: "Add a short question and answer", enabled: false },
@@ -107,7 +110,7 @@ const SKILL_CHOICES = [
   { id: "prisma", label: "Prisma" },
 ];
 
-type Props={ initialOptions?:{palette?:string;accent?:string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }
+type Props={ initialOptions?:{format?:string;projects?:string;sections?:string;palette?:string;accent?:string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }
 export function CustomReadmeStudio(props:Props){
 return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
@@ -127,9 +130,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
 
   // Editable custom text fields
-  const [customRole, setCustomRole] = useState("Full-stack Engineer · Building in public");
+  const [customRole, setCustomRole] = useState("Developer");
   const [typingLine, setTypingLine] = useState("Building fast web apps & developer tools.");
-  const [workingOn, setWorkingOn] = useState("My next open-source project");
+  const [workingOn, setWorkingOn] = useState(data.repos[0]?.name||"Open source");
   const [mantra, setMantra] = useState("Make useful things, then make them clear.");
   const [website, setWebsite] = useState(data.blog||"");
   const [twitter, setTwitter] = useState("");
@@ -144,7 +147,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [mobileAi,setMobileAi]=useState(initialPane==="ai")
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
-  function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"){
+  function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"|"projects"){
     setEditorPane(panel);setFilter("");activeOnly(false);setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
@@ -157,8 +160,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     focusBlock(id);setTab("preview")
   }
 
-  const [tab, setTab] = useState<"preview" | "code">("preview");
-  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"themes"|"import">(initialPane==="import"?"import":"components");
+  const [tab, setTab] = useState<"preview" | "code" | "both">("preview");
+  const [editorPane, setEditorPane] = useState<"components" | "content" | "stack"|"themes"|"import"|"projects">(initialPane==="import"?"import":"components");
   const [raw,setRaw]=useState("")
   const [imported,setImported]=useState("")
   const [note,setNote]=useState("")
@@ -168,8 +171,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [saved,setSaved]=useState<Design[]>([])
   const [designName,setDesignName]=useState("My layout")
   const [notice,setNotice]=useState("")
-  const [selected,setSelected]=useState<string[]>([])
-  const repos=selected.length?selected.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos.slice(0,5)
+  const [format,setFormat]=useState(layoutOf(initialOptions.format))
+  const [selected,setSelected]=useState<string[]>(()=>initialOptions.projects?.split(",").filter(n=>data.repos.some(r=>r.name===n)).slice(0,6)||[])
+
   function applyLayout(layout:Design & {theme?:string;repo?:string}){
     recolor(layout.theme&&Object.hasOwn(statsThemes,layout.theme)?layout.theme:"")
     pin(layout.repo||"")
@@ -187,7 +191,10 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     setSaved(list)
     const current=list.find(d=>d.name===savedName)
     const starter=profileLayouts.find(x=>x.owner===layout)
-    if(current)applyLayout(current)
+    if(initialOptions.sections){
+      const ids=initialOptions.sections.split(",")
+      setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:ids.includes(b.id)})).sort((a,b)=>(a.enabled?ids.indexOf(a.id):100)-(b.enabled?ids.indexOf(b.id):100)))
+    }else if(current)applyLayout(current)
     else if(starter)applyLayout(starter.layout)
     else if(widget&&Object.hasOwn(cards,widget)){
       setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:b.id===widget})).sort((a,b)=>Number(b.enabled)-Number(a.enabled)))
@@ -196,12 +203,14 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   },[savedName,layout,widget,phrase])
   function saveDesign(){
     const parsed=savedDesign.safeParse({theme:cardColor,repo:pinName,name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
-      blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note").map(b=>b.id)})
+      blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note"&&b.id!=="focus").map(b=>b.id)})
     if(!parsed.success){setNotice("Choose a block and use short plain text for the name, role and typing phrase.");return}
     const list=[parsed.data,...readDesigns().filter(d=>d.name!==parsed.data.name)].slice(0,12)
     try{localStorage.setItem("gitfaces_designs",JSON.stringify(list));setSaved(list);setNotice("Layout saved on this device.")}catch{setNotice("Browser storage is unavailable.")}
   }
-  function enable(id:BlockId){setTab("preview");setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
+  function enable(id:BlockId){if(tab!=="both")setTab("preview");
+    if(id==="repos")requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector("#preview .markdown-body table, #preview .markdown-body ul:last-of-type")?.scrollIntoView({block:"nearest"})))
+    setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
 
   const [copied, setCopied] = useState(false);
   const [failure,setFailure]=useState("")
@@ -340,26 +349,20 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             `<p align="center">\n  ${makeImgTag(`/api/widget/trophies/${encodeURIComponent(profile.login)}.svg`, "GitHub trophies")}\n</p>`,
           );
           break;
+        case "focus":{
+          const current=profile.repos[0]
+          if(current)parts.push("### Currently building\n\n["+current.name+"]("+current.url+")")
+          break
+        }
         case "repos":
-          parts.push(
-            `### Featured repositories\n\n| Repository | Description | Language | Stars |\n| :--- | :--- | :--- | ---: |\n${repos
-              .map(
-                (r) =>
-                  `| [${r.name}](${r.url}) | ${r.description || "A project in progress."} | ${r.language || "—"} | ${r.stars} |`,
-              )
-              .join("\n")}`,
-          );
-          break;
+          parts.push(projectSection(profile,format,selected))
+          break
         case "whoami":
           parts.push(
             `### whoami\n\n\`\`\`ts\nconst ${profile.login.replace(/[^a-zA-Z0-9_]/g, "_")}: Developer = {\n  name:      "${profile.name}",\n  role:      "${customRole}",\n  location:  "${profile.location || "Earth"}",\n  currently: "${workingOn}",\n  stack:     [${profile.languages.slice(0, 5).map((l) => `"${l.name}"`).join(", ")}],\n  mantra:    "${mantra}"\n};\n\`\`\``,
           );
           break;
-        case "diagram":
-          parts.push(
-            `### Workflow\n\n\`\`\`mermaid\nflowchart LR\n  A["@${profile.login}"] --> B["Build & Push"]\n  B --> C["${profile.publicRepos} Repositories"]\n  C --> D["${profile.totalStars} Stars"]\n\`\`\``,
-          );
-          break;
+        case "diagram":parts.push(workflowDiagram());break
         case "faq":
           parts.push(
             `<details>\n  <summary><strong>More about ${profile.name}</strong></summary>\n\n  - Currently building: ${workingOn}\n  - Best contribution streak: ${profile.contributions.bestStreak} days\n  - Mantra: _${mantra}_\n\n</details>`,
@@ -371,7 +374,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     parts.push(`---\n_Built with [GitFaces](${baseUrl})_`);
     return parts.join("\n\n");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,cardColor,pinName]);
+  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
   const code=exportCode(markdown,baseUrl)
   async function copyMd() {
@@ -401,6 +404,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const controls=[
     {id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
     {id:"content",name:"Text & links",icon:Type},{id:"stack",name:"Skills",icon:Boxes},
+    {id:"projects",name:"Projects",icon:Boxes},
     {id:"import",name:"Import README",icon:Import}
   ] as const
 
@@ -433,9 +437,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             {loading ? "Loading…" : "Load"}
           </button>
         </form>
-        <DraftButton kind="studio" login={profile.login} content={{heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
+        <DraftButton kind="studio" login={profile.login} content={{format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
           const d=studio.parse(content)
-          setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
+          setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
           setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);setRaw(d.imported)
           setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
         }}/>
@@ -461,6 +465,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           {README_SKINS.filter(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase())).map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
             setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setShowPreview(true)
           }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&still=1"}/>{s.name}</button>)}</div>}
+          {editorPane==="projects"&&<><label><input type="checkbox" checked={active.some(b=>b.id==="repos")} onChange={()=>toggleBlock("repos")}/> Show featured repositories</label>
+          <ProjectOptions profile={profile} layout={format} choose={v=>{enable("repos");setFormat(v)}} selected={selected} select={v=>{setSelected(v);enable("repos")}}/></>}
           {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);setBlocks(prev=>[...prev.filter(b=>b.id==="imported").map(b=>({...b,enabled:true})),...prev.filter(b=>b.id!=="imported")]);setTab("preview");setShowPreview(true);setNotice("Added your Markdown at the top.")}}/>}
           {editorPane==="components"&&<details className="colors"><summary>Colors &amp; stats style</summary>
           <div className="grid gap-3 pb-4 border-b border-[var(--hairline)]">
@@ -582,10 +588,6 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           {editorPane === "content" && (
             <div className="grid gap-3">
               <label className="designer">Personal note<textarea rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
-              <details className="repoPick"><summary>Featured projects · {selected.length||"Auto"}</summary>
-               <p>Choose up to five repositories in display order. Leave blank for the top five.</p>
-               {profile.repos.map(repo=><label key={repo.name}><input type="checkbox" disabled={!selected.includes(repo.name)&&selected.length===5} checked={selected.includes(repo.name)} onChange={e=>{enable("repos");setSelected(e.target.checked?[...selected,repo.name]:selected.filter(n=>n!==repo.name))}}/>{repo.name}</label>)}
-              </details>
               {[
                 { label: "Role / headline", val: customRole, set: setCustomRole },
                 { label: "Animated typing phrase", val: typingLine, set: setTypingLine },
@@ -648,13 +650,14 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             <strong>README.md</strong>
             <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button>
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
+            <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
             <button aria-label="Copy Markdown" title="Copy Markdown" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={()=>openAi(!aiOpen)}><PanelRight size={16}/></button>
           </div>
           <div className="thin-scroll stageScroll" key={heroSlug}>
-            <div className="paper" style={{maxWidth:phone?375:950,zoom:zoom/100}}>
-              {tab === "preview" ? <ReadmePreview markdown={markdown}/> : (
+            <div className={tab==="both"?"paper sideCode":"paper"} style={{maxWidth:phone?375:tab==="both"?1450:950,zoom:zoom/100}}>
+              {tab !== "code" && <ReadmePreview markdown={markdown}/>}{tab !== "preview" && (
                 <pre className="font-mono text-[12px] leading-[1.6] text-[#C9D1D9] whitespace-pre-wrap break-words">
                   {code}
                 </pre>
@@ -674,6 +677,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           <div className="orderCards" aria-label="Drag sections to reorder, or select one and use the arrow buttons">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
           onClick={()=>{focusBlock(block.id);setTab("preview")
              if(block.id==="skills")pickPanel("stack")
+             else if(block.id==="repos")pickPanel("projects")
              else if(block.id==="hero")pickPanel("themes")
              else if(["note","about","repos","social","typing","whoami","faq"].includes(block.id))pickPanel("content")
              else if(block.id==="imported")pickPanel("import")

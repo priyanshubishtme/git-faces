@@ -1,0 +1,83 @@
+import type { ProfileData } from "./types.ts";
+import { escapeXml, truncate } from "./utils.ts";
+export const layouts = ["table", "list", "cards"] as const;
+export type Layout = (typeof layouts)[number];
+export function layoutOf(raw?: string): Layout {
+  return layouts.find((v) => v === raw) || "table";
+}
+
+export function projectSection(
+  profile: ProfileData,
+  layout: Layout = "table",
+  names: string[] = [],
+) {
+  const clean = [
+    ...new Set(names.filter((n) => /^[\w.-]{1,100}$/.test(n))),
+  ].slice(0, 6);
+  const repos = clean.length
+    ? clean.flatMap((name) => profile.repos.filter((r) => r.name === name))
+    : profile.repos.slice(0, 6);
+  const start = `<!-- gitfaces:projects ${layout} ${clean.join(",") || "*"} -->`;
+  const lines = [start, "", "### Featured repositories", ""];
+  const text = (value: string) =>
+    escapeXml(value.replace(/[\r\n]+/g, " ")).replaceAll("|", "&#124;");
+  const cell = (value: string) => text(value).replace(/([[\]_*~`\\])/g, "\\$1");
+  if (!repos.length)
+    lines.push(
+      clean.length
+        ? "Selected projects are no longer public."
+        : "No public repositories yet.",
+    );
+  else if (layout === "list")
+    for (const r of repos) {
+      lines.push(
+        `- [**${cell(r.name)}**](${r.url}) · ${cell(r.language || "Code")} · ★ ${r.stars}${r.description ? " — " + cell(truncate(r.description, 120)) : ""}`,
+      );
+    }
+  else if (layout === "table") {
+    lines.push(
+      "| Repository | Description | Language | Stars |",
+      "| :--- | :--- | :--- | ---: |",
+    );
+    for (const r of repos)
+      lines.push(
+        `| [${cell(r.name)}](${r.url}) | ${cell(truncate(r.description || "—", 110))} | ${cell(r.language || "—")} | ${r.stars} |`,
+      );
+  } else {
+    lines.push("<table>");
+    for (let i = 0; i < repos.length; i += 2) {
+      lines.push("<tr>");
+      for (const r of repos.slice(i, i + 2)) {
+        lines.push(
+          `<td width="50%"><a href="${escapeXml(r.url)}"><strong>${text(r.name)}</strong></a><br/>${text(truncate(r.description || "View project on GitHub", 105))}<br/><br/><code>${text(r.language || "Code")}</code> · ★ ${r.stars} · ${r.forks} forks</td>`,
+        );
+      }
+      if (i + 1 === repos.length) lines.push("<td></td>");
+      lines.push("</tr>");
+    }
+    lines.push("</table>");
+  }
+  return [...lines, "", "<!-- /gitfaces:projects -->"].join("\n");
+}
+
+export function refreshProjects(md: string, p: ProfileData) {
+  return md.replace(
+    /^<!-- gitfaces:projects (table|list|cards) ([\w.,*-]+) -->\r?\n[\s\S]*?^<!-- \/gitfaces:projects -->$/gm,
+    (_, layout: Layout, names: string) =>
+      projectSection(p, layout, names === "*" ? [] : names.split(",")),
+  );
+}
+
+export function workflowDiagram() {
+  return [
+    "### How I ship changes",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    '  A["Branch"] --> B["Commit"]',
+    '  B --> C["Pull request"]',
+    '  C --> D["Review"]',
+    '  D --> E["Merge"]',
+    "```",
+  ].join("\n");
+}

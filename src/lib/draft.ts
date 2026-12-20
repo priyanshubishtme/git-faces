@@ -2,6 +2,7 @@ import { z } from "zod";
 const text = z.string().max(5000),
   list = z.array(z.string().max(120)).max(100);
 export const studio = z.strictObject({
+  format:z.enum(["table","list","cards"]).optional(),
   heroSlug: text,
   cardColor: text,
   pinName: text,

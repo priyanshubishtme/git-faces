@@ -10,7 +10,7 @@ export function GET(request:Request) {
     return new Response(read("refresh/gitfaces.yml"),{headers:{"Content-Type":"application/yaml","Content-Disposition":'attachment; filename="gitfaces.yml"'}})
   }
   for (const name of [
-    "github",
+    "github","projects","banner-series",
     "calendar",
     "profile-metrics",
     "activity-art",

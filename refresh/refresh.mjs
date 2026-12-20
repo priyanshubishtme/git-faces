@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { getGithubProfile } from "./src/lib/github.ts";
 import { renderWidgetSvg } from "./src/lib/svg-widgets.ts";
 import { renderReadmeSkinSvg } from "./src/lib/svg-skins.ts";
+import {refreshProjects} from "./src/lib/projects.ts"
 import { cards } from "./src/lib/chart-cards.ts";
 import { COMMUNITY } from "./src/lib/community.ts";
 
@@ -38,7 +39,7 @@ process.chdir("..");
 const c = p.contributions;
 const original=readFileSync("README.md","utf8")
 const newline=original.includes("\r\n")?"\r\n":"\n"
-const lines=original.split(/\r?\n/)
+const lines=refreshProjects(original,p).split(/\r?\n/)
 let inTable = false,
   fence = false;
 const next = lines.map((line) => {

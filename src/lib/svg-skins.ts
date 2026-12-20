@@ -1,3 +1,4 @@
+import {seriesArt} from "./banner-series.ts";
 import {renderCommunity} from "./community-render.ts";
 import { resolveTheme } from "./palettes.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
@@ -104,7 +105,7 @@ export function renderReadmeSkinSvg(
   palette: PaletteId = "dark",
   accent: AccentId = "copper",
 ): string {
-  const artwork=renderCommunity(slug,profile);
+  const artwork=seriesArt(slug,profile)||renderCommunity(slug,profile);
   if(artwork)return artwork;
   const t = resolveTheme(palette, accent);
   const name = escapeXml(truncate(profile.name, 26));

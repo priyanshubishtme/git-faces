@@ -5,7 +5,7 @@ export default async function CustomBuilderPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    u?: string;
+    u?: string;format?:string;projects?:string;sections?:string;
     tab?: string;
     skin?: string;
     palette?:string;accent?:string;design?: string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string;

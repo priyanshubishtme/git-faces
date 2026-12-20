@@ -10,6 +10,7 @@ import "./lab.css";
 import "./workbench.css";
 import "./custom-studio.css";
 import "./revamp.css";
+import "./refine.css";
 
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";

@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
+import {ProjectOptions} from "./ProjectOptions"
 import {ReadmePreview} from "./ReadmePreview"
 import {LiveProfile} from "@/components/LiveProfile";
 import {
@@ -80,7 +81,7 @@ function Workbench({data,
   const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
   const [similarBoost, setSimilarBoost] = useState<Record<string, number> | null>(null);
 
-  const [previewTab, setPreviewTab] = useState<"preview" | "code">("preview");
+  const [previewTab, setPreviewTab] = useState<"preview" | "code" | "both">("preview");
   const [includeDiagram, setIncludeDiagram] = useState(false);
   const [extraSections, setExtraSections] = useState<string[]>([]);
   const [isLocal,setLocal]=useState(false)
@@ -148,6 +149,10 @@ const rankedSkins = useMemo(() => {
 
   const selectedSkin = getReadmeSkin(selectedSlug) ?? README_SKINS[0];
   const community=selectedSkin.tags.includes("Community")
+  const [about,showAbout]=useState(true)
+  const [stats,showStats]=useState(false)
+  const [showProjects,toggleProjects]=useState(true)
+  const [selected,select]=useState<string[]>([])
   const [layout,setLayout]=useState<"table"|"cards"|"list">("table")
   const [motion,setMotion]=useState(true)
   useEffect(()=>{setMotion(!matchMedia("(prefers-reduced-motion: reduce)").matches)},[])
@@ -165,11 +170,19 @@ const rankedSkins = useMemo(() => {
         accent,
         baseUrl,
         includeDiagram,
-        extraSections,layout,
+        extraSections,layout,selected,showProjects,about,stats,
       }),
-    [profile, selectedSkin.slug, palette, accent, baseUrl, includeDiagram, extraSections,layout],
+    [profile, selectedSkin.slug, palette, accent, baseUrl, includeDiagram, extraSections,layout,selected,showProjects,about,stats],
   );
 
+  function reveal(section:string){
+    if(previewTab==="code")setPreviewTab("preview")
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const heading=Array.from(document.querySelectorAll("#preview .markdown-body h3")).find(h=>h.textContent?.includes(section))
+      heading?.scrollIntoView({block:"nearest"})
+      if(heading)heading.closest(".thin-scroll")?.scrollTo({top:heading.getBoundingClientRect().top-heading.closest(".thin-scroll")!.getBoundingClientRect().top+heading.closest(".thin-scroll")!.scrollTop-8})
+    }))
+  }
   const code=exportCode(markdown,baseUrl)
   async function copyMarkdown() {
     try {await navigator.clipboard.writeText(code)} catch {window.prompt("Copy your Markdown",code); return}
@@ -214,7 +227,7 @@ const rankedSkins = useMemo(() => {
       <div className="templateLinks">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            target="_blank" rel="noopener" href={`/builder?palette=${palette}&accent=${accent}&skin=${selectedSkin.slug}${"&u="+profile.login}`}
+            target="_blank" rel="noopener" href={"/builder?"+new URLSearchParams({palette,accent,skin:selectedSkin.slug,u:profile.login,format:layout,projects:selected.join(","),sections:["hero",about&&"about",stats&&"stats",extraSections.length&&"focus",showProjects&&"repos",includeDiagram&&"diagram"].filter(Boolean).join(",")})}
             className="btn-primary !py-1.5 !px-3 text-[12px]"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -417,6 +430,11 @@ const rankedSkins = useMemo(() => {
           </div>
 
 </>}
+          <div className="includeTools"><strong>Include in README</strong>
+          <div>{[["About",about,showAbout],["GitHub activity",stats,showStats],["Projects",showProjects,toggleProjects],["Workflow",includeDiagram,setIncludeDiagram]] .map(([title,on,change])=><label key={String(title)}><input type="checkbox" checked={Boolean(on)} onChange={e=>{(change as (v:boolean)=>void)(e.target.checked);if(e.target.checked)reveal(title==="Projects"?"Featured":title==="Workflow"?"How I ship":String(title))}}/>{String(title)}</label>)}
+          <label><input type="checkbox" checked={!!extraSections.length} onChange={e=>{setExtraSections(e.target.checked?["currently-building"]:[]);if(e.target.checked)reveal("Currently building")}}/>Currently building</label></div>
+          {includeDiagram&&<small>Workflow adds a Branch → Review → Merge diagram. It describes a process, separate from the daily update automation.</small>}
+          {showProjects&&<ProjectOptions profile={profile} layout={layout} choose={v=>{setLayout(v);reveal("Featured")}} selected={selected} select={v=>{select(v);reveal("Featured")}}/>}</div>
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-2">
             <PublishReadme username={profile.login} markdown={markdown}/>
@@ -467,19 +485,13 @@ const rankedSkins = useMemo(() => {
                 >
                   Code
                 </button>
+                <button className="px-2" aria-pressed={previewTab==="both"} onClick={()=>setPreviewTab("both")}>Split</button>
               </div>
             </div>
 
-            <div key={selectedSlug} className="p-5 max-h-[540px] overflow-y-auto thin-scroll">
-              {previewTab === "preview" ? <ReadmePreview markdown={motion?markdown:markdown.replace(svgUrl,svgUrl+"&still=1")}/> :<pre className="whitespace-pre-wrap break-words text-xs">{code}</pre>}
+            <div key={selectedSlug} className={"p-5 max-h-[540px] overflow-y-auto thin-scroll "+(previewTab==="both"?"sideCode":"")}>
+              {previewTab !== "code" && <ReadmePreview markdown={motion?markdown:markdown.replace(svgUrl,svgUrl+"&still=1")}/>}{previewTab!=="preview"&&<pre className="whitespace-pre-wrap break-words text-xs">{code}</pre>}
             </div>
-          </div>
-          <div className="configRepo"><strong>Repository layout</strong>
-           <div className="tabs">{(["table","list","cards"] as const).map(id=><button key={id} aria-pressed={layout===id} onClick={()=>setLayout(id)}>{id}</button>)}</div>
-          </div>
-          <div className="configRepo">
-          <label><input type="checkbox" checked={includeDiagram} onChange={e=>setIncludeDiagram(e.target.checked)}/> Workflow diagram</label>
-          <label><input type="checkbox" checked={!!extraSections.length} onChange={e=>setExtraSections(e.target.checked?["currently-building"]:[])}/> Currently building</label>
           </div>
         </aside>
       </div>
