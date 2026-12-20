@@ -14,7 +14,7 @@ export function FullSite({html}:{html:string}){
 export function PortfolioView({slug,username}:{slug:string;username:string}){
  return <LiveProfile username={username}>{profile=>{
  const html=buildStaticPortfolioHtml({slug,profile})
- return <div className="siteView"><div><span>github.com/{profile.login}</span><FullSite html={html}/></div>
+ return <div className="siteView"><div><span>Design preview · @{profile.login}</span><FullSite html={html}/></div>
  <iframe sandbox="allow-popups allow-popups-to-escape-sandbox" title="Website preview" srcDoc={html}/></div>
  }}</LiveProfile>
 }

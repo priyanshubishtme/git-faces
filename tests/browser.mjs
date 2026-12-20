@@ -14,6 +14,10 @@ try {
   });
   page.setDefaultTimeout(12000)
   const errors = [];
+  async function enterProfile(){
+    await page.getByLabel("GitHub username").fill("priyanshubishtme")
+    await button("Load profile").click()
+  }
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name) => page.getByRole("button", { name }).first();
   async function download(name) {
@@ -49,7 +53,7 @@ try {
   const field = page.getByRole("dialog").getByRole("textbox");
   await field.fill("Commit Grid");
   await field.press("Enter");
-  await page.waitForURL("**/templates?skin=commit-grid");
+  await page.waitForURL("**/templates?skin=commit-grid");await enterProfile()
   await page
     .locator("#preview")
     .getByText("Commit Grid", { exact: true })
@@ -81,7 +85,7 @@ try {
     /Commit Grid/,
   );
   await page.keyboard.press("Escape");
-  await page.goto("/builder");
+  await page.goto("/builder?u=priyanshubishtme");
   await button("Export README").click();
   const custom = await download("Download ZIP");
   assert.ok(
@@ -89,7 +93,7 @@ try {
       1,
   );
   await page.keyboard.press("Escape");
-  await page.goto("/builder?tab=import");
+  await page.goto("/builder?tab=import&u=priyanshubishtme");
   await page.locator("input[type=file]").setInputFiles({
     name: "README.md",
     mimeType: "text/markdown",
@@ -155,7 +159,7 @@ try {
   );
   await page.goto("/signin");
   await page.getByText("Mock design").first().waitFor();
-  await page.goto("/portfolio/builder");
+  await page.goto("/portfolio/builder?u=priyanshubishtme");
   await button(/Continue to customize/i).click();
   await page
     .getByPlaceholder(/Custom headline/)
@@ -167,7 +171,7 @@ try {
     await site.file("index.html").async("string"),
     /A custom portfolio headline/,
   );
-  await page.goto("/tools/stats");
+  await page.goto("/tools/stats?u=priyanshubishtme");
   await page.getByRole("combobox", { name: "Component" }).selectOption("ring");
   await button("dracula").click();
   const [svgFile] = await Promise.all([
@@ -188,7 +192,7 @@ try {
   await page.getByRole("button", { name: "Close", exact: true }).click();
   const [studio]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Open in Custom Studio").click()])
   await studio.waitForSelector('img[src*="/widget/ring/"][src*="theme=dracula"]');
-  await page.goto("/inspiration");
+  await page.goto("/inspiration?u=priyanshubishtme");
   await page.getByRole("searchbox").fill("cassidoo");
   const [layout]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Use layout →", { exact: true }).click()])
   await layout.waitForSelector('img[src*="/skin/editorial-zine/"]');
@@ -200,13 +204,14 @@ try {
     .getByText("Templates", { exact: true })
     .click();
   await page.waitForURL("**/templates");
+  await enterProfile()
   const firstCard=page.locator(".choices > [role=button]").first()
   await firstCard.waitFor()
   assert.ok(await firstCard.evaluate(e=>e.clientHeight>=120 && e.scrollHeight<=e.clientHeight+1),"Mobile template collapsed")
   await page.locator(".jump a").last().click();
-  await page.waitForURL("**/templates#preview");
+  await page.waitForURL("**/templates?u=priyanshubishtme#preview");
   for (const url of [
-    "/portfolio/builder",
+    "/portfolio/builder?u=priyanshubishtme",
     "/portfolio",
     "/pricing",
     "/signin",
@@ -224,7 +229,7 @@ try {
   ]) {
     const res = await page.goto(url);
     assert.ok(res.ok(), url);
-    if (url === "/portfolio/builder")
+    if (url.startsWith("/portfolio/builder"))
       assert.ok(
         await page
           .locator(".steps")

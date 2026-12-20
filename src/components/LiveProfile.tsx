@@ -36,13 +36,17 @@ export function LiveProfile({
   const [result, set] = useState<ProfileData>();
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
-  const login = sanitizeUsername(username || "") || "priyanshubishtme";
+  const [requested,request]=useState("")
+  const login=sanitizeUsername(username||requested)
+  const [name,input]=useState("")
+
   useEffect(() => {
     let active = true;
     fail("");
+    if(!login)return
     load(login)
       .then((data) => {
-        if (active) set(data);
+        if (active){set(data);if(requested)syncProfile(data.login)}
       })
       .catch((e) => {
         if (active) fail(e.message);
@@ -50,7 +54,17 @@ export function LiveProfile({
     return () => {
       active = false;
     };
-  }, [login, attempt]);
+  }, [login, attempt,requested]);
+  if(!username&&(!login||error))return <div className="profileStart wrap">
+    <div className="eyebrow">GitHub profile</div>
+    <h1>Whose work should we show?</h1>
+    <p>Load a public GitHub username to personalize this workspace. No sign-in required.</p>
+    <form onSubmit={e=>{e.preventDefault();request(sanitizeUsername(name));retry(n=>n+1)}}>
+    @<input autoComplete="off" aria-label="GitHub username" required maxLength={39} placeholder="GitHub username" value={name} onChange={e=>input(e.target.value.replace(/^@/,""))} pattern="[a-zA-Z0-9\-]+"/>
+    <button className="btn-primary">Load profile</button></form>
+    {error&&<p role="alert">{error}</p>}
+    <a href="/inspiration">Browse inspiration ↗</a>
+  </div>
   if (result && result.login.toLowerCase() === login.toLowerCase())
     return children(result);
   return (
