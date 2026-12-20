@@ -53,6 +53,7 @@ export default function Home() {
               </Link>
             ))}
           </div>
+          <div className="flex gap-6 py-5 flex-wrap"><Link href="/tools/stats">Design a stats card ↗</Link><Link href="/inspiration">Explore developer profiles ↗</Link></div>
           <div className="snakeStage">
             <img
               loading="lazy"

@@ -324,6 +324,8 @@ export function TemplatesBuilder({
             Edit in studio
           </Link>
           <Link className="btn-secondary !py-1.5" href={"/builder?tab=import"+(profile.source==="sample"?"":"&u="+profile.login)}>Import README</Link>
+          <Link className="btn-secondary !py-1.5" href={"/tools/stats"+(profile.source==="sample"?"":"?u="+profile.login)}>Stats cards ↗</Link>
+          <Link className="btn-secondary !py-1.5" href="/inspiration">Profile layouts ↗</Link>
         </div>
       </div>
 

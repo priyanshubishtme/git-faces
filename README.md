@@ -18,9 +18,17 @@ The development server defaults to http://localhost:3000. For production preview
 - **Templates** offers 47 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Publish on GitHub** downloads a ZIP containing README.md and a gitfaces folder of SVG snapshots. Upload both to your profile repository and review the changes on GitHub. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
-- **Portfolio** provides twelve themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
+- **Portfolio** provides twenty themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
+
+## Stats cards and design references
+
+Open /inspiration to search 58 references. Each of the 12 developer profile examples opens an editable GitFaces composition. External portfolios link to related GitFaces designs. The references are credited separately from the artwork. No third-party profile text is imported by those links.
+
+Open /tools/stats to choose a username, a card and a palette. The SVG download pairs with the relative path in Copy Markdown. The ZIP uses its own folder layout. To try the API locally, request `/api/widget/overview/octocat.svg?theme=tokyonight&mode=sample`. Omit mode for public GitHub data. Use `repo` on a pin to select a repository returned in the profile or `text` for a typing card. Invalid widget names or themes return 400, a missing pin returns 404 and an unavailable profile returns 503. Stars cover up to 100 recently pushed repositories. Activity without GraphQL is illustrative and should not be used as a verified metric.
+
+The 74 solid and transparent palettes are adapted from [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats/blob/d650a91e4535387e8d9c67a90e8dbaa557d29ed4/themes/index.js) under its [MIT license](LICENSE-stats.txt). GitFaces generates the cards locally without sending requests to the hosted stats service.
 
 ## Data and deployment
 

@@ -6,6 +6,7 @@ import "./studio.css";
 import "./discover.css";
 import "./editor.css";
 import "./gallery.css";
+import "./lab.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
@@ -32,4 +33,3 @@ export default function RootLayout({
     </html>
   );
 }
-import "./lab.css";

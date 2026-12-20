@@ -14,6 +14,8 @@ type CommandItem = {
 };
 
 const QUICK_ROUTES: CommandItem[] = [
+  {id:"cards",label:"Stats cards",description:"Download SVGs and copy Markdown",group:"Tools",href:"/tools/stats"},
+  {id:"inspiration",label:"Inspiration",description:"Profiles, design galleries and templates",group:"Pages",href:"/inspiration"},
   {id:"import",label:"Import README",description:"Open an existing file or public repository",group:"Tools",href:"/builder?tab=import"},
   {id:"designer",label:"AI designer",description:"Compose a layout using your own OpenAI key",group:"Tools",href:"/builder?tab=ai"},
   { id: "r-templates", label: "README Templates", description: "Preview and pick a profile README design", group: "Pages", href: "/templates" },

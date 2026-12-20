@@ -7,10 +7,11 @@ export function PublishReadme({
   username,
   markdown,
   sample,
+  label="Publish on GitHub",
 }: {
   username: string;
   markdown: string;
-  sample: boolean;
+  sample: boolean;label?:string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState({
@@ -62,7 +63,7 @@ export function PublishReadme({
     <>
       <button type="button" onClick={open} className="btn-green">
         <Github size={16} />
-        Publish on GitHub
+        {label}
       </button>
       <dialog className="publish" aria-labelledby="guideTitle" ref={dialog}>
         <div className="flex justify-between items-center">

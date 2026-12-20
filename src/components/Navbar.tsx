@@ -9,6 +9,7 @@ const items = [
   ["Templates", "/templates"],
   ["Portfolio", "/portfolio"],
   ["Custom studio", "/builder"],
+  ["Stats cards","/tools/stats"],["Inspiration","/inspiration"],
   ["Import README","/builder?tab=import"],["AI designer","/builder?tab=ai"],
   ["GitHub Wrapped", "/tools/github-wrapped"],
   ["Developer avatars", "/tools/avatars"],

@@ -27,7 +27,7 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
   const [name, input] = useState(sanitizeUsername(initial));
   const [requested, load] = useState(name);
   const [profile, set] = useState<ProfileData>(() =>
-    buildSampleProfile("octocat"),
+    buildSampleProfile("priyanshubishtme"),
   );
   const [theme, pick] = useState("tokyonight");
   const [repo, pin] = useState("");
@@ -130,12 +130,12 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
                   : profile.contributions.estimated
                     ? "GitHub · estimates included"
                     : "GitHub"}{" "}
-                / ${user}
+                / @{user}
               </span>
             </div>
             {broken === url ? (
               <p role="alert">
-                Could not render this card. Try another profile.
+                Could not render this card. <button onClick={()=>mark("")}>Retry</button>
               </p>
             ) : (
               <img
@@ -158,7 +158,7 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
               <Copy size={16} />
               {copied === local ? "Copied" : "Copy Markdown"}
             </button>
-            <PublishReadme username={user} markdown={md} sample={sample} />
+            <PublishReadme username={user} markdown={md} sample={sample} label="Export ZIP" />
           </div>
           <div className="labCode">
             <b>README.md</b>

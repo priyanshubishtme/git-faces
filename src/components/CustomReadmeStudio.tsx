@@ -23,10 +23,13 @@ import {
 } from "@/lib/types";
 import {DesignChat} from "./DesignChat"
 import {ImportPanel} from "./ImportPanel"
-import {design,readDesigns,presets,type Design} from "@/lib/design"
+import {cards} from "@/lib/chart-cards"
+import {statsThemes} from "@/lib/stats-themes"
+import {profileLayouts} from "@/lib/profile-layouts"
+import {savedDesign,readDesigns,presets,type Design} from "@/lib/design"
 import { escapeXml,sanitizeUsername } from "@/lib/utils";
 
-type BlockId = "snake"|"pulse"|"spotlight"|"imported"| "note"
+type BlockId = "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -53,6 +56,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "hero", label: "Hero Skin Card", desc: "Choose any profile illustration", enabled: true },
   {id:"snake",label:"Contribution snake",desc:"An animated sweep through 28 weeks of activity",enabled:false},
   {id:"pulse",label:"Activity pulse",desc:"A moving chart for the last 60 days",enabled:false},
+  ...(["pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
   {id:"spotlight",label:"Project cards",desc:"Three repositories side by side",enabled:false},
   {id:"imported",label:"Imported Markdown",desc:"Edit a file or public README in Import",enabled:false},
   {id:"note",label:"Personal note",desc:"Write your own section in Text & links",enabled:false},
@@ -98,7 +102,10 @@ const SKILL_CHOICES = [
   { id: "prisma", label: "Prisma" },
 ];
 
-export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPane,savedName }: { initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }) {
+export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPane,savedName,initialOptions={} }: { initialOptions?:{layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }) {
+  const {layout,widget,theme,repo,phrase}=initialOptions
+  const [cardColor,recolor]=useState(theme&&Object.hasOwn(statsThemes,theme)?theme:"")
+  const [pinName,pin]=useState(repo||"")
   const [usernameInput, setUsernameInput] = useState(initialUsername);
   const [profile, setProfile] = useState<ProfileData>(() =>
     buildSampleProfile(sanitizeUsername(initialUsername) || "priyanshubishtme"),
@@ -142,7 +149,9 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
   const [notice,setNotice]=useState("")
   const [selected,setSelected]=useState<string[]>([])
   const repos=selected.length?selected.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos.slice(0,5)
-  function applyLayout(layout:Design){
+  function applyLayout(layout:Design & {theme?:string;repo?:string}){
+    recolor(layout.theme&&Object.hasOwn(statsThemes,layout.theme)?layout.theme:"")
+    pin(layout.repo||"")
     setDesignName(layout.name)
     setHeroSlug(layout.hero);setAccent(layout.accent);setPalette(layout.palette)
     setCustomRole(layout.role);setTypingLine(layout.phrase);setTab("preview");setFilter("")
@@ -156,10 +165,16 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
     const list=readDesigns()
     setSaved(list)
     const current=list.find(d=>d.name===savedName)
+    const starter=profileLayouts.find(x=>x.owner===layout)
     if(current)applyLayout(current)
-  },[savedName])
+    else if(starter)applyLayout(starter.layout)
+    else if(widget&&Object.hasOwn(cards,widget)){
+      setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:b.id===widget})).sort((a,b)=>Number(b.enabled)-Number(a.enabled)))
+      if(widget==="typing"&&phrase)setTypingLine(phrase.slice(0,60))
+    }
+  },[savedName,layout,widget,phrase])
   function saveDesign(){
-    const parsed=design.safeParse({name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
+    const parsed=savedDesign.safeParse({theme:cardColor,repo:pinName,name:designName,hero:heroSlug,accent,palette,role:customRole,phrase:typingLine,
       blocks:blocks.filter(b=>b.enabled&&b.id!=="imported"&&b.id!=="note").map(b=>b.id)})
     if(!parsed.success){setNotice("Choose a block and use short plain text for the name, role and typing phrase.");return}
     const list=[parsed.data,...readDesigns().filter(d=>d.name!==parsed.data.name)].slice(0,12)
@@ -215,11 +230,13 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
   useEffect(()=>setBaseUrl(window.location.origin),[])
   const sampleQ = profile.source === "sample" ? "&mode=sample" : "";
 
+  const widgetQ=(path:string)=>sampleQ+(cardColor&&!autoDarkLight?"&theme="+encodeURIComponent(cardColor):"")+(path.includes("/pin/")&&profile.repos.some(r=>r.name===pinName)?"&repo="+encodeURIComponent(pinName):"")
   const makeImgTag = (path: string, alt: string) => {
+    const extra=path.startsWith("/api/widget/")?widgetQ(path):sampleQ
     if (!autoDarkLight) {
-      return `<img src="${baseUrl}${path}?palette=${palette}&accent=${accent}${sampleQ}" alt="${alt}" />`;
+      return `<img src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" alt="${alt}" />`;
     }
-    return `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}${path}?palette=dark&accent=${accent}${sampleQ}" />\n  <source media="(prefers-color-scheme: light)" srcset="${baseUrl}${path}?palette=warm&accent=${accent}${sampleQ}" />\n  <img alt="${alt}" src="${baseUrl}${path}?palette=${palette}&accent=${accent}${sampleQ}" />\n</picture>`;
+    return `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}${path}?palette=dark&accent=${accent}${extra}" />\n  <source media="(prefers-color-scheme: light)" srcset="${baseUrl}${path}?palette=warm&accent=${accent}${extra}" />\n  <img alt="${alt}" src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" />\n</picture>`;
   };
 
   const markdown = useMemo(() => {
@@ -228,7 +245,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
     for (const block of blocks) {
       if (!block.enabled) continue;
       switch (block.id) {
-        case "snake":case "pulse":case "spotlight":
+        case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
           parts.push(`<p align="center">\n  ${makeImgTag(`/api/widget/${block.id}/${encodeURIComponent(profile.login)}.svg`,block.label)}\n</p>`)
           break
         case "imported":parts.push(imported);break
@@ -240,7 +257,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
           break;
         case "typing":
           parts.push(
-            `<p align="center">\n  <img src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${sampleQ}" alt="${escapeXml(typingLine)}" />\n</p>`,
+            `<p align="center">\n  <img src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${widgetQ("typing")}" alt="${escapeXml(typingLine)}" />\n</p>`,
           );
           break;
         case "about":
@@ -335,7 +352,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
     parts.push(`---\n_Built with [GitFaces](${baseUrl})_`);
     return parts.join("\n\n");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected]);
+  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,cardColor,pinName]);
 
   const code=exportCode(markdown,baseUrl)
   async function copyMd() {
@@ -396,6 +413,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
 
       {/* Main split */}
       <div className="quickLayouts"><strong>Start with a layout</strong>{presets.map(d=><button key={d.name} onClick={()=>applyLayout(d)}>{d.name}</button>)}
+      <select aria-label="Community layouts" className="max-w-full text-sm" value="" onChange={e=>{const x=profileLayouts.find(p=>p.owner===e.target.value);if(x)applyLayout(x.layout)}}><option value="">More layouts…</option>{profileLayouts.map(p=><option key={p.owner} value={p.owner}>{p.layout.name}</option>)}</select>
       <button onClick={()=>setEditorPane("import")}>Import README</button>
       <button onClick={()=>setEditorPane("ai")}>✦ Design with AI</button></div>
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
@@ -443,6 +461,8 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
               </label>
             </div>
             <div className="flex flex-wrap gap-1.5">
+              {!autoDarkLight&&<label className="w-full text-sm">Stats card theme<select className="field" value={cardColor} onChange={e=>recolor(e.target.value)}><option value="">Match banner</option>{Object.keys(statsThemes).map(k=><option key={k}>{k}</option>)}</select></label>}
+              {blocks.some(b=>b.id==="pin"&&b.enabled)&&<label className="w-full text-sm">Pinned project<select className="field" value={pinName} onChange={e=>pin(e.target.value)}><option value="">First repository</option>{profile.repos.map(r=><option key={r.name}>{r.name}</option>)}</select></label>}
               {(["dark", "light", "terminal", "jewel", "warm"] as PaletteId[]).map((p) => (
                 <button
                   key={p}
@@ -670,7 +690,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
                           return (
                             <img
                               key="typing"
-                              src={`/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${sampleQ}`}
+                              src={`/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${widgetQ("typing")}`}
                               alt={typingLine}
                               className="w-full rounded-[6px]"
                             />
@@ -710,7 +730,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
                             </div>
                           ) : null;
                         case "imported":case "note":return <pre key={b.id} className="whitespace-pre-wrap break-words text-xs">{b.id==="imported"?imported:note}</pre>
-                        case "snake":case "pulse":case "spotlight":
+                        case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
                         case "stats":
                         case "streak":
                         case "languages":
@@ -719,7 +739,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
                           return (
                             <img
                               key={b.id}
-                              src={`/api/widget/${b.id}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${sampleQ}`}
+                              src={`/api/widget/${b.id}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${widgetQ("/"+b.id+"/")}`}
                               alt={b.label}
                               className="max-w-full mx-auto rounded-[6px]"
                             />

@@ -162,6 +162,31 @@ try {
     await site.file("index.html").async("string"),
     /A custom portfolio headline/,
   );
+  await page.goto("/tools/stats");
+  await page.getByRole("combobox", { name: "Component" }).selectOption("ring");
+  await button("dracula").click();
+  const [svgFile] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByText("Download SVG", { exact: true }).click(),
+  ]);
+  assert.equal(svgFile.suggestedFilename(), "ring.svg");
+  const svg = await readFile(await svgFile.path(), "utf8");
+  assert.match(svg, /Language wheel/);
+  assert.match(svg, /#282a36/);
+  await button("Export ZIP").click();
+  const bundle = await download("Download ZIP");
+  assert.equal(await bundle.file("gitfaces/card-1.svg").async("string"), svg);
+  assert.match(
+    await bundle.file("README.md").async("string"),
+    /gitfaces\/card-1.svg/,
+  );
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByText("Open in Custom Studio").click();
+  await page.waitForSelector('img[src*="/widget/ring/"][src*="theme=dracula"]');
+  await page.goto("/inspiration");
+  await page.getByRole("searchbox").fill("cassidoo");
+  await page.getByText("Use layout →", { exact: true }).click();
+  await page.waitForSelector('img[src*="/skin/editorial-zine/"]');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await button("Toggle menu").click();
@@ -179,6 +204,9 @@ try {
     "/signin",
     "/tools/github-wrapped",
     "/tools/avatars",
+    "/tools/stats",
+    "/inspiration",
+    "/inspiration?group=Portfolio",
     "/tools/readme-agent",
     "/blog",
     "/learn/portfolio-tutorial",

@@ -11,6 +11,7 @@ export const widgets = [
   "streak",
   "languages",
   "heatmap",
+  "overview","pin","rhythm","ring",
   "snake",
   "pulse",
   "spotlight",
@@ -90,10 +91,11 @@ export const presets: Design[] = [
     phrase: "Built in public",
   },
 ];
-export function readDesigns(): Design[] {
+export const savedDesign=design.extend({theme:z.string().max(60).optional(),repo:z.string().max(100).optional()})
+export function readDesigns(): z.infer<typeof savedDesign>[] {
   try {
     return z
-      .array(design)
+      .array(savedDesign)
       .max(12)
       .parse(JSON.parse(localStorage.getItem("gitfaces_designs") || "[]"));
   } catch {
