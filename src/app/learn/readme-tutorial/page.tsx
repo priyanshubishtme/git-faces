@@ -12,7 +12,7 @@ const STEPS = [
   {
     num: "02",
     title: "Pick a skin or assemble custom blocks",
-    body: "Start from any of 17 pre-built SVG skins in Templates, or open Custom Studio to mix stats, streaks, language bars, typing headers, tech stack icons, and diagrams.",
+    body: "Start from a free SVG design in Templates, or open Custom Studio to mix stats, streaks, language bars, typing headers, tech stack icons, and diagrams.",
     img: "/api/widget/stats/octocat.svg?palette=dark&accent=copper&mode=sample",
     alt: "Example dynamic GitHub stats SVG widget",
   },

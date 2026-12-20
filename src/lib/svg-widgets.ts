@@ -1,8 +1,10 @@
+import {activityArt} from "./activity-art.ts";
 import { resolveTheme } from "./palettes.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml, formatCompact, truncate } from "./utils.ts";
 
 export type WidgetType =
+  | "snake" | "pulse" | "spotlight"
   | "stats"
   | "streak"
   | "languages"
@@ -38,6 +40,7 @@ export function renderWidgetSvg(
   const login = escapeXml(profile.login);
 
   switch (type) {
+    case "snake": case "pulse": case "spotlight": return activityArt(type,profile,t)
     case "stats": {
       const { grade, pct } = computeGrade(profile);
       const circ = 2 * Math.PI * 36;

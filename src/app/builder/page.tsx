@@ -1,3 +1,4 @@
+import {Faq} from "@/components/Faq"
 import { CustomReadmeStudio } from "@/components/CustomReadmeStudio";
 
 export default async function CustomBuilderPage({
@@ -6,5 +7,5 @@ export default async function CustomBuilderPage({
   searchParams: Promise<{ u?: string }>;
 }) {
   const params = await searchParams;
-  return <CustomReadmeStudio initialUsername={params.u || ""} />;
+  return <><CustomReadmeStudio initialUsername={params.u || ""} /><Faq kind="readme"/></>
 }

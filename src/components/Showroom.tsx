@@ -1,66 +1,112 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { README_SKINS, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 
+const picks = [
+  "aurora-veil",
+  "vinyl-sleeve",
+  "pixel-studio",
+  "mission-patch",
+  "star-atlas",
+  "risograph-poster",
+  "neon-pulse-banner",
+  "boarding-pass",
+  "night-city",
+];
+const featured = picks.map((slug) =>
+  README_SKINS.find((s) => s.slug === slug)!,
+);
 export function Showroom() {
   const [portfolio, setPortfolio] = useState(false);
+  const [start, setStart] = useState(0);
+  const items = portfolio ? PORTFOLIO_SKINS : featured;
+  const move = (delta: number) =>
+    setStart((start + delta + items.length) % items.length);
   return (
-    <section className="wrap showroom">
+    <section className="wrap showroom" id="featured">
       <div className="showHead">
         <h2>Featured templates</h2>
         <div className="tabs">
-          <button aria-pressed={!portfolio} onClick={() => setPortfolio(false)}>
-            README
+          {["README", "Portfolio"].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={portfolio === !!i}
+              onClick={() => {
+                setPortfolio(!!i);
+                setStart(0);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="slide">
+          <button aria-label="Previous templates" onClick={() => move(-3)}>
+            <ChevronLeft size={17} />
           </button>
-          <button aria-pressed={portfolio} onClick={() => setPortfolio(true)}>
-            Portfolio
+          <button aria-label="Next templates" onClick={() => move(3)}>
+            <ChevronRight size={17} />
           </button>
         </div>
-        <Link href={portfolio ? "/portfolio" : "/templates"}>
-          View all <ArrowRight size={16} />
-        </Link>
       </div>
-      <div className="tiles">
-        {(portfolio
-          ? PORTFOLIO_SKINS.slice(0, 3)
-          : [README_SKINS[0], README_SKINS[14], README_SKINS[8]]
-        ).map((s) => (
-          <Link
-            key={s.slug}
-            href={
-              portfolio
-                ? "/portfolio/template/" + s.slug
-                : "/templates?skin=" + s.slug
-            }
-          >
-            <div className="tile">
-              {portfolio ? (
-                <PortfolioMiniPreview
-                  skin={PORTFOLIO_SKINS.find((p) => p.slug === s.slug)!}
-                />
-              ) : (
-                <img
-                  alt={s.name}
-                  src={
-                    "/api/skin/" +
-                    s.slug +
-                    "/octocat.svg?palette=" +
-                    ("previewTheme" in s ? s.previewTheme : "dark") +
-                    "&accent=copper&mode=sample"
-                  }
-                />
-              )}
-            </div>
-            <strong>
-              {s.name}
-              <ArrowUpRight size={17} />
-            </strong>
-          </Link>
-        ))}
+      <div className="tiles" aria-live="polite">
+        {[0, 1, 2].map((i) => {
+          const item = items[(start + i) % items.length];
+          return (
+            <Link
+              key={item.slug}
+              href={
+                item.kind === "portfolio"
+                  ? "/portfolio/template/" + item.slug
+                  : "/templates?skin=" + item.slug
+              }
+            >
+              <div className={"tile " + (portfolio ? "miniSite" : "")}>
+                {item.kind === "portfolio" ? (
+                  <PortfolioMiniPreview skin={item} />
+                ) : (
+                  <img
+                    alt={item.name}
+                    src={
+                      "/api/skin/" +
+                      item.slug +
+                      "/octocat.svg?palette=" +
+                      item.previewTheme +
+                      "&accent=copper&mode=sample"
+                    }
+                  />
+                )}
+              </div>
+              <div className="tileInfo">
+                <strong>{item.name}</strong>
+                <p>
+                  {item.kind === "portfolio"
+                    ? item.style
+                    : item.animated
+                      ? "Animated"
+                      : "Static"}
+                </p>
+                <ArrowUpRight size={18} />
+              </div>
+            </Link>
+          );
+        })}
       </div>
+      <Link
+        className="btn-secondary browseAll"
+        href={portfolio ? "/portfolio" : "/templates"}
+      >
+        Explore all {portfolio ? PORTFOLIO_SKINS.length : README_SKINS.length}{" "}
+        {portfolio ? "portfolios" : "templates"} <ArrowRight size={16} />
+      </Link>
     </section>
   );
 }

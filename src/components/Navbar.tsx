@@ -85,7 +85,7 @@ export function Navbar() {
               </button>
               {tools && <div className="dropdown">{links.slice(3)}</div>}
             </div>
-            <Link href="/pricing">Pricing</Link>
+            <Link href="/#pricing">Pricing</Link>
           </nav>
           <div className="actions">
             <button

@@ -6,7 +6,7 @@ import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
 const ALLOWED: Set<WidgetType> = new Set([
-  "stats",
+  "stats","snake","pulse","spotlight",
   "streak",
   "languages",
   "typing",

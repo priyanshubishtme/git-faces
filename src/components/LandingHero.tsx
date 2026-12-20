@@ -20,10 +20,6 @@ export function LandingHero() {
     <section className="hero">
       <div className="wrap intro">
         <div className="pitch">
-          <div className="eyebrow">
-            <span />
-            Developer identity studio
-          </div>
           <h1>
             Your GitHub,
             <br />
@@ -56,7 +52,7 @@ export function LandingHero() {
             </button>
           </form>
           <div className="alternate">
-            <a href="/templates">
+            <a href="#featured">
               Explore templates <ArrowUpRight size={15} />
             </a>
             <i />
