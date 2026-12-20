@@ -57,8 +57,8 @@ export default function Home() {
           <div className="snakeStage">
             <img
               loading="lazy"
-              src="/api/widget/snake/octocat.svg?palette=dark&accent=green&mode=sample"
-              alt="A snake moves through a sample contribution graph"
+              src="/api/widget/snake/priyanshubishtme.svg?palette=dark&accent=green"
+              alt="A snake moves through a public contribution graph"
             />
           </div>
         </div>

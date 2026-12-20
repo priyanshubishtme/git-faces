@@ -78,9 +78,9 @@ export function Showroom() {
                     src={
                       "/api/skin/" +
                       item.slug +
-                      "/octocat.svg?palette=" +
+                      "/priyanshubishtme.svg?palette=" +
                       item.previewTheme +
-                      "&accent=copper&mode=sample"
+                      "&accent=copper"
                     }
                   />
                 )}

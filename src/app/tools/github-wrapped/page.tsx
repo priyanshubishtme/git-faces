@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "@/components/LiveProfile";
 import type { ProfileData } from "@/lib/types";
 import { formatCompact, sanitizeUsername } from "@/lib/utils";
 
-export default function GithubWrappedPage() {
+export default function GithubWrappedPage(){return <LiveProfile>{data=><Report data={data}/>}</LiveProfile>}
+function Report({data}:{data:ProfileData}){
   const [input, setInput] = useState("");
-  const [profile, setProfile] = useState<ProfileData>(() => buildSampleProfile("priyanshubishtme"));
+  const [profile, setProfile] = useState<ProfileData>(data);
   const [loading, setLoading] = useState(false);
 
   const [error,setError]=useState(false)
@@ -53,13 +54,13 @@ export default function GithubWrappedPage() {
       </div>
       <section className="grid gap-3">
         <div className="flex flex-wrap gap-3 justify-between items-center">
-          <strong>@{profile.login} {profile.contributions.estimated?"· Estimated activity":""}</strong>
-          <a className="btn-secondary" download={profile.login+"-snake.svg"} href={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green${profile.source==="sample"?"&mode=sample":""}`}>Download snake SVG ↓</a>
+          <strong>@{profile.login} </strong>
+          <a className="btn-secondary" download={profile.login+"-snake.svg"} href={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`}>Download snake SVG ↓</a>
         </div>
-        <img src={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green${profile.source==="sample"?"&mode=sample":""}`} className="w-full rounded-xl" alt="Animated contribution calendar"/>
+        <img src={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`} className="w-full rounded-xl" alt="Animated contribution calendar"/>
       </section>
       {error&&<p role="alert">Could not load your account. Check the username and try again.</p>}
-      {profile.source==="sample"&&<p className="micro-label">Sample report</p>}
+      
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-[#0A0A0A] text-[#FBF6EC] p-6 rounded-[4px] flex flex-col justify-between min-h-[220px]">

@@ -6,12 +6,12 @@ import { Github, Download, X } from "lucide-react";
 export function PublishReadme({
   username,
   markdown,
-  sample,
-  label="Publish on GitHub",
+
+  label="Export README",
 }: {
   username: string;
   markdown: string;
-  sample: boolean;label?:string;
+  label?:string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState({
@@ -30,6 +30,7 @@ export function PublishReadme({
     });
     dialog.current?.showModal();
   }
+  const [daily,auto]=useState(true)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   async function bundle() {
@@ -37,6 +38,10 @@ export function PublishReadme({
     setError(false);
     try {
       const { readmeBundle } = await import("@/lib/readme-bundle");
+      const refresh=daily?{username,kit:await fetch("/api/refresh-kit").then(async res=>{
+        if(!res.ok)throw Error()
+        return res.json()
+      })}:undefined
       const bytes = await readmeBundle(
         markdown,
         location.origin,
@@ -44,7 +49,7 @@ export function PublishReadme({
           const res = await fetch(url);
           if (!res.ok) throw Error();
           return res.text();
-        },
+        },refresh,
       );
       const link = document.createElement("a");
       link.download = username + "-readme.zip";
@@ -68,7 +73,7 @@ export function PublishReadme({
       <dialog className="publish" aria-labelledby="guideTitle" ref={dialog}>
         <div className="flex justify-between items-center">
           <h2 id="guideTitle" className="text-2xl">
-            Publish your README
+            Export your README
           </h2>
           <button
             type="button"
@@ -78,12 +83,7 @@ export function PublishReadme({
             <X size={20} />
           </button>
         </div>
-        {sample && (
-          <p role="status">
-            This preview uses sample data. Load your username before publishing
-            your own profile.
-          </p>
-        )}
+        <label className="daily"><input type="checkbox" checked={daily} onChange={e=>auto(e.target.checked)}/><span><strong>Update daily with GitHub Actions</strong><br/>Refresh GitFaces artwork and generated statistics in your repository. No personal key or GitFaces hosting required.</span></label>
         <div className="mt-4 text-sm">
           <strong>Review your export</strong>
           <div>README.md · {review.count} local SVG files</div>
@@ -100,35 +100,11 @@ export function PublishReadme({
             </p>
           )}
         </div>
-        <pre className="my-3 rounded-xl bg-zinc-900 text-white p-4 text-xs overflow-auto">{`${username}/${username}\n${review.count ? "├── README.md\n└── gitfaces/\n    └── card-1.svg …" : "└── README.md"}`}</pre>
-        <ol className="list-decimal pl-5 grid gap-4 my-5">
-          <li>
-            Download and unzip your README and its SVG artwork. The images are a
-            snapshot that works without a GitFaces server.
-          </li>
-          <li>
-            Open your public{" "}
-            <b>
-              {username}/{username}
-            </b>{" "}
-            repository or{" "}
-            <a
-              href={"https://github.com/new?name=" + username}
-              target="_blank"
-              rel="noreferrer"
-            >
-              create it on GitHub
-            </a>
-            .
-          </li>
-          <li>
-            Choose <b>Add file → Upload files</b>. Drop the extracted contents
-            into the repository root, keeping the gitfaces folder intact.
-          </li>
-          <li>
-            Review any changes to README.md and choose a new branch to open a
-            pull request.
-          </li>
+        <pre className="my-3 rounded-xl bg-zinc-900 text-white p-4 text-xs overflow-auto">{[username+"/"+username,"├── README.md","├── gitfaces/",daily?"└── .github/workflows/gitfaces.yml":""].join("\n")}</pre>
+        <ol className="list-decimal pl-5 grid gap-3 my-5 text-sm">
+        <li>Extract the ZIP. Review the files before replacing an existing README.</li>
+        <li>When ready, add the contents to the root of <b>{username}/{username}</b> on the default branch. {daily&&"Include the hidden .github folder."}</li>
+        <li>{daily?"Allow Actions to write repository contents. The workflow checks daily at 04:17 UTC and commits changed files. Run Refresh GitFaces manually for an immediate check.":"This export is a snapshot. Export again to refresh it."}</li>
         </ol>
         {error && (
           <p role="alert">

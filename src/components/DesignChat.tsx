@@ -112,12 +112,12 @@ export function DesignChat({ apply }: { apply: (d: Design) => void }) {
               src={
                 "/api/skin/" +
                 layout.hero +
-                "/octocat.svg?mode=sample&palette=" +
+                "/priyanshubishtme.svg?palette=" +
                 layout.palette +
                 "&accent=" +
                 layout.accent
               }
-              alt="Sample design"
+              alt="Proposed design"
             />
             <p>{layout.blocks.join(" → ")}</p>
             <button

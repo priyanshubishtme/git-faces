@@ -6,12 +6,8 @@ export async function GET(
   context: { params: Promise<{ username: string }> },
 ) {
   const { username } = await context.params;
-  const allowFallback = request.nextUrl.searchParams.get("fallback") === "1";
-
   try {
-    const profile = await getGithubProfile(username, {
-      allowSampleFallback: allowFallback,
-    });
+    const profile=await getGithubProfile(username)
     return NextResponse.json(profile, {
       headers: {
         "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",

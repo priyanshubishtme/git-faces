@@ -12,7 +12,7 @@ import {
   Download,
   SlidersHorizontal,
 } from "lucide-react";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "@/components/LiveProfile";
 import { README_SKINS } from "@/lib/skin-catalog";
 import {
   ACCENT_TOKENS,
@@ -64,7 +64,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "about", label: "About & Current Focus", desc: "Short bio, role, location, currently building", enabled: true },
   { id: "social", label: "Social Link Badges", desc: "Clean Shields.io contact pills", enabled: true },
   { id: "skills", label: "Tech Stack Icons", desc: "Vector grid via skillicons.dev", enabled: true },
-  { id: "stats", label: "GitHub Stats & Rank", desc: "Stars, commits, PRs, repos & grade ring", enabled: true },
+  { id: "stats", label: "GitHub stats", desc: "Stars, contributions and active days", enabled: true },
   { id: "streak", label: "Contribution Streak", desc: "Current streak, best streak & total", enabled: true },
   { id: "languages", label: "Most Used Languages", desc: "Real language share bar & breakdown", enabled: true },
   { id: "heatmap", label: "Contribution Heatmap", desc: "Last 40 weeks of commit density", enabled: false },
@@ -102,14 +102,16 @@ const SKILL_CHOICES = [
   { id: "prisma", label: "Prisma" },
 ];
 
-export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPane,savedName,initialOptions={} }: { initialOptions?:{layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }) {
+type Props={ initialOptions?:{layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }
+export function CustomReadmeStudio(props:Props){
+return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
+}
+function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName,initialOptions={} }: Props & {data:ProfileData}) {
   const {layout,widget,theme,repo,phrase}=initialOptions
   const [cardColor,recolor]=useState(theme&&Object.hasOwn(statsThemes,theme)?theme:"")
   const [pinName,pin]=useState(repo||"")
-  const [usernameInput, setUsernameInput] = useState(initialUsername);
-  const [profile, setProfile] = useState<ProfileData>(() =>
-    buildSampleProfile(sanitizeUsername(initialUsername) || "priyanshubishtme"),
-  );
+  const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
+  const [profile, setProfile] = useState<ProfileData>(data);
   const [loading, setLoading] = useState(false);
 
   const [palette, setPalette] = useState<PaletteId>("dark");
@@ -201,10 +203,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
     }
   }
 
-  useEffect(() => {
-    if (initialUsername) loadUser(initialUsername);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialUsername]);
+
 
   function toggleBlock(id: BlockId) {
     if(id==="imported"&&!imported){setEditorPane("import");return}
@@ -228,11 +227,11 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
 
   const [baseUrl,setBaseUrl]=useState("")
   useEffect(()=>setBaseUrl(window.location.origin),[])
-  const sampleQ = profile.source === "sample" ? "&mode=sample" : "";
 
-  const widgetQ=(path:string)=>sampleQ+(cardColor&&!autoDarkLight?"&theme="+encodeURIComponent(cardColor):"")+(path.includes("/pin/")&&profile.repos.some(r=>r.name===pinName)?"&repo="+encodeURIComponent(pinName):"")
+
+  const widgetQ=(path:string)=>(cardColor&&!autoDarkLight?"&theme="+encodeURIComponent(cardColor):"")+(path.includes("/pin/")&&profile.repos.some(r=>r.name===pinName)?"&repo="+encodeURIComponent(pinName):"")
   const makeImgTag = (path: string, alt: string) => {
-    const extra=path.startsWith("/api/widget/")?widgetQ(path):sampleQ
+    const extra=path.startsWith("/api/widget/")?widgetQ(path):""
     if (!autoDarkLight) {
       return `<img src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" alt="${alt}" />`;
     }
@@ -376,7 +375,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
   return (
     <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 pb-20">
       {failure&&<p role="alert">{failure}</p>}
-      {profile.source==="sample"&&<p className="badge mb-4">Sample preview</p>}
+      
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-[var(--hairline)]">
         <div className="grid gap-2">
           <div className="flex items-center gap-2.5">
@@ -444,7 +443,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
           </div>
 
           <div hidden={editorPane!=="ai"}><DesignChat apply={applyLayout}/></div>
-          {editorPane==="import"&&<ImportPanel user={profile.source==="sample"?"":profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);enable("imported");setNotice("Markdown added. Review it in Code before exporting.")}}/>}
+          {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);enable("imported");setNotice("Markdown added. Review it in Code before exporting.")}}/>}
           {editorPane==="components"&&<>
           <div className="grid gap-3 pb-4 border-b border-[var(--hairline)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -627,7 +626,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
         <section id="preview" className="grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
-              <PublishReadme username={profile.login} markdown={markdown} sample={profile.source==="sample"}/>
+              <PublishReadme username={profile.login} markdown={markdown}/>
               <button type="button" onClick={copyMd} className="btn-secondary text-[13px]">
                 {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? "Copied" : "Copy Markdown"}
@@ -637,12 +636,12 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
               </button>
             </div>
 
-            <Link href={profile.source==="sample"?"/templates":"/templates?u="+profile.login} className="font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)]">
+            <Link href={"/templates?u="+profile.login} className="font-mono text-[11px] text-[var(--ink-mute)] hover:text-[var(--ink)]">
               ← Back to template gallery
             </Link>
           </div>
 
-          {code!==markdown&&<small className="exportHint">Upload the gitfaces folder from the ZIP with your Markdown. External badges may need a connection.</small>}
+          <small className="exportHint">Choose Export README for daily updates. Markdown alone needs the matching SVG files.</small>
           <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
               <span className="font-mono text-[12px] text-[#8B949E]">
@@ -681,7 +680,7 @@ export function CustomReadmeStudio({ initialUsername = "",initialSkin,initialPan
                           return (
                             <img
                               key="hero"
-                              src={`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${sampleQ}`}
+                              src={`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}`}
                               alt="Hero skin"
                               className="w-full rounded-[6px]"
                             />

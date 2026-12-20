@@ -156,7 +156,7 @@ export function PortfolioGallery({
               >
                 <PortfolioMiniPreview
                   skin={tpl}
-                  username={initialUsername || "octocat"}
+                  username={initialUsername || "priyanshubishtme"}
                 />
                 <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute inset-0 bg-black/40 flex items-center justify-center">
                   <span className="bg-[#FBF6EC] text-[var(--ink)] px-4 py-2 rounded-[4px] text-[12px] font-mono uppercase tracking-[0.06em]">

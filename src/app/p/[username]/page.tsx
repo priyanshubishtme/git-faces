@@ -1,4 +1,3 @@
-import { buildSampleProfile } from "@/lib/sample-profile";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getGithubProfile } from "@/lib/github";
@@ -14,16 +13,12 @@ export default async function LivePortfolioPage({
   searchParams: Promise<{
     template?: string;
     tone?: string;
-    sample?: string;
     goal?: string;
   }>;
 }) {
   const { username } = await params;
   const sp = await searchParams;
-  const profile =
-    sp.sample === "1"
-      ? buildSampleProfile(username)
-      : await getGithubProfile(username).catch(() => null);
+  const profile = await getGithubProfile(username).catch(() => null);
   if (!profile) notFound();
   const skin = getPortfolioSkin(sp.template || "kinetic-editorial");
   if (!skin) notFound();
@@ -50,7 +45,7 @@ export default async function LivePortfolioPage({
     <>
       <div className="wrap py-3 flex justify-between gap-4 text-sm">
         <span>
-          {profile.source === "sample" ? "Sample · " : ""}@{profile.login}
+          @{profile.login}
         </span>
         <Link
           href={`/portfolio/builder?u=${encodeURIComponent(profile.login)}&template=${skin.slug}`}

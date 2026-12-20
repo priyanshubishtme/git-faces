@@ -92,7 +92,7 @@ export default async function PortfolioTemplateDetailPage({
         </div>
 
         <div className="rounded-[6px] border border-[var(--ink)] overflow-hidden aspect-[16/12]">
-          <PortfolioMiniPreview skin={template} username={prefill || "octocat"} />
+          <PortfolioMiniPreview skin={template} username={prefill || "priyanshubishtme"} />
         </div>
       </div>
     </div>

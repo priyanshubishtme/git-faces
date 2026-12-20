@@ -32,7 +32,7 @@ const portfolio = [
   ],
   [
     "Do I need to connect GitHub?",
-    "A public username is enough. You can try a sample profile first. GitFaces does not need write access to create your portfolio.",
+    "A public username is enough. GitFaces does not need write access to create your portfolio.",
   ],
 ];
 const home = [
@@ -42,7 +42,7 @@ const home = [
   ],
   [
     "Can I try a template before signing in?",
-    "Yes. Browse sample designs or type any public GitHub username. My profile remembers your preferred username on this device.",
+    "Yes. Browse designs or type any public GitHub username. My profile remembers your preferred username on this device.",
   ],
   readme[0],
   readme[2],

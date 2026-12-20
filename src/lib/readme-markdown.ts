@@ -23,7 +23,7 @@ export function buildReadmeMarkdown(params: {
   } = params;
 
   const skin = getReadmeSkin(slug);
-  const svgUrl = `${baseUrl.replace(/\/$/, "")}/api/skin/${slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${profile.source==="sample"?"&mode=sample":""}`;
+  const svgUrl = `${baseUrl.replace(/\/$/, "")}/api/skin/${slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}`;
 
   const topRepos = profile.repos.slice(0, 5);
   const repoRows = topRepos
@@ -61,7 +61,7 @@ export function buildReadmeMarkdown(params: {
   }
 
   if (params.layout==="cards"&&topRepos.length) {
-    lines.push("","### Selected repositories","",`<img src="${baseUrl}/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}${profile.source==="sample"?"&mode=sample":""}" alt="Project cards" />`,"",topRepos.slice(0,3).map(r=>`[${r.name}](${r.url})`).join(" · "))
+    lines.push("","### Selected repositories","",`<img src="${baseUrl}/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}" alt="Project cards" />`,"",topRepos.slice(0,3).map(r=>`[${r.name}](${r.url})`).join(" · "))
   }else if(params.layout==="list"&&topRepos.length){
     lines.push("","### Selected repositories","",...topRepos.map(r=>`- [${r.name}](${r.url}) — ${r.description||r.language||"Code"}`))
   }else if (topRepos.length > 0) {

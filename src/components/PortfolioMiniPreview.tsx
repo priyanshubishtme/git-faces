@@ -1,21 +1,18 @@
+"use client"
 import type { PortfolioSkinMeta } from "@/lib/types";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "./LiveProfile"
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
 export function PortfolioMiniPreview({
   skin,
-  username = "octocat",
+  username = "priyanshubishtme",
 }: {
   skin: PortfolioSkinMeta;
   username?: string;
 }) {
-  const html = buildStaticPortfolioHtml({
-    profile: buildSampleProfile(username),
-    slug: skin.slug,
-  });
-  return (
+  return <LiveProfile username={username} mini>{profile=>(
     <iframe
-      title={skin.name + " sample"}
+      title={skin.name + " preview"}
       aria-hidden="true"
       tabIndex={-1}
       sandbox=""
@@ -29,7 +26,7 @@ export function PortfolioMiniPreview({
         pointerEvents: "none",
         border: 0,
       }}
-      srcDoc={html}
+      srcDoc={buildStaticPortfolioHtml({profile,slug:skin.slug})}
     />
-  );
+  )}</LiveProfile>
 }

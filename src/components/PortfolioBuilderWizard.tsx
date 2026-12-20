@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Check,
   Download,
@@ -11,7 +11,7 @@ import {
   Tablet,
 } from "lucide-react";
 import { buildStaticPortfolioHtml,rewriteCopyByToneAndGoal } from "@/lib/portfolio-generator";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "@/components/LiveProfile";
 import { getPortfolioSkin, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import type { Goal, ProfileData, Tone } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
@@ -37,18 +37,20 @@ const TONES: Array<{ id: Tone; label: string }> = [
   { id: "founder", label: "Founder" },
 ];
 
-export function PortfolioBuilderWizard({
-  initialUsername = "",
-  initialTemplate = "kinetic-editorial",
-}: {
+type Props={
   initialUsername?: string;
   initialTemplate?: string;
-}) {
+}
+export function PortfolioBuilderWizard(props:Props){
+return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
+}
+function Workbench({data,
+  initialUsername = "",
+  initialTemplate = "kinetic-editorial",
+}: Props & {data:ProfileData}) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [usernameInput, setUsernameInput] = useState(initialUsername);
-  const [profile, setProfile] = useState<ProfileData>(() =>
-    buildSampleProfile(sanitizeUsername(initialUsername) || "priyanshubishtme"),
-  );
+  const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
+  const [profile, setProfile] = useState<ProfileData>(data);
   const [loadingProfile, setLoadingProfile] = useState(false);
 
   const [templateSlug, setTemplateSlug] = useState(() =>
@@ -87,12 +89,7 @@ export function PortfolioBuilderWizard({
     }
   }
 
-  useEffect(() => {
-    if (initialUsername) {
-      loadGithub(initialUsername);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialUsername]);
+
 
   async function handleDownloadZip() {
     setFailure("");setExporting(true);
@@ -103,7 +100,7 @@ export function PortfolioBuilderWizard({
         body: JSON.stringify({
           username: profile.login,
           slug: templateSlug,
-          sample:profile.source==="sample",
+          
           customHeadline,customIntro,availability,showRepos,showLanguages,showStats,
           tone,
           goal,
@@ -132,7 +129,7 @@ export function PortfolioBuilderWizard({
   return (
     <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-24 pb-20">
       {failure&&<p role="alert">{failure}</p>}
-      {profile.source==="sample"&&<p className="badge mb-4">Sample preview</p>}
+      
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
         <div>
           <span className="micro-label text-[var(--accent)]">Portfolio builder</span>
@@ -355,7 +352,7 @@ export function PortfolioBuilderWizard({
                   <Download className="w-4 h-4" />
                   {exporting ? "Building ZIP…" : "Download ZIP (offline static site)"}
                 </button>
-                <Link href={`/p/${encodeURIComponent(profile.login)}?template=${templateSlug}&tone=${tone}&goal=${goal}${profile.source==="sample"?"&sample=1":""}`} target="_blank" className="btn-green">
+                <Link href={`/p/${encodeURIComponent(profile.login)}?template=${templateSlug}&tone=${tone}&goal=${goal}`} target="_blank" className="btn-green">
                   <Globe size={16}/> Open live profile ↗
                 </Link>
                 <p className="text-sm text-ink-mute">The live link uses public profile data and your template, goal and tone. Download the ZIP to keep your custom text and section choices.</p>

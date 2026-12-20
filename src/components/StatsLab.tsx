@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Copy, Download, ArrowUpRight } from "lucide-react";
 import { cards, type CardId } from "@/lib/chart-cards";
 import { statsThemes } from "@/lib/stats-themes";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "@/components/LiveProfile";
 import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
@@ -20,15 +20,17 @@ const featured = [
   "merko",
   "synthwave",
 ];
-export function StatsLab({ initial, card }: { initial: string; card: string }) {
+type Props={ initial: string; card: string }
+export function StatsLab(props:Props){
+return <LiveProfile username={props.initial}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
+}
+function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   const [id, choose] = useState<CardId>(
     Object.hasOwn(cards, card) ? (card as CardId) : "overview",
   );
-  const [name, input] = useState(sanitizeUsername(initial));
-  const [requested, load] = useState(name);
-  const [profile, set] = useState<ProfileData>(() =>
-    buildSampleProfile("priyanshubishtme"),
-  );
+  const [name, input] = useState(sanitizeUsername(initial||data.login));
+  const [requested, load] = useState("");
+  const [profile, set] = useState<ProfileData>(data);
   const [theme, pick] = useState("tokyonight");
   const [repo, pin] = useState("");
   const [phrase, type] = useState("Hello, I build things for the web.");
@@ -65,11 +67,11 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
       });
     return () => controller.abort();
   }, [requested]);
-  const sample = profile.source === "sample";
+
   const user = profile.login;
   function endpoint(key: CardId) {
     const query = new URLSearchParams({ theme });
-    if (sample) query.set("mode", "sample");
+    
     if (key === "pin" && repo) query.set("repo", repo);
     if (key === "typing") query.set("text", phrase);
     return `/api/widget/${key}/${user}.svg?${query}`;
@@ -125,11 +127,7 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
             <div>
               <b>{cards[id][0]}</b>
               <span>
-                {sample
-                  ? "Sample data"
-                  : profile.contributions.estimated
-                    ? "GitHub · estimates included"
-                    : "GitHub"}{" "}
+                {"GitHub"}{" "}
                 / @{user}
               </span>
             </div>
@@ -158,7 +156,7 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
               <Copy size={16} />
               {copied === local ? "Copied" : "Copy Markdown"}
             </button>
-            <PublishReadme username={user} markdown={md} sample={sample} label="Export ZIP" />
+            <PublishReadme username={user} markdown={md} label="Export ZIP" />
           </div>
           <div className="labCode">
             <b>README.md</b>
@@ -180,9 +178,7 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
               </div>
               <p>
                 Returns image/svg+xml. Local URLs only work on this machine.
-                Hosted cards can be cached for an hour. Stars cover up to 100
-                recently pushed repositories. Without GitHub contribution
-                access, activity is estimated. A grade is a GitFaces score.
+                GitHub data is cached for an hour. Languages count public repositories by primary language. Activity comes from GitHub’s calendar.
               </p>
             </details>
           </div>
@@ -266,7 +262,7 @@ export function StatsLab({ initial, card }: { initial: string; card: string }) {
               new URLSearchParams({
                 widget: id,
                 theme,
-                ...(!sample ? { u: user } : {}),
+                u:user,
                 ...(id === "pin" ? { repo } : {}),
                 ...(id === "typing" ? { phrase } : {}),
               })

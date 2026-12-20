@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  outputFileTracingIncludes: { "/api/skin/**": ["./src/artwork/*"] },
+  outputFileTracingIncludes: { "/api/refresh-kit":["./refresh/*","./src/lib/*.ts","./src/artwork/*","./LICENSE-stats.txt"],"/api/skin/**": ["./src/artwork/*"] },
   async headers() {
     return [
       {

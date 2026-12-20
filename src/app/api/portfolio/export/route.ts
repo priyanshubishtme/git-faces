@@ -3,7 +3,6 @@ import JSZip from "jszip";
 import { z } from "zod";
 import { getGithubProfile } from "@/lib/github";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
-import { buildSampleProfile } from "@/lib/sample-profile";
 
 const ExportBodySchema = z.object({
   customHeadline: z.string().max(500).optional(),
@@ -12,7 +11,6 @@ const ExportBodySchema = z.object({
   showStats: z.boolean().optional(),
   showRepos: z.boolean().optional(),
   showLanguages: z.boolean().optional(),
-  sample: z.boolean().optional(),
   username: z.string().min(1).max(60),
   slug: z.string().min(1).max(60),
   tone: z
@@ -34,9 +32,7 @@ export async function POST(request: NextRequest) {
 
     const { username, slug } = parsed.data;
 
-    const profile = parsed.data.sample
-      ? buildSampleProfile(username)
-      : await getGithubProfile(username);
+    const profile = await getGithubProfile(username);
     const html = buildStaticPortfolioHtml({ ...parsed.data, profile });
 
     const zip = new JSZip();

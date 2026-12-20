@@ -27,7 +27,7 @@ export const cards = {
   ],
   ring: [
     "Language wheel",
-    "Language shares in the repositories GitFaces could analyze.",
+    "Share of public repositories by primary language.",
   ],
   pin: ["Repository pin", "Feature one of the projects in your profile."],
   rhythm: [
@@ -36,7 +36,7 @@ export const cards = {
   ],
   stats: [
     "GitHub stats",
-    "A profile summary with an unofficial GitFaces grade.",
+    "Stars, contributions, active days and followers.",
   ],
   languages: [
     "Language bar",
@@ -91,7 +91,7 @@ export function chart(
   }
   if (type === "ring") {
     let offset = 0;
-    const sum = p.languages.reduce((s, l) => s + l.percent, 0);
+    const sum = p.languages.length?100:0;
     if (!sum) return frame(label(25, 125, "No public language data"));
     return frame(
       label(106, 149, p.languages.length, 28, t.ink, 700) +

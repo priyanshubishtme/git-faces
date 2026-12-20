@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getGithubProfile } from "@/lib/github";
-import { buildSampleProfile } from "@/lib/sample-profile";
 import { renderReadmeSkinSvg } from "@/lib/svg-skins";
 import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
@@ -14,12 +13,9 @@ export async function GET(
   const username = sanitizeUsername(rawUser) || "priyanshubishtme";
   const palette = (request.nextUrl.searchParams.get("palette") || "dark") as PaletteId;
   const accent = (request.nextUrl.searchParams.get("accent") || "copper") as AccentId;
-  const mode = request.nextUrl.searchParams.get("mode");
 
   let profile;
-  if (mode === "sample") {
-    profile = buildSampleProfile(username);
-  } else {
+  {
     try {
       profile = await getGithubProfile(username);
     } catch {

@@ -118,7 +118,7 @@ export default function ReadmeAgentPage() {
       </form>
 
       {status&&<p role="status">{status}</p>}
-      {output&&<div><PublishReadme username={login} markdown={output} sample={false}/></div>}
+      {output&&<div><PublishReadme username={login} markdown={output}/></div>}
       {output && (
         <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">

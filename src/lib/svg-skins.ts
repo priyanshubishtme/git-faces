@@ -44,7 +44,7 @@ function renderLangBars(
   if (langs.length === 0) {
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${theme.border}" />`;
   }
-  const total = langs.reduce((s, l) => s + l.percent, 0) || 1;
+  const total = 100;
   let cursor = x;
   const segs: string[] = [];
   for (const l of langs) {
@@ -120,7 +120,7 @@ export function renderReadmeSkinSvg(
   const activeDays = escapeXml(profile.contributions.activeDays);
   const busiest = escapeXml(profile.contributions.busiestDay?.count ?? 0);
   const city = escapeXml(profile.weather?.city || profile.location || "Studio");
-  const temp = escapeXml(profile.weather ? `${profile.weather.tempC}°C ${profile.weather.condition}` : "Clear sky");
+  const temp = escapeXml(profile.weather ? `${profile.weather.tempC}°C ${profile.weather.condition}` : "GitHub");
   const topRepo = profile.repos[0];
   const topRepoName = escapeXml(truncate(topRepo?.name || "profile", 22));
 
@@ -176,9 +176,9 @@ export function renderReadmeSkinSvg(
         <rect x="266" y="246" width="16" height="58" fill="#4F3727" />
         <rect x="532" y="246" width="16" height="58" fill="#4F3727" />
         <rect x="300" y="128" width="218" height="104" rx="4" fill="#0B0F12" stroke="#363E52" stroke-width="5" />
-        <text x="314" y="152" font-family="ui-monospace, monospace" font-size="9" fill="#52D970">$ git log --oneline</text>
+        <text x="314" y="152" font-family="ui-monospace, monospace" font-size="9" fill="#52D970">$ gh repo list</text>
         ${commitFeed}
-        <text x="314" y="225" font-family="ui-monospace, monospace" font-size="9" fill="#9DA7BD">${contribs} commits · ${stars} stars<tspan class="caret">_</tspan></text>
+        <text x="314" y="225" font-family="ui-monospace, monospace" font-size="9" fill="#9DA7BD">${contribs} contributions · ${stars} stars<tspan class="caret">_</tspan></text>
         <!-- Mug & Sleeping Cat -->
         <rect x="598" y="252" width="44" height="22" rx="4" fill="#3A4256" />
         <text x="646" y="248" font-family="ui-monospace, monospace" font-size="11" fill="#A0ABC4">z</text>
@@ -223,7 +223,7 @@ export function renderReadmeSkinSvg(
     }
 
     case "commit-grid": {
-      const topLang = escapeXml(profile.languages[0]?.name || "TypeScript");
+      const topLang = escapeXml(profile.languages[0]?.name || "Code");
       return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="310" viewBox="0 0 820 310" role="img" aria-label="${name} Commit Grid">
         <rect width="820" height="310" rx="10" fill="#060D09" stroke="#1B3C26" stroke-width="1.5" />
         <!-- Pixel art portrait built from contribution squares -->

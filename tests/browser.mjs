@@ -43,7 +43,7 @@ try {
   await button("Rotate model").click();
   await button("Reset model").click();
   await button("Portfolio").click();
-  assert.equal(await page.locator(".tile iframe").count(), 3);
+  await page.locator(".tile iframe").nth(2).waitFor({state:"attached"});assert.equal(await page.locator(".tile iframe").count(), 3);
   await page.keyboard.press("Control+k");
   const field = page.getByRole("dialog").getByRole("textbox");
   await field.fill("Commit Grid");
@@ -67,7 +67,7 @@ try {
       return images.filter((img) => !img.naturalWidth).map((img) => img.src);
     });
   assert.deepEqual(broken, []);
-  await button("Publish on GitHub").click();
+  await button("Export README").click();
   const zip = await download("Download ZIP");
   assert.match(
     await zip.file("README.md").async("string"),
@@ -79,7 +79,7 @@ try {
   );
   await page.keyboard.press("Escape");
   await page.goto("/builder");
-  await button("Publish on GitHub").click();
+  await button("Export README").click();
   const custom = await download("Download ZIP");
   assert.ok(
     Object.keys(custom.files).filter((path) => path.endsWith(".svg")).length >
@@ -135,7 +135,7 @@ try {
       fake,
     )),
   );
-  await button("Publish on GitHub").click();
+  await button("Export README").click();
   const art = await download("Download ZIP");
   const readme = await art.file("README.md").async("string");
   assert.match(readme, /Local import check/);
@@ -211,7 +211,7 @@ try {
     "/blog",
     "/learn/portfolio-tutorial",
     "/learn/readme-tutorial",
-    "/p/octocat?sample=1",
+    "/p/priyanshubishtme",
     "/portfolio/template/the-room",
   ]) {
     const res = await page.goto(url);

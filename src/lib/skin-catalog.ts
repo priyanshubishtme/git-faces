@@ -8,7 +8,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
   {
     slug: "pixel-studio",
     name: "Pixel Studio",
-    description: "An animated pixel room: your weather, your commits, your languages.",
+    description: "An animated pixel room: your location, projects and languages.",
     kind: "readme",
     tier: "free",
     tags: ["Creative", "Animated", "Open source"],

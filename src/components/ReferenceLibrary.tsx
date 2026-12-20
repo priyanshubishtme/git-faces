@@ -26,7 +26,7 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
       image:
         "/api/skin/" +
         layout.hero +
-        "/octocat.svg?mode=sample&palette=" +
+        "/priyanshubishtme.svg?palette=" +
         layout.palette +
         "&accent=" +
         layout.accent,
@@ -57,7 +57,7 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
                 ? "See templates"
                 : "See portfolios",
           image: widget
-            ? "/api/widget/" + key + "/octocat.svg?mode=sample&theme=dracula"
+            ? "/api/widget/" + key + "/priyanshubishtme.svg?theme=dracula"
             : "",
           blocks: "",
         };

@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { COMMUNITY } from "@/lib/community";
+export const dynamic = "force-dynamic";
+export function GET() {
+  const files: Record<string, string> = {};
+  const read = (path: string) =>
+    readFileSync(join(process.cwd(), path), "utf8");
+  for (const name of [
+    "github",
+    "calendar",
+    "profile-metrics",
+    "activity-art",
+    "chart-cards",
+    "stats-themes",
+    "svg-skins",
+    "svg-widgets",
+    "community",
+    "community-render",
+    "palettes",
+    "types",
+    "utils",
+  ]) {
+    const path = "src/lib/" + name + ".ts";
+    const source = read(path);
+    files["gitfaces/" + path] =
+      name === "utils"
+        ? source.slice(source.indexOf("export function formatCompact"))
+        : source;
+  }
+  for (const file of ["LICENSE", ...COMMUNITY.map((c) => c.slug + ".svg")]) {
+    const path = "src/artwork/" + file;
+    files["gitfaces/" + path] = read(path);
+  }
+  files["gitfaces/LICENSE-stats.txt"] = read("LICENSE-stats.txt");
+  files["gitfaces/package.json"] = JSON.stringify({
+    type: "module",
+    private: true,
+  });
+  files["gitfaces/refresh.mjs"] = read("refresh/refresh.mjs");
+  files[".github/workflows/gitfaces.yml"] = read("refresh/gitfaces.yml");
+  return Response.json(files);
+}

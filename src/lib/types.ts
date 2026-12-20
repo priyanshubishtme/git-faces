@@ -39,9 +39,9 @@ export type ProfileData = {
   contributions: {
     total: number;
     days: ContributionDay[];
-    commits: number;
-    prs: number;
-    issues: number;
+    commits?: number;
+    prs?: number;
+    issues?: number;
     currentStreak: number;
     bestStreak: number;
     activeDays: number;

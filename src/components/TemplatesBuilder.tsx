@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
-import { buildSampleProfile } from "@/lib/sample-profile";
+import {LiveProfile} from "@/components/LiveProfile";
 import {
   computeMatchScore,
   getReadmeSkin,
@@ -47,17 +47,19 @@ const FILTER_CHIPS = [
 
 const PALETTES: PaletteId[] = ["dark", "light", "terminal", "jewel", "warm"];
 
-export function TemplatesBuilder({
-  initialUsername = "",
-  initialSkinSlug = "pixel-studio",
-}: {
+type Props={
   initialUsername?: string;
   initialSkinSlug?: string;
-}) {
-  const [usernameInput, setUsernameInput] = useState(initialUsername);
-  const [profile, setProfile] = useState<ProfileData>(() =>
-    buildSampleProfile(sanitizeUsername(initialUsername) || "priyanshubishtme"),
-  );
+}
+export function TemplatesBuilder(props:Props){
+return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
+}
+function Workbench({data,
+  initialUsername = "",
+  initialSkinSlug = "pixel-studio",
+}: Props & {data:ProfileData}) {
+  const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
+  const [profile, setProfile] = useState<ProfileData>(data);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -133,12 +135,7 @@ export function TemplatesBuilder({
     }
   }
 
-  useEffect(() => {
-    if (initialUsername) {
-      fetchUser(initialUsername);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialUsername]);
+
 
   const rankedSkins = useMemo(() => {
     const scores = new Map<string, number>();
@@ -186,7 +183,7 @@ export function TemplatesBuilder({
   const baseUrl =
     typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
 
-  const svgUrl = `/api/skin/${selectedSkin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${profile.source === "sample" ? "&mode=sample" : ""}`;
+  const svgUrl = `/api/skin/${selectedSkin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}`;
 
   const markdown = useMemo(
     () =>
@@ -303,28 +300,26 @@ export function TemplatesBuilder({
               >
                 GitHub <ExternalLink className="w-3 h-3" />
               </a>
-              {profile.source === "sample" && (
-                <span className="badge">Sample preview</span>
-              )}
+              
             </div>
             <p className="font-mono text-[12px] text-[var(--ink-soft)] mt-0.5">
               {profile.publicRepos} repositories · {formatCompact(profile.followers)} followers ·{" "}
               {formatCompact(profile.contributions.total)} contributions
-              {profile.contributions.estimated ? " (est.)" : ""}
+              
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/builder?skin=${selectedSkin.slug}${profile.source==="sample"?"":"&u="+profile.login}`}
+            href={`/builder?skin=${selectedSkin.slug}${"&u="+profile.login}`}
             className="btn-primary !py-1.5 !px-3 text-[12px]"
           >
             <Plus className="w-3.5 h-3.5" />
             Edit in studio
           </Link>
-          <Link className="btn-secondary !py-1.5" href={"/builder?tab=import"+(profile.source==="sample"?"":"&u="+profile.login)}>Import README</Link>
-          <Link className="btn-secondary !py-1.5" href={"/tools/stats"+(profile.source==="sample"?"":"?u="+profile.login)}>Stats cards ↗</Link>
+          <Link className="btn-secondary !py-1.5" href={"/builder?tab=import"+("&u="+profile.login)}>Import README</Link>
+          <Link className="btn-secondary !py-1.5" href={"/tools/stats"+("?u="+profile.login)}>Stats cards ↗</Link>
           <Link className="btn-secondary !py-1.5" href="/inspiration">Profile layouts ↗</Link>
         </div>
       </div>
@@ -433,7 +428,7 @@ export function TemplatesBuilder({
                 >
                   <div className="coverFrame">
                     <img
-                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&mode=sample${motion?"":"&still=1"}`}
+                      src={`/api/skin/${skin.slug}/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}${motion?"":"&still=1"}`}
                       alt={skin.name}
                       className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                       loading="lazy"
@@ -522,7 +517,7 @@ export function TemplatesBuilder({
 </>}
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-2">
-            <PublishReadme username={profile.login} markdown={markdown} sample={profile.source==="sample"}/>
+            <PublishReadme username={profile.login} markdown={markdown}/>
             <button type="button" onClick={copyMarkdown} className="btn-secondary text-[13px]">
               {copied ? <Check className="w-3.5 h-3.5 text-[var(--git-add)]" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? "Copied" : "Copy README"}
@@ -537,7 +532,7 @@ export function TemplatesBuilder({
           <a download={isLocal?"card-1.svg":profile.login+"-"+selectedSkin.slug+".svg"} href={svgUrl}><Download size={15}/> Save SVG</a>
           <button onClick={async()=>{const embed=`![${selectedSkin.name}](${isLocal?"gitfaces/card-1.svg":baseUrl+svgUrl})`;try{await navigator.clipboard.writeText(embed);setSnippet(true);setTimeout(()=>setSnippet(false),1800)}catch{window.prompt("Copy image Markdown",embed)}}}>{snippet?"Copied ✓":"Copy image embed"}</button>
           </div>
-          {isLocal&&<small className="exportHint">Markdown uses relative paths. Upload the gitfaces folder from Publish on GitHub → Download ZIP.</small>}
+          <small className="exportHint">Choose Export README for daily updates. Markdown alone needs the matching SVG files.</small>
           {/* README preview */}
           <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">
@@ -587,7 +582,7 @@ export function TemplatesBuilder({
                   <p className="text-sm">{profile.publicRepos} repositories · {profile.totalStars} stars · {profile.contributions.total} contributions · {profile.contributions.bestStreak}d best streak</p>
                   {extraSections.length>0&&<p>Currently building · {profile.repos[0]?.name||"Exploring new projects"}</p>}
                   <h3 className="text-xl">Selected repositories</h3>
-                  {layout==="cards"?<img src={`/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}${profile.source==="sample"?"&mode=sample":""}`} alt="Project cards"/>:
+                  {layout==="cards"?<img src={`/api/widget/spotlight/${profile.login}.svg?palette=${palette}&accent=${accent}`} alt="Project cards"/>:
                   profile.repos.slice(0,5).map(r=><a key={r.name} href={r.url} target="_blank" rel="noreferrer" className="repoRow"><strong>{r.name}</strong>{layout==="table"&&<small>{r.language} · ★ {r.stars}</small>}<span>{r.description}</span></a>)}
                   {includeDiagram&&<p>@{profile.login} → Build → {profile.publicRepos} repositories → {profile.totalStars} stars</p>}
                 </div>

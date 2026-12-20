@@ -1,0 +1,65 @@
+"use client";
+import { useState, useEffect, type ReactNode } from "react";
+import type { ProfileData } from "@/lib/types";
+import { sanitizeUsername } from "@/lib/utils";
+
+const pending = new Map<string, Promise<ProfileData>>();
+function load(login: string) {
+  if (!pending.has(login))
+    pending.set(
+      login,
+      fetch("/api/github/" + encodeURIComponent(login))
+        .then(async (r) => {
+          const data = await r.json();
+          if (!r.ok) throw Error(data.error || "GitHub is unavailable.");
+          return data as ProfileData;
+        })
+        .finally(() => pending.delete(login)),
+    );
+  return pending.get(login)!;
+}
+export function LiveProfile({
+  username,
+  children,
+  mini = false,
+}: {
+  username?: string;
+  children: (profile: ProfileData) => ReactNode;
+  mini?: boolean;
+}) {
+  const [result, set] = useState<ProfileData>();
+  const [error, fail] = useState("");
+  const [attempt, retry] = useState(0);
+  const login = sanitizeUsername(username || "") || "priyanshubishtme";
+  useEffect(() => {
+    let active = true;
+    fail("");
+    load(login)
+      .then((data) => {
+        if (active) set(data);
+      })
+      .catch((e) => {
+        if (active) fail(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [login, attempt]);
+  if (result && result.login.toLowerCase() === login.toLowerCase())
+    return children(result);
+  return (
+    <div className={mini ? "p-5 text-sm" : "wrap py-24"} role="status">
+      {error || "Loading @" + login + " from GitHub…"}
+      {error && !mini && (
+        <div className="my-4 flex gap-3">
+          <button className="btn-secondary" onClick={() => retry((n) => n + 1)}>
+            Retry
+          </button>
+          <a className="btn-primary" href="/">
+            Choose another profile
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
