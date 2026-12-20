@@ -87,6 +87,14 @@ export function Navbar() {
                 Templates
               </Link>
               <Link
+                href="/builder"
+                className={`transition-colors hover:text-[var(--ink)] ${
+                  pathname.startsWith("/builder") ? "text-[var(--ink)] font-medium" : "text-[var(--ink-soft)]"
+                }`}
+              >
+                Custom Studio
+              </Link>
+              <Link
                 href="/portfolio"
                 className={`transition-colors hover:text-[var(--ink)] ${
                   pathname.startsWith("/portfolio") ? "text-[var(--ink)] font-medium" : "text-[var(--ink-soft)]"

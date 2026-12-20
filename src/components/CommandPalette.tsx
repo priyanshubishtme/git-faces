@@ -15,6 +15,7 @@ type CommandItem = {
 
 const QUICK_ROUTES: CommandItem[] = [
   { id: "r-templates", label: "README Builder", description: "Preview and publish a profile README", group: "Pages", href: "/templates" },
+  { id: "r-custom", label: "Custom README Studio", description: "Mix, reorder, and edit custom blocks & widgets", group: "Pages", href: "/builder" },
   { id: "r-portfolio", label: "Portfolio Gallery", description: "Browse portfolio templates", group: "Pages", href: "/portfolio" },
   { id: "r-wizard", label: "Portfolio Builder Wizard", description: "Build and export a static portfolio", group: "Pages", href: "/portfolio/builder" },
   { id: "r-wrapped", label: "GitHub Wrapped", description: "Your year on GitHub as a story", group: "Tools", href: "/tools/github-wrapped" },

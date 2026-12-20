@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildSampleProfile, computeContributionStats } from "../src/lib/sample-profile.ts";
 import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
+import { renderWidgetSvg, type WidgetType } from "../src/lib/svg-widgets.ts";
 import { computeMatchScore, README_SKINS } from "../src/lib/skin-catalog.ts";
 import { escapeXml, sanitizeUsername } from "../src/lib/utils.ts";
 
@@ -51,5 +52,18 @@ test("computeMatchScore stays within 0..98 range", () => {
   for (const skin of README_SKINS) {
     const score = computeMatchScore(skin, profile);
     assert.ok(score >= 0 && score <= 98);
+  }
+});
+
+test("renderWidgetSvg renders valid XSS-safe SVG for every widget type", () => {
+  const profile = buildSampleProfile("octocat");
+  profile.name = `<script>bad()</script>`;
+  const types: WidgetType[] = ["stats", "streak", "languages", "typing", "heatmap", "trophies"];
+  for (const t of types) {
+    const svg = renderWidgetSvg(t, profile, { palette: "dark", accent: "copper", text: `<img onerror=x>` });
+    assert.ok(svg.startsWith("<svg"), `${t} should start with <svg`);
+    assert.ok(svg.endsWith("</svg>"), `${t} should end with </svg>`);
+    assert.equal(svg.includes("<script"), false, `${t} must not contain raw <script>`);
+    assert.equal(svg.includes("<img"), false, `${t} must not contain raw <img>`);
   }
 });

@@ -57,6 +57,12 @@ export function PortfolioBuilderWizard({
   const [goal, setGoal] = useState<Goal>("get-hired");
   const [tone, setTone] = useState<Tone>("premium");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "phone">("desktop");
+  const [customHeadline, setCustomHeadline] = useState("");
+  const [customIntro, setCustomIntro] = useState("");
+  const [availability, setAvailability] = useState("Open to opportunities");
+  const [showStats, setShowStats] = useState(true);
+  const [showLanguages, setShowLanguages] = useState(true);
+  const [showRepos, setShowRepos] = useState(true);
 
   const [draftProgress, setDraftProgress] = useState(0);
   const [draftReady, setDraftReady] = useState(false);
@@ -265,6 +271,43 @@ export function PortfolioBuilderWizard({
                 </p>
               </div>
 
+              <div className="grid gap-2.5 pt-2 border-t border-[var(--hairline)]">
+                <span className="micro-label text-[var(--ink-mute)]">Custom overrides</span>
+                <input
+                  value={customHeadline}
+                  onChange={(e) => setCustomHeadline(e.target.value)}
+                  placeholder="Custom headline (optional)"
+                  className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-1.5 text-[13px]"
+                />
+                <textarea
+                  value={customIntro}
+                  onChange={(e) => setCustomIntro(e.target.value)}
+                  placeholder="Custom bio / intro (optional)"
+                  rows={2}
+                  className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-1.5 text-[13px] resize-none"
+                />
+                <input
+                  value={availability}
+                  onChange={(e) => setAvailability(e.target.value)}
+                  placeholder="Status badge (e.g. Available for freelance)"
+                  className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-1.5 text-[13px]"
+                />
+                <div className="grid gap-1 text-[12px] pt-1">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={showStats} onChange={(e) => setShowStats(e.target.checked)} />
+                    Show stats strip
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={showLanguages} onChange={(e) => setShowLanguages(e.target.checked)} />
+                    Show top languages
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={showRepos} onChange={(e) => setShowRepos(e.target.checked)} />
+                    Show featured repositories
+                  </label>
+                </div>
+              </div>
+
               <div className="flex gap-2">
                 <button type="button" onClick={() => setStep(1)} className="btn-secondary flex-1">
                   Back
@@ -395,13 +438,20 @@ export function PortfolioBuilderWizard({
               </div>
 
               <div className="py-10 grid gap-4">
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em]" style={{ color: activeSkin.accentHex }}>
-                  {profile.location || "Developer Portfolio"}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em]" style={{ color: activeSkin.accentHex }}>
+                    {profile.location || "Developer Portfolio"}
+                  </span>
+                  {availability && (
+                    <span className="font-mono text-[10px] uppercase tracking-[0.06em] px-2 py-0.5 rounded-[2px] border border-current/25">
+                      {availability}
+                    </span>
+                  )}
+                </div>
                 <h2 className="text-[28px] sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.05]">
-                  {copy.headline}
+                  {customHeadline || copy.headline}
                 </h2>
-                <p className="text-[15px] opacity-80 max-w-[52ch]">{copy.intro}</p>
+                <p className="text-[15px] opacity-80 max-w-[52ch]">{customIntro || copy.intro}</p>
                 <div>
                   <span
                     className="inline-block px-4 py-2 text-[13px] font-medium rounded-[3px]"
@@ -412,38 +462,53 @@ export function PortfolioBuilderWizard({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-5 border-y border-current/15">
-                <div>
-                  <p className="text-[22px] font-semibold">{profile.publicRepos}</p>
-                  <p className="font-mono text-[10px] uppercase opacity-65">Repos</p>
-                </div>
-                <div>
-                  <p className="text-[22px] font-semibold">{profile.totalStars}</p>
-                  <p className="font-mono text-[10px] uppercase opacity-65">Stars</p>
-                </div>
-                <div>
-                  <p className="text-[22px] font-semibold">{profile.contributions.total}</p>
-                  <p className="font-mono text-[10px] uppercase opacity-65">Activity</p>
-                </div>
-                <div>
-                  <p className="text-[22px] font-semibold">{profile.contributions.bestStreak}d</p>
-                  <p className="font-mono text-[10px] uppercase opacity-65">Streak</p>
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3 pt-6">
-                {profile.repos.slice(0, 4).map((r) => (
-                  <div key={r.name} className="p-4 border border-current/15 rounded-[3px] grid gap-1">
-                    <div className="flex justify-between gap-2 text-[14px] font-medium">
-                      <span className="truncate">{r.name}</span>
-                      <span className="font-mono text-[11px] opacity-75 shrink-0">★ {r.stars}</span>
-                    </div>
-                    <p className="text-[12px] opacity-70 line-clamp-2">
-                      {r.description || "A project in progress."}
-                    </p>
+              {showStats && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-5 border-y border-current/15">
+                  <div>
+                    <p className="text-[22px] font-semibold">{profile.publicRepos}</p>
+                    <p className="font-mono text-[10px] uppercase opacity-65">Repos</p>
                   </div>
-                ))}
-              </div>
+                  <div>
+                    <p className="text-[22px] font-semibold">{profile.totalStars}</p>
+                    <p className="font-mono text-[10px] uppercase opacity-65">Stars</p>
+                  </div>
+                  <div>
+                    <p className="text-[22px] font-semibold">{profile.contributions.total}</p>
+                    <p className="font-mono text-[10px] uppercase opacity-65">Activity</p>
+                  </div>
+                  <div>
+                    <p className="text-[22px] font-semibold">{profile.contributions.bestStreak}d</p>
+                    <p className="font-mono text-[10px] uppercase opacity-65">Streak</p>
+                  </div>
+                </div>
+              )}
+
+              {showLanguages && profile.languages.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-5">
+                  {profile.languages.slice(0, 5).map((l) => (
+                    <span key={l.name} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] border border-current/15 text-[12px] font-mono">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: l.color }} />
+                      {l.name} {l.percent}%
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {showRepos && (
+                <div className="grid sm:grid-cols-2 gap-3 pt-6">
+                  {profile.repos.slice(0, 4).map((r) => (
+                    <div key={r.name} className="p-4 border border-current/15 rounded-[3px] grid gap-1">
+                      <div className="flex justify-between gap-2 text-[14px] font-medium">
+                        <span className="truncate">{r.name}</span>
+                        <span className="font-mono text-[11px] opacity-75 shrink-0">★ {r.stars}</span>
+                      </div>
+                      <p className="text-[12px] opacity-70 line-clamp-2">
+                        {r.description || "A project in progress."}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </section>

@@ -356,6 +356,13 @@ export function TemplatesBuilder({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/builder?u=${encodeURIComponent(profile.login)}`}
+            className="btn-primary !py-1.5 !px-3 text-[12px]"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Customize blocks
+          </Link>
           <button
             type="button"
             onClick={() =>
