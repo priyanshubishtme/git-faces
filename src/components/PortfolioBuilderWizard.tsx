@@ -62,6 +62,9 @@ function Workbench({data,
   const [font,setFont]=useState<"original"|"serif"|"mono"|"sans">("original")
   const [accentColor,tint]=useState<string>()
   const [motion,animate]=useState(true)
+  const [projectLayout,arrange]=useState<"original"|"grid"|"rows"|"spotlight">("original")
+  const [descriptions,describe]=useState<Record<string,string>>({})
+  const [contact,email]=useState("")
   const [projects,selectProjects]=useState<string[]>([])
   const [goal, setGoal] = useState<Goal>(()=>{try{const g=localStorage.getItem("gf_goal");if(g==="open-source"||g==="win-clients")return g}catch{}return "get-hired"});
   const [tone, setTone] = useState<Tone>("premium");
@@ -108,7 +111,7 @@ function Workbench({data,
           username: profile.login,
           slug: templateSlug,
           
-          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projects,
+          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projectLayout,descriptions,contact,projects,
           tone,
           goal,
         }),
@@ -133,7 +136,7 @@ function Workbench({data,
       ? "max-w-[680px]"
       : "max-w-full";
 
-  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projects})
+  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,projects})
   return (
     <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
       {failure&&<p role="alert">{failure}</p>}
@@ -145,9 +148,9 @@ function Workbench({data,
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
-        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
+        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
           const d=portfolio.parse(content)
-          setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
+          setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
         }}/>
         <ol className="steps flex items-center gap-2 overflow-x-auto">
           {STEPS.map((s) => (
@@ -250,10 +253,16 @@ function Workbench({data,
                 <details className="styleKit"><summary>Appearance & projects</summary>
                 <label>Headline style<select value={font} onChange={e=>setFont(e.target.value as typeof font)}>{["original","serif","mono","sans"].map(v=><option key={v}>{v}</option>)}</select></label>
                 <label>Accent color<input type="color" value={accentColor||activeSkin.accentHex} onChange={e=>tint(e.target.value)}/></label>
+                <label>Project layout<select value={projectLayout} onChange={e=>arrange(e.target.value as typeof projectLayout)}>
+                <option value="original">Template default</option><option value="grid">Cards</option><option value="rows">Rows</option><option value="spotlight">Spotlight first project</option></select></label>
+                <label>Public email<input type="email" maxLength={160} placeholder="Optional" value={contact} onChange={e=>email(e.target.value)}/></label>
+                {contact&&!/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(contact.trim())&&<p role="alert">Enter a valid address to show the email link.</p>}
+                <details className="projectCopy"><summary>Edit project descriptions</summary>
+                {(projects.length?projects.map(n=>profile.repos.find(r=>r.name===n)):profile.repos.slice(0,12)).map(r=>r&&<label key={r.name}>{r.name}<textarea rows={3} maxLength={320} placeholder={r.description||"Describe your project"} value={Object.hasOwn(descriptions,r.name)?descriptions[r.name]:""} onChange={e=>describe({...descriptions,[r.name]:e.target.value})}/></label>)}</details>
                 <label>Motion<input type="checkbox" checked={motion} onChange={e=>animate(e.target.checked)}/></label>
-                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([])}}>Reset appearance & projects</button>
-                <p>Pick up to six projects in display order. Leave empty for the top six.</p>
-                <div>{profile.repos.map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===6&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
+                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([]);arrange("original");describe({});email("")}}>Reset appearance & projects</button>
+                <p>Choose up to 12 projects in order. Leave empty for your top 12.</p>
+                <div>{profile.repos.map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===12&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
                 </details>
                 <span className="micro-label text-[var(--ink-mute)]">Writing tone</span>
                 <div className="flex flex-wrap gap-1.5">

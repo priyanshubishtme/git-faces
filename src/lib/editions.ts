@@ -1,6 +1,7 @@
 import type { PortfolioSkinMeta, ProfileData } from "./types.ts";
 import { escapeXml, truncate } from "./utils.ts";
 
+import {sculptureStyles,sculpture} from "./sculptures.ts"
 const catalog: [
   string,
   string,
@@ -10,6 +11,9 @@ const catalog: [
   string,
   string,
 ][] = [
+  ["violet-drift","Violet Drift","3D","#0d0a19","#f6f4ff","#c9b3ff","A kinetic violet sculpture and a staggered gallery of projects."],
+  ["folio-carousel","Folio Carousel","3D","#faf3e6","#211a14","#a63316","Your repositories orbit a print-inspired project directory."],
+  ["terrain-lab","Terrain Lab","3D","#071916","#f3fff8","#89ffd5","A moving 3D relief of your last 105 days of contributions."],
   ["silk-helix","Silk Helix","3D","#11111a","#fffaf2","#ff9863","A twisting column of luminous copper and violet filaments."],
   ["glass-atlas","Glass Atlas","3D","#eaf2fc","#102143","#1648af","A rotating blue wireframe globe and a numbered index of projects."],
   ["jade-vault","Jade Vault","3D","#06221c","#edfff0","#b2ff84","Translucent jade tiles suspended over a luminous grid."],
@@ -143,6 +147,7 @@ const list = `
 .repo-card p,.repo-meta{grid-column:2}
 `;
 const special: Record<string, string> = {
+  ...sculptureStyles,
   "silk-helix":`
   body{background:radial-gradient(circle at 75% 260px,#5b27515e,transparent 420px),var(--bg)}
   .art{perspective:880px}
@@ -318,6 +323,6 @@ function artwork(slug: string, p: ProfileData) {
   }
 }
 export function editionArt(slug: string, profile: ProfileData) {
-  const art = artwork(slug, profile);
+  const art = sculpture(slug,profile)||artwork(slug, profile);
   return art ? `<div class="art" aria-hidden="true">${art}</div>` : "";
 }

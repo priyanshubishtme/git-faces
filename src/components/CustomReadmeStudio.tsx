@@ -130,6 +130,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
 
   // Editable custom text fields
+  const [bio,setBio]=useState(data.bio||"")
   const [customRole, setCustomRole] = useState("Developer");
   const [typingLine, setTypingLine] = useState("Building fast web apps & developer tools.");
   const [workingOn, setWorkingOn] = useState(data.repos[0]?.name||"Open source");
@@ -143,8 +144,20 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [expanded,expand]=useState(false)
   const [phone,device]=useState(false)
   const [zoom,scale]=useState(100)
+  const [floating,popout]=useState(false)
   const [aiOpen,openAi]=useState(initialPane==="ai")
   const [mobileAi,setMobileAi]=useState(initialPane==="ai")
+  function toggleChat(){
+    const next=!aiOpen
+    openAi(next);setMobileAi(next)
+    if(next){expand(false);setShowPreview(false)}
+  }
+  useEffect(()=>{
+   if(!aiOpen)return
+   const close=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!document.querySelector("dialog[open]")){openAi(false);setMobileAi(false)}}
+   window.addEventListener("keydown",close)
+   return ()=>window.removeEventListener("keydown",close)
+  },[aiOpen])
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
   function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"|"projects"){
@@ -224,7 +237,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
         setProfile(data);syncProfile(data.login);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
-        setWebsite(data.blog||"");pin("")
+        setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"")
       }
     } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {
       setLoading(false);
@@ -290,7 +303,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           break;
         case "about":
           parts.push(
-            `### About\n\n**${profile.name}** — ${customRole}\n\n${profile.bio || "Building useful software and shipping in public."}\n\n- Currently working on: **${workingOn}**\n- Location: **${profile.location || "Earth"}**\n- Stats snapshot: **${profile.publicRepos}** repos · **${profile.totalStars}** stars · **${profile.contributions.total}** contributions`,
+            ["### About",`**${escapeXml(profile.name)}**${customRole?" — "+customRole:""}`,bio,workingOn?"Currently working on **"+workingOn+"**":"",profile.location?"Location · "+escapeXml(profile.location):""].filter(Boolean).join("\n\n"),
           );
           break;
         case "social": {
@@ -374,7 +387,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     parts.push(`---\n_Built with [GitFaces](${baseUrl})_`);
     return parts.join("\n\n");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
+  }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
   const code=exportCode(markdown,baseUrl)
   async function copyMd() {
@@ -437,9 +450,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             {loading ? "Loading…" : "Load"}
           </button>
         </form>
-        <DraftButton kind="studio" login={profile.login} content={{format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
+        <DraftButton kind="studio" login={profile.login} content={{bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
           const d=studio.parse(content)
-          setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
+          setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
           setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);setRaw(d.imported)
           setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
         }}/>
@@ -449,11 +462,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
       <div className="editor">
         <nav className="toolRail" aria-label="Studio tools">
-          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&!mobileAi&&(!showPreview||window.innerWidth>=950)} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
-          <button aria-label="Design with AI" aria-pressed={aiOpen} onClick={()=>{
-            if(window.innerWidth<950){setMobileAi(!mobileAi);openAi(!mobileAi);setShowPreview(false)}
-            else openAi(v=>!v)
-          }}><Sparkles size={20}/>AI</button>
+          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&(!mobileAi||window.innerWidth>=950)&&(!showPreview||window.innerWidth>=950)} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
+          <button aria-label="Design with AI" aria-pressed={aiOpen} onClick={toggleChat}><Sparkles size={20}/>AI</button>
           <button className="switchView" onClick={()=>{setMobileAi(false);openAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
         </nav>
         <section id="choices" ref={rail}>
@@ -587,6 +597,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
           {editorPane === "content" && (
             <div className="grid gap-3">
+              <label className="designer">About me<textarea value={bio} rows={4} maxLength={4000} placeholder="Write a short introduction" onChange={e=>{setBio(e.target.value);enable("about")}}/></label>
               <label className="designer">Personal note<textarea rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
               {[
                 { label: "Role / headline", val: customRole, set: setCustomRole },
@@ -651,9 +662,10 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button>
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
             <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
+            <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
             <button aria-label="Copy Markdown" title="Copy Markdown" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
-            <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={()=>openAi(!aiOpen)}><PanelRight size={16}/></button>
+            <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
           </div>
           <div className="thin-scroll stageScroll" key={heroSlug}>
             <div className={tab==="both"?"paper sideCode":"paper"} style={{maxWidth:phone?375:tab==="both"?1450:950,zoom:zoom/100}}>
@@ -665,9 +677,10 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             </div>
           </div>
         </section>
-        <aside className="aiPane" hidden={!aiOpen}>
+        <aside className="aiPane" data-floating={floating} hidden={!aiOpen} aria-label="Design chat">
+          <button className="popChat" title={floating?"Dock chat":"Expand chat"} aria-label={floating?"Dock chat":"Expand chat"} onClick={()=>popout(!floating)}>{floating?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button>
           <button className="closeAI" aria-label="Close AI panel" onClick={()=>{openAi(false);setMobileAi(false)}}>✕</button>
-          <DesignChat username={profile.login} apply={applyLayout}/>
+          <DesignChat key={profile.login} username={profile.login} apply={applyLayout}/>
         </aside>
         <section className="orderStrip">
           <div><strong>Page order</strong><small>{enabledCount} sections</small>

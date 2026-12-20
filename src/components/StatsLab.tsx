@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Copy, Download, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, Download, ArrowUpRight } from "lucide-react";
 import { cards, type CardId } from "@/lib/chart-cards";
 import { statsThemes } from "@/lib/stats-themes";
 import {LiveProfile,syncProfile} from "@/components/LiveProfile";
@@ -9,6 +9,7 @@ import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
 
+const cardIcons={overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
 const themes = Object.keys(statsThemes);
 const featured = [
   "tokyonight",
@@ -131,6 +132,12 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
         </form>
       </div>
       {error && <p role="alert">{error}</p>}
+      <nav className="componentBar" aria-label="Choose a component">
+        {(Object.keys(cards) as CardId[]).map(k=>{
+          const Icon=cardIcons[k]
+          return <button key={k} aria-pressed={id===k} onClick={()=>choose(k)} title={cards[k][1]}><Icon size={17}/>{cards[k][0]}</button>
+        })}
+      </nav>
       <div className="labGrid">
         <div>
           <div className="labStage">

@@ -4,6 +4,7 @@ import { design, type Design } from "@/lib/design";
 import { Sparkles } from "lucide-react";
 
 export function DesignChat({ apply,username }: {username:string; apply: (d: Design) => void }) {
+  const last=useRef<HTMLDivElement>(null)
   const modal=useRef<HTMLDialogElement>(null)
   const [connected,connect]=useState(false)
   const key = useRef<HTMLInputElement>(null);
@@ -27,6 +28,7 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
       window.removeEventListener("pagehide", forget);
     };
   }, []);
+  useEffect(()=>{last.current?.scrollIntoView({block:"nearest"})},[messages])
   function clear() {
     pending.current?.abort();
     if (key.current) key.current.value = "";
@@ -77,6 +79,7 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
               return;
             }
             const layout = design.parse(result);
+            if(controller.signal.aborted)return;
             setMessages([...messages.slice(-4), { prompt, layout }]);
             setPrompt("");
           } catch {
@@ -112,8 +115,10 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
         <button type="button" className="btn-secondary" onClick={()=>modal.current?.close()}>Close</button></div>
         </dialog>
         {messages.map(({ prompt, layout }, i) => (
-          <div className="proposal" key={i}>
-            <p>{prompt}</p>
+          <div className="chatTurn" key={i} ref={i===messages.length-1?last:undefined}>
+            <div className="briefBubble">{prompt}</div>
+            <div className="proposal">
+            <small>GitFaces · Proposal {i+1}</small>
             <strong>{layout.name}</strong>
             <img
               loading="lazy"
@@ -127,7 +132,8 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
               }
               alt="Proposed design"
             />
-            <p>{layout.blocks.join(" → ")}</p>
+            <p>{layout.role}</p>
+            <div className="blockPills">{layout.blocks.map(b=><span key={b}>{b}</span>)}</div>
             <button
               type="button"
               className="btn-secondary"
@@ -138,13 +144,16 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
             >
               {applied === layout ? "Applied ✓" : "Apply layout"}
             </button>
-          </div>
+          </div></div>
         ))}
+        {busy&&<p role="status">Designing a new layout…</p>}
+        {!!messages.length&&<div className="briefIdeas">{["Keep the banner and simplify the text","Put my projects first","Switch to a dark palette"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}>{text}</button>)}</div>}
         {!messages.length&&<div className="briefIdeas"><small>Try a starting point</small>{["A minimal portfolio for hiring managers","Highlight my open source projects","A dark banner with a contribution snake"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}>{text}</button>)}</div>}
         <label>
           {messages.length ? "Refine the layout" : "Describe a layout"}
           <textarea
             required
+            onKeyDown={e=>{if(!busy&&(e.ctrlKey||e.metaKey)&&e.key==="Enter")e.currentTarget.form?.requestSubmit()}}
             rows={3}
             maxLength={900}
             placeholder="A quiet terminal, a green snake and a row of projects"

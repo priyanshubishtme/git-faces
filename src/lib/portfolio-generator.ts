@@ -66,6 +66,9 @@ export function buildStaticPortfolioHtml(params: {
   accentColor?: string;
   motion?:boolean;
   projects?:string[];
+  projectLayout?:"original"|"grid"|"rows"|"spotlight";
+  contact?:string;
+  descriptions?:Record<string,string>;
   customHeadline?: string;
   customIntro?: string;
   availability?: string;
@@ -85,7 +88,7 @@ export function buildStaticPortfolioHtml(params: {
 
   const chosen=params.projects?.length?params.projects.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos
   const repoCards = chosen
-    .slice(0, 6)
+    .slice(0, 12)
     .map(
       (r) => `
       <a class="repo-card" href="${escapeXml(r.url)}" target="_blank" rel="noreferrer">
@@ -93,7 +96,7 @@ export function buildStaticPortfolioHtml(params: {
           <strong>${escapeXml(r.name)}</strong>
           <span class="mono">★ ${r.stars}</span>
         </div>
-        <p>${escapeXml(r.description || "A project in progress.")}</p>
+        <p>${escapeXml((params.descriptions && Object.hasOwn(params.descriptions,r.name) && params.descriptions[r.name]?.trim()) || r.description || "A project in progress.")}</p>
         <div class="repo-meta mono">
           <span>${escapeXml(r.language || "Code")}</span>
           <span>${r.forks} forks</span>
@@ -162,9 +165,22 @@ export function buildStaticPortfolioHtml(params: {
     .grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
     .cta + section{margin-top:42px}
     ${portfolioStyles(slug)}
+    .grid .repo-card{min-width:0;overflow-wrap:anywhere}
+    .grid .repo-head strong{min-width:0;overflow-wrap:anywhere}
+    .contactLink{color:var(--fg);display:inline-block;padding:12px 16px;text-underline-offset:4px}
+    .grid.custom{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:16px}
+    .grid.custom .repo-card{display:flex;flex-direction:column;gap:14px;grid-column:auto;padding:22px;border:1px solid var(--line);border-radius:14px}
+    .grid.custom .repo-card:before{display:none}
+    .grid.custom .repo-card p{margin:0}
+    .grid.custom .repo-meta{margin-top:auto}
+    .grid.custom.rows{grid-template-columns:1fr;gap:0}
+    .grid.custom.rows .repo-card{border-width:1px 0 0;border-radius:0;padding-inline:0}
+    .grid.custom.spotlight .repo-card:first-child{grid-column:1/-1;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent);border-color:var(--accent);padding:clamp(24px,5vw,56px)}
+    .grid.custom.spotlight .repo-card:first-child strong{font-size:clamp(26px,4vw,44px)}
+    @media(min-width:800px){.grid.custom.rows .repo-card{display:grid;grid-template-columns:1fr 1.25fr .7fr;align-items:center;gap:26px}.grid.custom.rows .repo-meta{margin:0}}
     ${params.font==="serif"?"h1{font-family:Georgia,serif}":params.font==="mono"?"h1{font-family:monospace}":params.font==="sans"?"h1{font-family:system-ui,sans-serif}":""}
     ${params.motion===false?"*,*::before,*::after{animation:none!important;transition:none!important}":""}
-    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
@@ -179,6 +195,7 @@ export function buildStaticPortfolioHtml(params: {
       <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
       <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>
       <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(copy.ctaLabel)} →</a>
+      ${params.contact&&/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(params.contact.trim())?`<a class="contactLink" href="mailto:${escapeXml(params.contact.trim())}">Email me ↗</a>`:""}
 
       ${
         params.showStats === false
@@ -196,7 +213,7 @@ export function buildStaticPortfolioHtml(params: {
           ? ""
           : `<section>
         <div class="mono mute">Selected work</div>
-        <div class="grid">
+        <div class="grid${params.projectLayout&&["rows","grid","spotlight"].includes(params.projectLayout)?" custom "+params.projectLayout:""}">
           ${repoCards}
         </div>
       </section>`

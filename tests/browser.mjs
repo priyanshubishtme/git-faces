@@ -181,6 +181,10 @@ try {
   await page.getByLabel("Headline style").selectOption("mono")
   await page.getByLabel("Motion",{exact:true}).uncheck()
   await page.locator(".styleKit div input").first().check()
+  await page.getByLabel("Project layout").selectOption("spotlight")
+  await page.getByLabel("Public email").fill("example@example.org")
+  await page.locator(".projectCopy summary").click()
+  await page.locator(".projectCopy textarea").first().fill("Edited <summary>")
   await page.waitForFunction(()=>document.querySelector('iframe[title="Portfolio preview"]')?.srcdoc.includes("h1{font-family:monospace}"))
   await page.getByText("Appearance & projects",{exact:true}).click()
   await page
@@ -191,12 +195,17 @@ try {
   const site = await download(/Download ZIP/);
   const markup=await site.file("index.html").async("string")
   assert.match(markup,/h1\{font-family:monospace\}/)
+  assert.ok(markup.includes('class="grid custom spotlight"'))
+  assert.ok(markup.includes("mailto:example@example.org"))
+  assert.ok(markup.includes("Edited &lt;summary&gt;"))
   assert.equal(markup.match(/class="repo-card"/g)?.length,1)
   assert.match(
     await site.file("index.html").async("string"),
     /A custom portfolio headline/,
   );
   await page.goto("/tools/stats?u=priyanshubishtme");
+  await page.locator(".componentBar").getByText("Heatmap").click()
+  await page.locator(".labStage b").getByText("Heatmap").waitFor()
   await page.getByRole("combobox", { name: "Component" }).selectOption("ring");
   await button("dracula").click();
   const [svgFile] = await Promise.all([

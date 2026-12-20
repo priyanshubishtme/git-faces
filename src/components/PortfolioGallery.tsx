@@ -162,8 +162,8 @@ export function PortfolioGallery({
                   skin={tpl}
                   username={initialUsername || "octocat"}
                 />
-                <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute inset-0 bg-black/40 flex items-center justify-center">
-                  <span className="bg-[#FBF6EC] text-[var(--ink)] px-4 py-2 rounded-[4px] text-[12px] font-mono uppercase tracking-[0.06em]">
+                <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute pointer-events-none inset-0 bg-black/15 flex items-end pb-4 justify-center">
+                  <span className="bg-[#FBF6EC] text-[#151515] px-4 py-2 rounded-[4px] text-[12px] font-mono uppercase tracking-[0.06em]">
                     Preview template →
                   </span>
                 </span>
