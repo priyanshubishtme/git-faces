@@ -10,6 +10,9 @@ const catalog: [
   string,
   string,
 ][] = [
+  ["opal-torus","Opal Torus","3D","#100f1c","#faf6ff","#d4a6ff","An iridescent coil in motion above a clean project index."],
+  ["paper-arc","Paper Arc","3D","#f6f1e7","#282221","#af3f26","An unfolding fan of letterpress prints and a book-style project list."],
+  ["polar-signal","Polar Signal","3D","#071c22","#f0fafa","#7de4bd","A sculpted model of your last 84 days of GitHub contributions."],
   [
     "liquid-chrome",
     "Liquid Chrome",
@@ -137,6 +140,30 @@ const list = `
 .repo-card p,.repo-meta{grid-column:2}
 `;
 const special: Record<string, string> = {
+  "opal-torus":list+`
+  body{background:radial-gradient(ellipse at 80% 350px,#59309a50,transparent 470px),var(--bg)}
+  .art{perspective:850px;background:radial-gradient(closest-side,#6935a8a1,transparent)}
+  .art b{position:relative;width:87%;aspect-ratio:1;transform-style:preserve-3d;transform:rotateZ(-35deg) rotateX(44deg);animation:orbitRing 24s linear infinite}
+  .art i{position:absolute;inset:32%;border:4px solid hsl(var(--tone) 95% 78%);border-radius:50%;box-shadow:0 0 7px #fff8,inset 0 0 8px #a2ddffad;transform:rotateZ(var(--angle)) translateX(83%) rotateY(68deg) rotateX(22deg)}
+  @keyframes orbitRing{to{transform:rotateZ(-35deg) rotateX(44deg) rotateZ(360deg)}}
+  .cta{background:var(--accent)}.stat-num{color:var(--accent)}`,
+  "paper-arc":list+`
+  h1{font:normal clamp(40px,6vw,76px)/1 Georgia,serif;letter-spacing:-.055em}
+  .art{perspective:800px}.art b{position:relative;width:43%;aspect-ratio:.7;transform-style:preserve-3d;transform:rotateX(22deg) rotateZ(-18deg);animation:breathe 5s ease-in-out alternate infinite}
+  .art i{position:absolute;inset:0;transform-origin:50% 80%;transform:translateZ(calc(var(--i)*4px)) rotateZ(calc(var(--i)*8deg));background:linear-gradient(135deg,#fff2,transparent 60%),var(--c);border:1px solid #fff8;box-shadow:-5px 6px 13px #2609053b;border-radius:4px;animation:spreadPrint 5s ease-in-out infinite alternate}
+  .art i:after{content:"";position:absolute;inset:9%;background:repeating-radial-gradient(circle at 50% 100%,#fff9 0 1px,transparent 2px 10px)}
+  @keyframes spreadPrint{to{transform:translateZ(calc(var(--i)*4px)) rotateZ(calc(var(--i)*3deg))}}
+  .cta{border-radius:2px;background:var(--accent)}`,
+  "polar-signal":`
+  .art{perspective:950px;background:radial-gradient(closest-side,#099b8745,transparent)}
+  .art b{width:64%;aspect-ratio:12/7;display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:1fr;transform-style:preserve-3d;transform:rotateX(56deg) rotateZ(-37deg);animation:turnGrid 8s ease-in-out alternate infinite}
+  .art i{display:block;position:relative;transform-style:preserve-3d;background:var(--accent);margin:7%;transform:translateZ(var(--h));box-shadow:0 0 8px #90ffdf55}
+  .art i:before,.art i:after{content:"";position:absolute;inset:100% 0 auto;height:var(--h);background:linear-gradient(#37ae94,#054950);transform-origin:top;transform:rotateX(-90deg)}
+  .art i:after{inset:0 100% 0 auto;width:var(--h);height:auto;transform-origin:right;transform:rotateY(-90deg);background:linear-gradient(90deg,#052631,#127363)}
+  .art small{align-self:end;font:11px monospace;color:var(--accent)}
+  @keyframes turnGrid{to{transform:rotateX(58deg) rotateZ(-7deg)}}
+  .repo-card{background:#ffffff06;border-radius:16px}.stat-num{color:var(--accent)}`,
+
   "liquid-chrome": `
 body{background:radial-gradient(ellipse at 80% 310px,#42307166,transparent 510px),var(--bg)}
 .art{background:radial-gradient(closest-side,#9f8aff55,transparent)}
@@ -175,6 +202,15 @@ function artwork(slug: string, p: ProfileData) {
   const svg = (content: string) =>
     `<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
   switch (slug) {
+    case "opal-torus":
+      return "<b>"+repeat(72,i=>`<i style="--angle:${i*5}deg;--tone:${211+Math.round(65*(1+Math.cos(i*Math.PI/36)))}"></i>`)+"</b>"
+    case "paper-arc":
+      return "<b>"+["#301f39","#49315b","#755076","#aa535b","#bb4140","#de362e","#f35624","#fc8527","#ffad45","#f43f1d","#ce3016"].map((c,i)=>`<i style="--i:${i-5};--c:${c}"></i>`).join("")+"</b>"
+    case "polar-signal":{
+      const days=p.contributions.days.slice(-84)
+      const peak=Math.max(1,...days.map(d=>d.count))
+      return "<b>"+days.map((d,i)=>`<i style="grid-column:${1+Math.floor(i/7)};grid-row:${1+i%7};--h:${Math.round(5+Math.sqrt(d.count/peak)*105)}px"></i>`).join("")+"</b><small>84 DAYS / "+days.reduce((n,d)=>n+d.count,0)+" CONTRIBUTIONS</small>"
+    }
     case "liquid-chrome":
       return repeat(
         6,
