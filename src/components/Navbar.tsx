@@ -15,7 +15,7 @@ export function Navbar() {
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -50,13 +50,17 @@ export function Navbar() {
     setMobileOpen(false);
   }, [pathname]);
 
-  const isLanding = pathname === "/";
+  const overDarkHero = pathname === "/" && !scrolled;
 
-  const navLinkClass = (active: boolean) =>
-    `px-2 py-1 text-[14px] transition-colors whitespace-nowrap ${
-      active
-        ? "text-[var(--ink)] font-medium"
-        : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+  const linkCls = (active: boolean) =>
+    `text-[13px] font-mono uppercase tracking-[0.06em] transition-colors whitespace-nowrap ${
+      overDarkHero
+        ? active
+          ? "text-[#D7FF62]"
+          : "text-[#F3F0E8]/75 hover:text-[#F3F0E8]"
+        : active
+        ? "text-[#E36C42]"
+        : "text-[#3D4037] hover:text-[#171914]"
     }`;
 
   return (
@@ -64,33 +68,36 @@ export function Navbar() {
       <header
         ref={navRef}
         className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-200 ${
-          scrolled || !isLanding
-            ? "bg-[#FBF6EC]/92 backdrop-blur-md border-b border-[var(--hairline)]"
-            : "bg-transparent border-b border-transparent"
+          overDarkHero
+            ? "bg-transparent border-b border-[#F3F0E8]/10"
+            : "bg-[#F3F0E8]/94 backdrop-blur-md border-b border-[rgba(23,25,20,0.12)]"
         }`}
       >
-        <div className="mx-auto max-w-[1380px] px-6 lg:px-10 h-[68px] flex items-center justify-between gap-8">
-          {/* Left: Wordmark + clean unclustered links */}
+        <div className="mx-auto max-w-[1380px] px-6 lg:px-10 h-[72px] flex items-center justify-between gap-8">
           <div className="flex items-center gap-10">
             <Link
               href="/"
-              className="text-[18px] font-semibold tracking-[-0.025em] text-[var(--ink)] flex items-center gap-2.5 shrink-0"
+              className={`font-display text-[19px] font-semibold tracking-[-0.03em] inline-flex items-center gap-2.5 shrink-0 transition-colors ${
+                overDarkHero ? "text-[#F3F0E8]" : "text-[#171914]"
+              }`}
             >
               <span
-                className="inline-block w-2.5 h-2.5 rounded-[2px] bg-[var(--accent)]"
+                className={`inline-block w-2.5 h-2.5 rounded-[1px] ${
+                  overDarkHero ? "bg-[#D7FF62]" : "bg-[#E36C42]"
+                }`}
                 aria-hidden="true"
               />
               GitFaces
             </Link>
 
-            <nav className="hidden md:flex items-center gap-5" aria-label="Primary">
-              <Link href="/templates" className={navLinkClass(pathname.startsWith("/templates"))}>
+            <nav className="hidden md:flex items-center gap-7" aria-label="Primary">
+              <Link href="/templates" className={linkCls(pathname.startsWith("/templates"))}>
                 Templates
               </Link>
-              <Link href="/builder" className={navLinkClass(pathname.startsWith("/builder"))}>
+              <Link href="/builder" className={linkCls(pathname.startsWith("/builder"))}>
                 Studio
               </Link>
-              <Link href="/portfolio" className={navLinkClass(pathname.startsWith("/portfolio"))}>
+              <Link href="/portfolio" className={linkCls(pathname.startsWith("/portfolio"))}>
                 Portfolio
               </Link>
 
@@ -98,7 +105,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setLearnOpen((v) => !v)}
-                  className={`${navLinkClass(
+                  className={`${linkCls(
                     pathname.startsWith("/learn") || pathname.startsWith("/tools") || pathname.startsWith("/blog"),
                   )} inline-flex items-center gap-1 cursor-pointer`}
                   aria-expanded={learnOpen}
@@ -115,81 +122,95 @@ export function Navbar() {
                 {learnOpen && (
                   <div
                     role="menu"
-                    className="absolute left-0 top-10 w-[320px] bg-[#FBF6EC] border border-[var(--hairline)] rounded-[6px] p-4 grid gap-4 z-50 shadow-[0_12px_32px_rgba(10,10,10,0.08)]"
+                    className="absolute left-0 top-10 w-[320px] bg-[#171914] text-[#F3F0E8] border border-[#F3F0E8]/18 rounded-[3px] p-4 grid gap-4 z-50"
                   >
                     <div className="grid gap-1">
-                      <p className="micro-label text-[var(--ink-mute)] px-2 pb-1">Guides</p>
-                      <Link href="/learn/readme-tutorial" className="block px-2 py-2 rounded-[4px] hover:bg-black/5">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#D7FF62] px-2 pb-1">
+                        Guides
+                      </p>
+                      <Link href="/learn/readme-tutorial" className="block px-2 py-2 rounded-[2px] hover:bg-white/5">
                         <span className="text-[14px] font-medium block">README tutorial</span>
-                        <span className="text-[12px] text-[var(--ink-mute)]">Visual step-by-step guide</span>
+                        <span className="text-[12px] text-[#9A9C92]">Visual 4-step walkthrough</span>
                       </Link>
-                      <Link href="/learn/portfolio-tutorial" className="block px-2 py-2 rounded-[4px] hover:bg-black/5">
+                      <Link href="/learn/portfolio-tutorial" className="block px-2 py-2 rounded-[2px] hover:bg-white/5">
                         <span className="text-[14px] font-medium block">Portfolio tutorial</span>
-                        <span className="text-[12px] text-[var(--ink-mute)]">Go live in under a minute</span>
+                        <span className="text-[12px] text-[#9A9C92]">Publish a static site</span>
                       </Link>
-                      <Link href="/blog" className="block px-2 py-2 rounded-[4px] hover:bg-black/5">
+                      <Link href="/blog" className="block px-2 py-2 rounded-[2px] hover:bg-white/5">
                         <span className="text-[14px] font-medium block">Journal</span>
-                        <span className="text-[12px] text-[var(--ink-mute)]">Tips on developer profiles</span>
+                        <span className="text-[12px] text-[#9A9C92]">Developer identity notes</span>
                       </Link>
                     </div>
-                    <div className="border-t border-[var(--hairline)] pt-3 grid gap-1">
-                      <p className="micro-label text-[var(--ink-mute)] px-2 pb-1">Tools</p>
-                      <Link href="/tools/github-wrapped" className="block px-2 py-2 rounded-[4px] hover:bg-black/5">
+                    <div className="border-t border-[#F3F0E8]/12 pt-3 grid gap-1">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#E36C42] px-2 pb-1">
+                        Tools
+                      </p>
+                      <Link href="/tools/github-wrapped" className="block px-2 py-2 rounded-[2px] hover:bg-white/5">
                         <span className="text-[14px] font-medium block">GitHub Wrapped</span>
-                        <span className="text-[12px] text-[var(--ink-mute)]">Your year on GitHub</span>
+                        <span className="text-[12px] text-[#9A9C92]">Your year in code</span>
                       </Link>
-                      <Link href="/tools/avatars" className="block px-2 py-2 rounded-[4px] hover:bg-black/5">
+                      <Link href="/tools/avatars" className="block px-2 py-2 rounded-[2px] hover:bg-white/5">
                         <span className="text-[14px] font-medium block">Avatars</span>
-                        <span className="text-[12px] text-[var(--ink-mute)]">Profile pictures in every theme</span>
+                        <span className="text-[12px] text-[#9A9C92]">Themed developer portraits</span>
                       </Link>
-                      <Link href="/tools/readme-agent" className="block px-2 py-2 rounded-[4px] hover:bg-black/5">
+                      <Link href="/tools/readme-agent" className="block px-2 py-2 rounded-[2px] hover:bg-white/5">
                         <span className="text-[14px] font-medium block">README Agent</span>
-                        <span className="text-[12px] text-[var(--ink-mute)]">Prompt a README live</span>
+                        <span className="text-[12px] text-[#9A9C92]">Prompt a README live</span>
                       </Link>
                     </div>
                   </div>
                 )}
               </div>
 
-              <Link href="/pricing" className={navLinkClass(pathname.startsWith("/pricing"))}>
+              <Link href="/pricing" className={linkCls(pathname.startsWith("/pricing"))}>
                 Pricing
               </Link>
             </nav>
           </div>
 
-          {/* Right: Calm spaced actions */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 border border-[var(--hairline)] rounded-[4px] text-[13px] text-[var(--ink-mute)] bg-[#FBF6EC]/80 hover:border-[var(--ink)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+              className={`hidden lg:inline-flex items-center gap-2 px-3 py-1.5 border rounded-[2px] text-[12px] font-mono transition-colors cursor-pointer ${
+                overDarkHero
+                  ? "border-[#F3F0E8]/20 text-[#F3F0E8]/70 hover:border-[#D7FF62] hover:text-[#D7FF62]"
+                  : "border-[rgba(23,25,20,0.16)] text-[#5D6056] hover:border-[#171914] hover:text-[#171914]"
+              }`}
               aria-label="Search templates"
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Search</span>
-              <kbd className="font-mono text-[10px] border border-[var(--hairline)] rounded-[2px] px-1.5 py-0.5 ml-1">
-                ⌘K
-              </kbd>
+              <kbd className="text-[10px] tracking-[0.06em]">⌘K</kbd>
             </button>
 
             <Link
               href="/signin"
-              className="hidden sm:inline-flex text-[14px] text-[var(--ink-soft)] hover:text-[var(--ink)] px-3 py-2 transition-colors whitespace-nowrap"
+              className={`hidden sm:inline-flex px-3 py-2 text-[12px] font-mono uppercase tracking-[0.06em] transition-colors whitespace-nowrap ${
+                overDarkHero
+                  ? "text-[#F3F0E8]/80 hover:text-[#D7FF62]"
+                  : "text-[#3D4037] hover:text-[#171914]"
+              }`}
             >
               Sign in
             </Link>
 
             <Link
               href="/templates"
-              className="hidden sm:inline-flex btn-primary !py-2 !px-4 text-[13px] whitespace-nowrap"
+              className={`hidden sm:inline-flex !py-2 !px-4 whitespace-nowrap ${
+                overDarkHero ? "btn-accent" : "btn-primary"
+              }`}
             >
-              Get started free
+              Build my face
             </Link>
 
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 border border-[var(--hairline)] rounded-[4px] text-[var(--ink)]"
+              className={`md:hidden p-2 border rounded-[2px] ${
+                overDarkHero
+                  ? "border-[#F3F0E8]/25 text-[#F3F0E8]"
+                  : "border-[rgba(23,25,20,0.2)] text-[#171914]"
+              }`}
               aria-label="Toggle navigation"
               aria-expanded={mobileOpen}
             >
@@ -199,32 +220,19 @@ export function Navbar() {
         </div>
 
         {mobileOpen && (
-          <div className="md:hidden bg-[#FBF6EC] border-t border-[var(--hairline)] px-6 py-5 grid gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                setPaletteOpen(true);
-              }}
-              className="flex items-center gap-2 px-3 py-2.5 border border-[var(--hairline)] rounded-[4px] text-[13px] text-[var(--ink-mute)] text-left"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>Search templates…</span>
-            </button>
-            <div className="grid text-[15px]">
-              <Link href="/templates" className="py-2.5 border-b border-[var(--hairline)]">Templates</Link>
-              <Link href="/builder" className="py-2.5 border-b border-[var(--hairline)]">Custom Studio</Link>
-              <Link href="/portfolio" className="py-2.5 border-b border-[var(--hairline)]">Portfolio</Link>
-              <Link href="/learn/readme-tutorial" className="py-2.5 border-b border-[var(--hairline)]">README Tutorial</Link>
-              <Link href="/learn/portfolio-tutorial" className="py-2.5 border-b border-[var(--hairline)]">Portfolio Tutorial</Link>
-              <Link href="/tools/github-wrapped" className="py-2.5 border-b border-[var(--hairline)]">GitHub Wrapped</Link>
-              <Link href="/tools/avatars" className="py-2.5 border-b border-[var(--hairline)]">Avatars</Link>
-              <Link href="/tools/readme-agent" className="py-2.5 border-b border-[var(--hairline)]">README Agent</Link>
-              <Link href="/pricing" className="py-2.5 border-b border-[var(--hairline)]">Pricing</Link>
+          <div className="md:hidden bg-[#171914] text-[#F3F0E8] border-t border-[#F3F0E8]/14 px-6 py-5 grid gap-3">
+            <div className="grid text-[14px] font-mono uppercase tracking-[0.06em]">
+              <Link href="/templates" className="py-2.5 border-b border-[#F3F0E8]/12">Templates</Link>
+              <Link href="/builder" className="py-2.5 border-b border-[#F3F0E8]/12">Studio</Link>
+              <Link href="/portfolio" className="py-2.5 border-b border-[#F3F0E8]/12">Portfolio</Link>
+              <Link href="/learn/readme-tutorial" className="py-2.5 border-b border-[#F3F0E8]/12">README Guide</Link>
+              <Link href="/learn/portfolio-tutorial" className="py-2.5 border-b border-[#F3F0E8]/12">Portfolio Guide</Link>
+              <Link href="/tools/github-wrapped" className="py-2.5 border-b border-[#F3F0E8]/12">Wrapped</Link>
+              <Link href="/pricing" className="py-2.5 border-b border-[#F3F0E8]/12">Pricing</Link>
               <Link href="/signin" className="py-2.5">Sign in</Link>
             </div>
-            <Link href="/templates" className="btn-primary w-full text-center mt-1">
-              Get started free
+            <Link href="/templates" className="btn-accent w-full text-center mt-2">
+              Build my face
             </Link>
           </div>
         )}

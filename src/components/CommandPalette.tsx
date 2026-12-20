@@ -79,7 +79,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[580px] bg-[#FBF6EC] border border-[var(--ink)] rounded-[4px] overflow-hidden"
+        className="w-full max-w-[580px] bg-[#F3F0E8] border border-[#171914] rounded-[3px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)]">

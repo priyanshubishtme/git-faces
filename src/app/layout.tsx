@@ -1,28 +1,35 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { DM_Mono, Manrope, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 
-const instrumentSans = Instrument_Sans({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-sans-family",
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const dmMono = DM_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
-  variable: "--font-mono-family",
+  variable: "--font-dm-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "GitFaces — Your GitHub, beautifully told.",
+  title: "GitFaces — Your code has a story. Give it a face.",
   description:
-    "Turn the work you already pushed into a profile README, a portfolio website, and a living portrait in a minute.",
+    "Developer Identity Studio: turn your public GitHub repositories, languages, and contributions into an expressive README, portfolio website, and living activity landscape.",
 };
 
 export default function RootLayout({
@@ -31,8 +38,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="antialiased selection:bg-[#C4572B]/20 selection:text-[#0A0A0A]">
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${manrope.variable} ${dmMono.variable}`}
+    >
+      <body className="antialiased selection:bg-[#D7FF62] selection:text-[#171914]">
         <Navbar />
         <main className="min-h-screen">{children}</main>
         <Footer />

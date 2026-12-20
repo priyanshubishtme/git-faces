@@ -1,191 +1,162 @@
 import Link from "next/link";
-import { ArrowRight, Check, GitPullRequest, Layers, Sparkles, UserCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { LandingHero } from "@/components/LandingHero";
 import { PortfolioMiniPreview } from "@/components/PortfolioMiniPreview";
 import { PORTFOLIO_SKINS, README_SKINS } from "@/lib/skin-catalog";
 
-const HOW_IT_WORKS = [
+const OUTPUTS = [
   {
-    num: "01",
-    icon: UserCheck,
-    title: "Type a username",
-    body: "GitFaces reads your public repos, languages, stars, and contributions. Nothing to install, no sign-in to preview.",
-    preview: (
-      <div className="border border-[var(--hairline)] bg-white rounded-[4px] p-3.5 grid gap-2 text-[12px]">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold">The Octocat</span>
-          <span className="badge badge-free">Live</span>
-        </div>
-        <div className="grid gap-1 font-mono text-[11px] text-[var(--ink-mute)]">
-          <div className="flex justify-between"><span>Repositories</span><span className="text-[var(--ink)]">8 public</span></div>
-          <div className="flex justify-between"><span>Stars</span><span className="text-[var(--ink)]">23k</span></div>
-          <div className="flex justify-between"><span>Activity</span><span className="text-[var(--git-add)]">Synced</span></div>
-        </div>
-      </div>
-    ),
+    index: "01",
+    label: "Profile README",
+    title: "Turn github.com/you into an art-directed showcase.",
+    body: "17 GitHub-safe SVG skins powered by your live repositories, streaks, and languages. Zero JavaScript, pure craft — shipped via pull request.",
+    href: "/templates",
+    cta: "Browse 17 skins",
+    visual: "/api/skin/signature-profile/octocat.svg?palette=dark&accent=copper&mode=sample",
   },
   {
-    num: "02",
-    icon: Sparkles,
-    title: "Pick a template",
-    body: "Every README skin and portfolio renders with your real numbers. Switch themes or accent colors in one click.",
-    preview: (
-      <div className="border border-[var(--hairline)] bg-white rounded-[4px] p-3.5 flex items-center justify-between gap-3">
-        <div>
-          <p className="font-mono text-[10px] uppercase text-[var(--ink-mute)]">Best match</p>
-          <p className="text-[28px] font-semibold leading-none text-[var(--git-add)] mt-1">88%</p>
-          <p className="text-[11px] text-[var(--ink-soft)] mt-1">Signature profile</p>
-        </div>
-        <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-          <circle cx="28" cy="28" r="22" fill="none" stroke="#E4DBD2" strokeWidth="5" />
-          <circle
-            cx="28"
-            cy="28"
-            r="22"
-            fill="none"
-            stroke="#2F8F4E"
-            strokeWidth="5"
-            strokeDasharray="122 138"
-            strokeLinecap="round"
-            transform="rotate(-90 28 28)"
-          />
-        </svg>
-      </div>
-    ),
+    index: "02",
+    label: "Portfolio Website",
+    title: "One profile, exported as a fast static site.",
+    body: "Choose an editorial, technical, or 3D layout. Tailor your tone and availability, then download an offline ZIP or preview live at /p/username.",
+    href: "/portfolio",
+    cta: "Explore portfolios",
+    visual: "portfolio",
   },
   {
-    num: "03",
-    icon: Layers,
-    title: "Customize blocks",
-    body: "Use the Custom Studio to toggle stats, streaks, languages, tech-stack icons, typing intro, and diagrams.",
-    preview: (
-      <div className="border border-[var(--hairline)] bg-white rounded-[4px] p-3.5 grid gap-1.5 text-[11px] font-mono">
-        {["Hero Banner Skin", "GitHub Stats & Rank", "Tech Stack Icons"].map((item) => (
-          <div key={item} className="flex items-center justify-between py-1 border-b border-[var(--hairline)] last:border-0">
-            <span>{item}</span>
-            <Check className="w-3.5 h-3.5 text-[var(--git-add)]" />
-          </div>
-        ))}
-      </div>
-    ),
-  },
-  {
-    num: "04",
-    icon: GitPullRequest,
-    title: "Publish safely",
-    body: "Open a pull request to update your profile README or export your portfolio as an offline static ZIP.",
-    preview: (
-      <div className="border border-[var(--hairline)] bg-[#141413] text-[#F5EFE3] rounded-[4px] p-3.5 grid gap-1.5 font-mono text-[11px]">
-        <span className="text-[#4AD66D]">+ README.md updated</span>
-        <span className="text-[#9A9389]">branch: gitfaces/update</span>
-        <span className="text-[#C4572B] pt-1">Awaiting your merge →</span>
-      </div>
-    ),
+    index: "03",
+    label: "Living Activity",
+    title: "Compose every stat widget block by block.",
+    body: "Mix dynamic rank cards, streaks, language bars, typing intros, heatmaps, tech-stack icons, and Mermaid diagrams inside the Custom Studio.",
+    href: "/builder",
+    cta: "Open Custom Studio",
+    visual: "/api/widget/stats/octocat.svg?palette=dark&accent=copper&mode=sample",
   },
 ];
 
+const WIDGET_SAMPLES = [
+  { type: "stats", label: "Stats & Rank" },
+  { type: "streak", label: "Streak Tracker" },
+  { type: "languages", label: "Top Languages" },
+  { type: "trophies", label: "Milestone Trophies" },
+];
+
 export default function HomePage() {
-  const featuredReadmes = README_SKINS.slice(0, 6);
-  const featuredPortfolios = PORTFOLIO_SKINS.slice(0, 4);
+  const gallerySkins = README_SKINS.slice(0, 6);
+  const featuredPortfolios = PORTFOLIO_SKINS.slice(0, 3);
 
   return (
-    <div>
-      {/* 1. Rebuilt 2-column non-overlapping 3D Git Hero */}
+    <div className="bg-[#F3F0E8] text-[#171914]">
+      {/* 1. Immersive Full-Bleed 3D Developer Identity Hero */}
       <LandingHero />
 
-      {/* 2. Calm 4-step visual "How it works" */}
-      <section className="border-t border-[var(--hairline)] bg-[#FBF6EC]/80">
-        <div className="mx-auto max-w-[1380px] px-6 lg:px-10 py-24">
-          <div className="grid gap-3 max-w-[580px] mb-14">
-            <span className="micro-label text-[var(--accent)]">How it works</span>
-            <h2 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08]">
-              From username to live in four steps.
+      {/* 2. Asymmetric Editorial Index — The Three Outputs */}
+      <section className="studio-grain border-b border-[rgba(23,25,20,0.12)]">
+        <div className="mx-auto max-w-[1380px] px-6 lg:px-10 py-24 lg:py-32">
+          <div className="grid lg:grid-cols-[1fr_1.4fr] gap-8 items-end mb-16 pb-10 border-b border-[rgba(23,25,20,0.14)]">
+            <span className="micro-label text-[#E36C42]">What GitFaces builds</span>
+            <h2 className="font-display text-[36px] sm:text-[50px] font-medium leading-[1.02] tracking-[-0.035em] max-w-[18ch]">
+              Three expressions from one public username.
             </h2>
-            <p className="text-[16px] text-[var(--ink-soft)]">
-              Preview everything without an account. Publish only when you like the result.
-            </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {HOW_IT_WORKS.map((item) => (
-              <div key={item.num} className="hairline-card p-6 flex flex-col justify-between gap-6">
-                <div className="grid gap-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[12px] text-[var(--accent)]">{item.num}</span>
-                    <item.icon className="w-4 h-4 text-[var(--ink-mute)]" />
+          <div className="divide-y divide-[rgba(23,25,20,0.14)]">
+            {OUTPUTS.map((item) => (
+              <article
+                key={item.index}
+                className="py-14 grid lg:grid-cols-[110px_1fr_1.05fr] gap-8 lg:gap-12 items-center"
+              >
+                <span className="font-display text-[44px] lg:text-[56px] font-light leading-none tracking-[-0.04em] text-[#E36C42] tabular-nums">
+                  {item.index}
+                </span>
+
+                <div className="grid gap-4 max-w-[46ch]">
+                  <span className="micro-label text-[#5D6056]">{item.label}</span>
+                  <h3 className="font-display text-[28px] sm:text-[34px] font-medium leading-[1.08] tracking-[-0.025em]">
+                    {item.title}
+                  </h3>
+                  <p className="text-[15px] leading-[1.6] text-[#3D4037]">{item.body}</p>
+                  <div className="pt-2">
+                    <Link
+                      href={item.href}
+                      className="inline-flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.08em] text-[#171914] hover:text-[#E36C42] transition-colors group"
+                    >
+                      {item.cta}
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    </Link>
                   </div>
-                  <h3 className="text-[19px] font-medium text-[var(--ink)]">{item.title}</h3>
-                  <p className="text-[14px] text-[var(--ink-soft)] leading-[1.55]">{item.body}</p>
                 </div>
-                {item.preview}
-              </div>
+
+                <div className="rounded-[3px] overflow-hidden border border-[rgba(23,25,20,0.16)] bg-[#171914]">
+                  {item.visual === "portfolio" ? (
+                    <div className="aspect-[16/10]">
+                      <PortfolioMiniPreview skin={PORTFOLIO_SKINS[0]} username="octocat" />
+                    </div>
+                  ) : (
+                    <div className="p-4 flex items-center justify-center bg-[#171914]">
+                      <img
+                        src={item.visual}
+                        alt={item.label}
+                        className="w-full h-auto rounded-[2px]"
+                        loading="lazy"
+                      />
+                    </div>
+                  )}
+                </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 3. README Templates — spacious 3-column grid */}
-      <section className="border-t border-[var(--hairline)]">
-        <div className="mx-auto max-w-[1380px] px-6 lg:px-10 py-24">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-            <div className="grid gap-3 max-w-[600px]">
-              <div className="flex items-center gap-2">
-                <span className="badge">17 README skins</span>
-                <span className="badge">6 SVG widgets</span>
-              </div>
-              <h2 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08]">
-                Start from a design people actually ship
+      {/* 3. Dark Exhibition Gallery — Flagship README Skins */}
+      <section className="bg-[#171914] text-[#F3F0E8] studio-grid-dark">
+        <div className="mx-auto max-w-[1380px] px-6 lg:px-10 py-24 lg:py-32">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
+            <div className="grid gap-4 max-w-[600px]">
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#D7FF62]">
+                Exhibition · 17 README Skins
+              </span>
+              <h2 className="font-display text-[36px] sm:text-[50px] font-medium leading-[1.02] tracking-[-0.035em]">
+                Engineered as pure SVG. Animated without scripts.
               </h2>
-              <p className="text-[16px] text-[var(--ink-soft)]">
-                Every skin renders as clean, GitHub-safe SVG with your live data and zero JavaScript.
-              </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/templates" className="btn-primary">
-                Browse templates <ArrowRight className="w-4 h-4 btn-arrow" />
-              </Link>
-              <Link href="/builder" className="btn-secondary">
-                Custom Studio
-              </Link>
-            </div>
+            <Link href="/templates" className="btn-accent shrink-0">
+              Browse all skins <ArrowRight className="w-4 h-4 btn-arrow" />
+            </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredReadmes.map((skin) => (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {gallerySkins.map((skin, idx) => (
               <Link
                 key={skin.slug}
                 href={`/templates?skin=${skin.slug}`}
-                className="group hairline-card overflow-hidden hover:border-[var(--ink)] transition-colors flex flex-col"
+                className={`group dark-panel overflow-hidden hover:border-[#D7FF62] transition-colors flex flex-col ${
+                  idx === 0 ? "md:col-span-2 lg:col-span-2" : ""
+                }`}
               >
-                <div className="aspect-[820/300] bg-[#0B0F14] overflow-hidden border-b border-[var(--hairline)]">
+                <div
+                  className={`${
+                    idx === 0 ? "aspect-[820/260]" : "aspect-[820/300]"
+                  } bg-[#0D100C] overflow-hidden border-b border-[#F3F0E8]/12`}
+                >
                   <img
                     src={`/api/skin/${skin.slug}/octocat.svg?palette=${skin.previewTheme}&accent=copper&mode=sample`}
-                    alt={`${skin.name} README preview`}
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                    alt={`${skin.name} README skin`}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     loading="lazy"
                   />
                 </div>
-                <div className="p-5 flex-1 flex flex-col justify-between gap-3">
-                  <div className="grid gap-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[16px] font-medium text-[var(--ink)]">{skin.name}</span>
-                      <span className={`badge ${skin.tier === "pro" ? "badge-pro" : "badge-free"}`}>
-                        {skin.tier}
-                      </span>
-                    </div>
-                    <p className="text-[13px] text-[var(--ink-mute)] leading-[1.45]">
+                <div className="p-5 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="font-display text-[19px] font-medium tracking-[-0.01em] truncate">
+                      {skin.name}
+                    </p>
+                    <p className="text-[13px] text-[#9A9C92] truncate mt-0.5">
                       {skin.description}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--hairline)]">
-                    <div className="flex gap-1.5">
-                      {skin.animated && <span className="badge">Animated</span>}
-                      <span className="badge">{skin.tags[0]}</span>
-                    </div>
-                    <span className="font-mono text-[11px] text-[var(--ink-soft)] group-hover:text-[var(--accent)]">
-                      Preview →
-                    </span>
-                  </div>
+                  <ArrowUpRight className="w-4 h-4 text-[#D7FF62] shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </Link>
             ))}
@@ -193,42 +164,41 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Portfolio Websites — REAL miniature site previews */}
-      <section className="border-t border-[var(--hairline)] bg-[#FBF6EC]/70">
+      {/* 4. Modular Widgets Preview Strip — Warm Ivory */}
+      <section className="border-b border-[rgba(23,25,20,0.12)]">
         <div className="mx-auto max-w-[1380px] px-6 lg:px-10 py-24">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
-            <div className="grid gap-3 max-w-[580px]">
-              <span className="micro-label text-[var(--accent)]">Portfolio Systems</span>
-              <h2 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.03em] leading-[1.08]">
-                One profile, live as a website
+            <div className="grid gap-3 max-w-[540px]">
+              <span className="micro-label text-[#78966D]">Custom Studio · 14 blocks</span>
+              <h2 className="font-display text-[34px] sm:text-[44px] font-medium leading-[1.05] tracking-[-0.03em]">
+                Assemble your own README with modular widgets.
               </h2>
-              <p className="text-[16px] text-[var(--ink-soft)]">
-                Each portfolio pulls your real repositories and stats, and exports as an offline static ZIP.
-              </p>
             </div>
-            <Link href="/portfolio" className="btn-secondary shrink-0">
-              All portfolios <ArrowRight className="w-4 h-4" />
+            <Link href="/builder" className="btn-primary shrink-0">
+              Launch Studio <ArrowRight className="w-4 h-4 btn-arrow" />
             </Link>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {featuredPortfolios.map((tpl) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {WIDGET_SAMPLES.map((w) => (
               <Link
-                key={tpl.slug}
-                href={`/portfolio/template/${tpl.slug}`}
-                className="group hairline-card overflow-hidden hover:border-[var(--ink)] transition-colors flex flex-col"
+                key={w.type}
+                href="/builder"
+                className="group hairline-card overflow-hidden hover:border-[#171914] transition-colors"
               >
-                <div className="aspect-[16/13] border-b border-[var(--hairline)] overflow-hidden transition-transform duration-200 group-hover:scale-[1.02]">
-                  <PortfolioMiniPreview skin={tpl} />
+                <div className="bg-[#171914] p-3 aspect-[495/195] flex items-center justify-center">
+                  <img
+                    src={`/api/widget/${w.type}/octocat.svg?palette=dark&accent=copper&mode=sample`}
+                    alt={w.label}
+                    className="w-full h-auto"
+                    loading="lazy"
+                  />
                 </div>
-                <div className="p-4 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-medium truncate">{tpl.name}</p>
-                    <p className="text-[11px] font-mono text-[var(--ink-mute)]">{tpl.style}</p>
-                  </div>
-                  <span className={`badge ${tpl.tier === "pro" ? "badge-pro" : "badge-free"}`}>
-                    {tpl.tier}
+                <div className="p-4 flex items-center justify-between">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#3D4037]">
+                    {w.label}
                   </span>
+                  <span className="text-[11px] font-mono text-[#E36C42]">+ Add</span>
                 </div>
               </Link>
             ))}
@@ -236,32 +206,61 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Simple calm CTA band */}
-      <section className="mx-auto max-w-[1380px] px-6 lg:px-10 pt-24">
-        <div className="bg-[#0A0A0A] text-[#FBF6EC] rounded-[6px] p-10 sm:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      {/* 5. Portfolio Systems — Real Miniature Sites */}
+      <section className="mx-auto max-w-[1380px] px-6 lg:px-10 py-24">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div className="grid gap-3 max-w-[540px]">
-            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#C4572B]">
-              Free to preview · Safe PR publish
-            </span>
-            <h2 className="text-[30px] sm:text-[40px] font-medium tracking-[-0.03em] leading-[1.08]">
-              Ready to give your GitHub a cleaner home?
+            <span className="micro-label text-[#E36C42]">Portfolio Systems</span>
+            <h2 className="font-display text-[34px] sm:text-[44px] font-medium leading-[1.05] tracking-[-0.03em]">
+              Websites built straight from your commit graph.
             </h2>
-            <p className="text-[15px] text-white/70">
-              Start with a template or assemble your own README block by block in the Custom Studio.
-            </p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <Link href="/portfolio" className="btn-secondary shrink-0">
+            All portfolios <ArrowRight className="w-4 h-4 btn-arrow" />
+          </Link>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-7">
+          {featuredPortfolios.map((tpl) => (
+            <Link
+              key={tpl.slug}
+              href={`/portfolio/template/${tpl.slug}`}
+              className="group hairline-card overflow-hidden hover:border-[#171914] transition-colors flex flex-col"
+            >
+              <div className="aspect-[16/12] overflow-hidden border-b border-[rgba(23,25,20,0.12)] transition-transform duration-300 group-hover:scale-[1.015]">
+                <PortfolioMiniPreview skin={tpl} />
+              </div>
+              <div className="p-5 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-display text-[18px] font-medium">{tpl.name}</p>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#5D6056]">
+                    {tpl.style} · {tpl.tier}
+                  </p>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-[#171914] group-hover:text-[#E36C42]" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 6. Monumental Closing CTA */}
+      <section className="mx-auto max-w-[1380px] px-6 lg:px-10 pt-4 pb-8">
+        <div className="bg-[#E36C42] text-[#171914] rounded-[3px] p-10 sm:p-16 grid lg:grid-cols-[1.4fr_auto] gap-8 items-end">
+          <div className="grid gap-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em]">
+              No sign-in to preview · Safe PR publishing
+            </span>
+            <h2 className="font-display text-[38px] sm:text-[58px] font-medium leading-[0.98] tracking-[-0.04em] max-w-[14ch]">
+              Give your GitHub a real identity.
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-3">
             <Link
               href="/templates"
-              className="inline-flex items-center gap-2 bg-[#FBF6EC] text-[#0A0A0A] px-6 py-3 rounded-[4px] text-[14px] font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 bg-[#171914] text-[#F3F0E8] font-mono text-[12px] uppercase tracking-[0.06em] px-6 py-3.5 rounded-[2px] hover:bg-[#D7FF62] hover:text-[#171914] transition-colors"
             >
-              Get started free <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex items-center gap-2 border border-white/30 text-white px-6 py-3 rounded-[4px] text-[14px] font-medium hover:border-white transition-colors"
-            >
-              View pricing
+              Build my face <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>

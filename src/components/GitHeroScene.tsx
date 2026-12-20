@@ -3,69 +3,158 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import type { ProfileData } from "@/lib/types";
+import { formatCompact } from "@/lib/utils";
 
-function makePlateTexture(options: {
+function makeSlabTexture(opts: {
   eyebrow: string;
-  subtitle?: string;
-  lines: Array<{ text: string; color?: string; size?: number; weight?: number }>;
-  dark?: boolean;
-  accent?: string;
+  tag?: string;
+  variant: "profile" | "repos" | "languages" | "terminal";
+  profile: ProfileData;
 }): THREE.CanvasTexture {
+  const { eyebrow, tag, variant, profile } = opts;
   const canvas = document.createElement("canvas");
-  canvas.width = 640;
-  canvas.height = 400;
+  canvas.width = variant === "terminal" ? 560 : 680;
+  canvas.height = variant === "terminal" ? 280 : 420;
   const ctx = canvas.getContext("2d");
   if (!ctx) return new THREE.CanvasTexture(canvas);
 
-  const bg = options.dark ? "#141413" : "#FAF5EA";
-  const border = options.dark ? "#2E2C28" : "#D9CFC0";
-  const ink = options.dark ? "#F5EFE3" : "#0A0A0A";
-  const mute = options.dark ? "#9A9389" : "#71695F";
-  const accent = options.accent || "#C4572B";
+  const w = canvas.width;
+  const h = canvas.height;
+  const isIvory = variant === "profile";
+
+  const bg = isIvory ? "#F3F0E8" : "#1C1F18";
+  const border = isIvory ? "rgba(23,25,20,0.18)" : "rgba(243,240,232,0.16)";
+  const ink = isIvory ? "#171914" : "#F3F0E8";
+  const mute = isIvory ? "#5D6056" : "#8E9284";
+  const accent = "#E36C42";
+  const lime = "#D7FF62";
+  const sage = "#78966D";
 
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 640, 400);
+  ctx.fillRect(0, 0, w, h);
 
-  // Subtle top accent bar
-  ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 640, 7);
-
-  // Crisp hairline frame
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, 637, 397);
-
-  // Eyebrow
-  ctx.fillStyle = accent;
-  ctx.font = "600 17px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.fillText(options.eyebrow.toUpperCase(), 40, 58);
-
-  if (options.subtitle) {
-    ctx.fillStyle = mute;
-    ctx.font = "400 17px ui-monospace, SFMono-Regular, Menlo, monospace";
-    const subW = ctx.measureText(options.subtitle).width;
-    ctx.fillText(options.subtitle, 600 - subW, 58);
-  }
+  // Subtle top accent hairline
+  ctx.fillStyle = variant === "profile" ? accent : variant === "terminal" ? lime : sage;
+  ctx.fillRect(0, 0, w, 6);
 
   ctx.strokeStyle = border;
   ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, w - 2, h - 2);
+
+  // Header row
+  ctx.fillStyle = variant === "terminal" ? lime : accent;
+  ctx.font = "500 17px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillText(eyebrow.toUpperCase(), 36, 48);
+
+  if (tag) {
+    ctx.fillStyle = mute;
+    ctx.font = "400 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+    const tw = ctx.measureText(tag).width;
+    ctx.fillText(tag, w - 36 - tw, 48);
+  }
+
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(40, 82);
-  ctx.lineTo(600, 82);
+  ctx.moveTo(36, 70);
+  ctx.lineTo(w - 36, 70);
   ctx.stroke();
 
-  let y = 140;
-  for (const line of options.lines) {
-    ctx.fillStyle = line.color || ink;
-    const sz = line.size ?? 24;
-    const wt = line.weight ?? 500;
-    const family =
-      sz >= 32
-        ? "system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-        : "ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.font = `${wt} ${sz}px ${family}`;
-    ctx.fillText(line.text.slice(0, 32), 40, y);
-    y += sz >= 32 ? 54 : 46;
+  if (variant === "profile") {
+    // Monogram badge
+    ctx.fillStyle = "#171914";
+    ctx.fillRect(36, 102, 74, 74);
+    ctx.fillStyle = lime;
+    ctx.font = "700 30px system-ui, sans-serif";
+    ctx.fillText(profile.login.slice(0, 2).toUpperCase(), 51, 149);
+
+    ctx.fillStyle = ink;
+    ctx.font = "700 38px system-ui, sans-serif";
+    ctx.fillText(profile.name.slice(0, 22), 130, 136);
+
+    ctx.fillStyle = mute;
+    ctx.font = "400 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`@${profile.login}`, 130, 168);
+
+    // Hairline before metrics
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(36, 224);
+    ctx.lineTo(w - 36, 224);
+    ctx.stroke();
+
+    const stats = [
+      { k: "REPOS", v: formatCompact(profile.publicRepos) },
+      { k: "STARS", v: formatCompact(profile.totalStars) },
+      { k: "ACTIVITY", v: formatCompact(profile.contributions.total) },
+    ];
+    stats.forEach((s, i) => {
+      const x = 36 + i * 206;
+      ctx.fillStyle = mute;
+      ctx.font = "400 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(s.k, x, 266);
+      ctx.fillStyle = i === 2 ? "#4F7D45" : ink;
+      ctx.font = "700 42px system-ui, sans-serif";
+      ctx.fillText(s.v, x, 322);
+    });
+
+    ctx.fillStyle = mute;
+    ctx.font = "400 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`STREAK · ${profile.contributions.bestStreak} DAYS BEST`, 36, 376);
+  } else if (variant === "repos") {
+    const list = profile.repos.slice(0, 4);
+    let y = 122;
+    for (const r of list) {
+      ctx.fillStyle = ink;
+      ctx.font = "600 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(r.name.slice(0, 22), 36, y);
+
+      ctx.fillStyle = lime;
+      const starStr = `★ ${formatCompact(r.stars)}`;
+      const sw = ctx.measureText(starStr).width;
+      ctx.fillText(starStr, w - 36 - sw, y);
+
+      ctx.fillStyle = mute;
+      ctx.font = "400 16px system-ui, sans-serif";
+      ctx.fillText((r.language || "Code") + " · " + (r.description || "Shipped on GitHub").slice(0, 34), 36, y + 28);
+
+      ctx.strokeStyle = border;
+      ctx.beginPath();
+      ctx.moveTo(36, y + 48);
+      ctx.lineTo(w - 36, y + 48);
+      ctx.stroke();
+      y += 76;
+    }
+  } else if (variant === "languages") {
+    const langs = profile.languages.slice(0, 5);
+    let y = 120;
+    for (const l of langs) {
+      ctx.fillStyle = ink;
+      ctx.font = "500 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(l.name.slice(0, 14), 36, y);
+
+      const pctText = `${l.percent}%`;
+      ctx.fillStyle = lime;
+      const pw = ctx.measureText(pctText).width;
+      ctx.fillText(pctText, w - 36 - pw, y);
+
+      // Bar track
+      ctx.fillStyle = "rgba(243,240,232,0.1)";
+      ctx.fillRect(36, y + 14, w - 72, 10);
+      ctx.fillStyle = l.color || accent;
+      ctx.fillRect(36, y + 14, Math.max(18, ((w - 72) * l.percent) / 100), 10);
+      y += 58;
+    }
+  } else {
+    ctx.fillStyle = sage;
+    ctx.font = "400 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`$ git identity --user ${profile.login}`, 36, 122);
+    ctx.fillStyle = lime;
+    ctx.fillText(`→ fetched ${profile.publicRepos} repos, ${formatCompact(profile.totalStars)} stars`, 36, 166);
+    ctx.fillStyle = ink;
+    ctx.fillText(`→ landscape: ${profile.contributions.activeDays} active days`, 36, 206);
+    ctx.fillStyle = accent;
+    ctx.fillText(`● ready to publish_`, 36, 246);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -75,122 +164,52 @@ function makePlateTexture(options: {
 }
 
 export function GitHeroScene({
-  progress,
   profile,
+  scrollProgress = 0,
 }: {
-  progress: number;
   profile: ProfileData;
+  scrollProgress?: number;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef(progress);
-  progressRef.current = progress;
+  const hostRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef(scrollProgress);
+  scrollRef.current = scrollProgress;
 
-  const matsRef = useRef<{
+  const dynamicRefs = useRef<{
     profileMat?: THREE.MeshStandardMaterial;
-    langMat?: THREE.MeshStandardMaterial;
-    repoMat?: THREE.MeshStandardMaterial;
-    prMat?: THREE.MeshStandardMaterial;
-    mergeMat?: THREE.MeshStandardMaterial;
+    reposMat?: THREE.MeshStandardMaterial;
+    langsMat?: THREE.MeshStandardMaterial;
+    termMat?: THREE.MeshStandardMaterial;
   }>({});
 
-  // Live texture swap when user types a GitHub username
+  // Live update textures when username changes
   useEffect(() => {
-    const mats = matsRef.current;
-    if (!mats.profileMat || !mats.langMat || !mats.repoMat || !mats.prMat || !mats.mergeMat) return;
+    const refs = dynamicRefs.current;
+    if (!refs.profileMat || !refs.reposMat || !refs.langsMat || !refs.termMat) return;
 
-    const pTex = makePlateTexture({
-      eyebrow: "01 / Profile",
-      subtitle: `@${profile.login}`,
-      lines: [
-        { text: profile.name, size: 36, weight: 700 },
-        { text: `repos     ${profile.publicRepos}`, size: 22 },
-        { text: `stars     ${profile.totalStars}`, size: 22 },
-        { text: `activity  ${profile.contributions.total}/yr`, size: 22, color: "#2F8F4E" },
-      ],
-    });
-    mats.profileMat.map?.dispose();
-    mats.profileMat.map = pTex;
-    mats.profileMat.needsUpdate = true;
+    const swap = (mat: THREE.MeshStandardMaterial, tex: THREE.CanvasTexture) => {
+      mat.map?.dispose();
+      mat.map = tex;
+      mat.needsUpdate = true;
+    };
 
-    const topLangs = profile.languages.slice(0, 4);
-    const lTex = makePlateTexture({
-      eyebrow: "Languages",
-      subtitle: `${topLangs.length} top`,
-      accent: "#3178C6",
-      lines: topLangs.length
-        ? topLangs.map((l) => ({
-            text: `${l.name.slice(0, 12).padEnd(14, " ")}${l.percent}%`,
-            color: l.color,
-            size: 22,
-          }))
-        : [{ text: "TypeScript     44%", color: "#3178C6", size: 22 }],
-    });
-    mats.langMat.map?.dispose();
-    mats.langMat.map = lTex;
-    mats.langMat.needsUpdate = true;
-
-    const topRepos = profile.repos.slice(0, 4);
-    const rTex = makePlateTexture({
-      eyebrow: "Repositories",
-      subtitle: `${profile.publicRepos} public`,
-      dark: true,
-      accent: "#2F8F4E",
-      lines: topRepos.length
-        ? topRepos.map((r) => ({
-            text: `${r.name.slice(0, 16).padEnd(18, " ")}★ ${r.stars}`,
-            color: "#F5EFE3",
-            size: 21,
-          }))
-        : [{ text: "git-faces         ★ 142", color: "#F5EFE3", size: 21 }],
-    });
-    mats.repoMat.map?.dispose();
-    mats.repoMat.map = rTex;
-    mats.repoMat.needsUpdate = true;
-
-    const prTex = makePlateTexture({
-      eyebrow: "Pull Request #1",
-      subtitle: "draft",
-      dark: true,
-      accent: "#C4572B",
-      lines: [
-        { text: "+ <img src=\"skin.svg\" />", color: "#4AD66D", size: 21 },
-        { text: "+ ### About me", color: "#4AD66D", size: 21 },
-        { text: "- <!-- empty profile -->", color: "#F16A5A", size: 21 },
-        { text: "Ready for your review", color: "#B8AFA4", size: 20 },
-      ],
-    });
-    mats.prMat.map?.dispose();
-    mats.prMat.map = prTex;
-    mats.prMat.needsUpdate = true;
-
-    const mTex = makePlateTexture({
-      eyebrow: "Merged · Live",
-      subtitle: "verified",
-      accent: "#2F8F4E",
-      lines: [
-        { text: "✓ README updated", color: "#2F8F4E", size: 32, weight: 700 },
-        { text: `  @${profile.login}`, color: "#0A0A0A", size: 22 },
-        { text: `  /p/${profile.login}`, color: "#C4572B", size: 22 },
-        { text: "  Nothing lost on main", color: "#6F685F", size: 20 },
-      ],
-    });
-    mats.mergeMat.map?.dispose();
-    mats.mergeMat.map = mTex;
-    mats.mergeMat.needsUpdate = true;
+    swap(refs.profileMat, makeSlabTexture({ eyebrow: "Developer Identity", tag: "LIVE", variant: "profile", profile }));
+    swap(refs.reposMat, makeSlabTexture({ eyebrow: "Repositories", tag: `${profile.publicRepos}`, variant: "repos", profile }));
+    swap(refs.langsMat, makeSlabTexture({ eyebrow: "Languages", tag: "STACK", variant: "languages", profile }));
+    swap(refs.termMat, makeSlabTexture({ eyebrow: "Terminal", tag: "TTY0", variant: "terminal", profile }));
   }, [profile]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const host = hostRef.current;
+    if (!host) return;
 
-    const width = container.clientWidth || 720;
-    const height = container.clientHeight || 580;
+    const w = host.clientWidth || 1200;
+    const h = host.clientHeight || 800;
 
     const scene = new THREE.Scene();
-    // Generous FOV and distance so plates NEVER clip viewport edges
-    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100);
-    camera.position.set(0, 1.3, 12.2);
-    camera.lookAt(0, 0, 0);
+    scene.fog = new THREE.FogExp2(0x171914, 0.036);
+
+    const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+    camera.position.set(0.4, 1.35, 11.4);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -198,285 +217,238 @@ export function GitHeroScene({
       powerPreference: "high-performance",
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(w, h);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    host.innerHTML = "";
+    host.appendChild(renderer.domElement);
 
-    // Calm studio lighting
-    scene.add(new THREE.AmbientLight(0xfff7ea, 1.05));
-    const key = new THREE.DirectionalLight(0xfff4df, 1.05);
-    key.position.set(4, 7, 8);
+    // Multi-source art-directed lighting
+    scene.add(new THREE.AmbientLight(0xf3f0e8, 0.65));
+
+    const key = new THREE.DirectionalLight(0xfff7e6, 1.45);
+    key.position.set(5, 8, 7);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xd8a888, 0.45);
-    rim.position.set(-6, 1, -4);
-    scene.add(rim);
 
-    const root = new THREE.Group();
-    scene.add(root);
+    const rimOrange = new THREE.DirectionalLight(0xe36c42, 0.85);
+    rimOrange.position.set(-7, 2, -3);
+    scene.add(rimOrange);
 
-    const lightEdge = new THREE.MeshStandardMaterial({ color: 0xd9cebc, roughness: 0.6 });
-    const darkEdge = new THREE.MeshStandardMaterial({ color: 0x24221f, roughness: 0.5 });
+    const fillLime = new THREE.PointLight(0xd7ff62, 1.8, 14);
+    fillLime.position.set(1.5, -1.2, 2.5);
+    scene.add(fillLime);
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // Shift composition slightly right on wide desktops so editorial title breathes on left
+    const desktopShift = () => ((host.clientWidth || 1200) >= 1024 ? 1.85 : 0);
+
+    const darkEdge = new THREE.MeshStandardMaterial({ color: 0x252820, roughness: 0.55, metalness: 0.2 });
+    const ivoryEdge = new THREE.MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.5, metalness: 0.08 });
 
     const profileMat = new THREE.MeshStandardMaterial({
-      map: makePlateTexture({
-        eyebrow: "01 / Profile",
-        subtitle: `@${profile.login}`,
-        lines: [
-          { text: profile.name, size: 36, weight: 700 },
-          { text: `repos     ${profile.publicRepos}`, size: 22 },
-          { text: `stars     ${profile.totalStars}`, size: 22 },
-          { text: `activity  ${profile.contributions.total}/yr`, size: 22, color: "#2F8F4E" },
-        ],
-      }),
-      roughness: 0.42,
+      map: makeSlabTexture({ eyebrow: "Developer Identity", tag: "LIVE", variant: "profile", profile }),
+      roughness: 0.35,
+      metalness: 0.06,
     });
-    const langMat = new THREE.MeshStandardMaterial({
-      map: makePlateTexture({
-        eyebrow: "Languages",
-        subtitle: `${Math.min(4, profile.languages.length)} top`,
-        accent: "#3178C6",
-        lines: profile.languages.slice(0, 4).map((l) => ({
-          text: `${l.name.slice(0, 12).padEnd(14, " ")}${l.percent}%`,
-          color: l.color,
-          size: 22,
-        })),
-      }),
-      roughness: 0.42,
-    });
-    const repoMat = new THREE.MeshStandardMaterial({
-      map: makePlateTexture({
-        eyebrow: "Repositories",
-        subtitle: `${profile.publicRepos} public`,
-        dark: true,
-        accent: "#2F8F4E",
-        lines: profile.repos.slice(0, 4).map((r) => ({
-          text: `${r.name.slice(0, 16).padEnd(18, " ")}★ ${r.stars}`,
-          color: "#F5EFE3",
-          size: 21,
-        })),
-      }),
-      roughness: 0.36,
-    });
-    const prMat = new THREE.MeshStandardMaterial({
-      map: makePlateTexture({
-        eyebrow: "Pull Request #1",
-        subtitle: "draft",
-        dark: true,
-        accent: "#C4572B",
-        lines: [
-          { text: "+ <img src=\"skin.svg\" />", color: "#4AD66D", size: 21 },
-          { text: "+ ### About me", color: "#4AD66D", size: 21 },
-          { text: "- <!-- empty profile -->", color: "#F16A5A", size: 21 },
-          { text: "Ready for your review", color: "#B8AFA4", size: 20 },
-        ],
-      }),
-      roughness: 0.36,
-    });
-    const mergeMat = new THREE.MeshStandardMaterial({
-      map: makePlateTexture({
-        eyebrow: "Merged · Live",
-        subtitle: "verified",
-        accent: "#2F8F4E",
-        lines: [
-          { text: "✓ README updated", color: "#2F8F4E", size: 32, weight: 700 },
-          { text: `  @${profile.login}`, color: "#0A0A0A", size: 22 },
-          { text: `  /p/${profile.login}`, color: "#C4572B", size: 22 },
-          { text: "  Nothing lost on main", color: "#6F685F", size: 20 },
-        ],
-      }),
+    const reposMat = new THREE.MeshStandardMaterial({
+      map: makeSlabTexture({ eyebrow: "Repositories", tag: `${profile.publicRepos}`, variant: "repos", profile }),
       roughness: 0.4,
+      metalness: 0.14,
+    });
+    const langsMat = new THREE.MeshStandardMaterial({
+      map: makeSlabTexture({ eyebrow: "Languages", tag: "STACK", variant: "languages", profile }),
+      roughness: 0.4,
+      metalness: 0.14,
+    });
+    const termMat = new THREE.MeshStandardMaterial({
+      map: makeSlabTexture({ eyebrow: "Terminal", tag: "TTY0", variant: "terminal", profile }),
+      roughness: 0.35,
+      metalness: 0.18,
     });
 
-    matsRef.current = { profileMat, langMat, repoMat, prMat, mergeMat };
+    dynamicRefs.current = { profileMat, reposMat, langsMat, termMat };
 
-    const plateGeo = new THREE.BoxGeometry(2.65, 1.66, 0.08);
-    const makePlate = (front: THREE.MeshStandardMaterial, edge: THREE.MeshStandardMaterial) =>
-      new THREE.Mesh(plateGeo, [edge, edge, edge, edge, front, edge]);
+    const slabGeo = new THREE.BoxGeometry(3.2, 1.98, 0.1);
+    const smallGeo = new THREE.BoxGeometry(2.6, 1.6, 0.08);
+    const termGeo = new THREE.BoxGeometry(2.5, 1.25, 0.08);
 
-    const profilePlate = makePlate(profileMat, lightEdge);
-    const langPlate = makePlate(langMat, lightEdge);
-    const repoPlate = makePlate(repoMat, darkEdge);
-    const prPlate = makePlate(prMat, darkEdge);
-    const mergePlate = makePlate(mergeMat, lightEdge);
+    const profileSlab = new THREE.Mesh(slabGeo, [ivoryEdge, ivoryEdge, ivoryEdge, ivoryEdge, profileMat, ivoryEdge]);
+    const reposSlab = new THREE.Mesh(smallGeo, [darkEdge, darkEdge, darkEdge, darkEdge, reposMat, darkEdge]);
+    const langsSlab = new THREE.Mesh(smallGeo, [darkEdge, darkEdge, darkEdge, darkEdge, langsMat, darkEdge]);
+    const termSlab = new THREE.Mesh(termGeo, [darkEdge, darkEdge, darkEdge, darkEdge, termMat, darkEdge]);
 
-    root.add(profilePlate, langPlate, repoPlate, prPlate, mergePlate);
+    world.add(profileSlab, reposSlab, langsSlab, termSlab);
 
-    // Clean heatmap base resting BELOW the plates (never collides!)
-    const cols = 14;
-    const rows = 4;
-    const totalCubes = cols * rows;
-    const cubeGeo = new THREE.BoxGeometry(0.19, 1, 0.19);
-    const cubeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.46 });
-    const heat = new THREE.InstancedMesh(cubeGeo, cubeMat, totalCubes);
-    const heatBase = new THREE.Mesh(
-      new THREE.BoxGeometry(cols * 0.25 + 0.4, 0.08, rows * 0.25 + 0.4),
-      lightEdge,
-    );
-    const heatGroup = new THREE.Group();
-    heatGroup.add(heatBase, heat);
-    root.add(heatGroup);
+    // Subtle orbital ring framing the central profile slab
+    const ringGeo = new THREE.TorusGeometry(2.45, 0.012, 8, 96);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xd7ff62, transparent: true, opacity: 0.32 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI * 0.42;
+    ring.rotation.y = 0.22;
+    world.add(ring);
+
+    // Burnt-orange connecting filaments linking identity core to panels
+    const filamentMat = new THREE.MeshBasicMaterial({ color: 0xe36c42, transparent: true, opacity: 0.65 });
+    const makeFilament = (a: THREE.Vector3, mid: THREE.Vector3, b: THREE.Vector3) =>
+      new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, mid, b]), 28, 0.014, 6, false),
+        filamentMat,
+      );
+    const fil1 = makeFilament(new THREE.Vector3(-1.1, 0.55, 0.2), new THREE.Vector3(-2.1, 1.1, -0.5), new THREE.Vector3(-2.9, 1.35, -1.55));
+    const fil2 = makeFilament(new THREE.Vector3(1.1, 0.55, 0.2), new THREE.Vector3(2.2, 0.9, -0.5), new THREE.Vector3(2.95, 1.1, -1.45));
+    const fil3 = makeFilament(new THREE.Vector3(-0.9, 0.1, 0.25), new THREE.Vector3(-1.5, -0.35, 0.8), new THREE.Vector3(-1.85, -0.65, 1.3));
+    world.add(fil1, fil2, fil3);
+
+    // Glowing node pins
+    const nodeGeo = new THREE.SphereGeometry(0.06, 12, 12);
+    const nodeMat = new THREE.MeshBasicMaterial({ color: 0xe36c42 });
+    [
+      [-1.1, 0.55, 0.26],
+      [1.1, 0.55, 0.26],
+      [-0.9, 0.1, 0.3],
+    ].forEach(([x, y, z]) => {
+      const n = new THREE.Mesh(nodeGeo, nodeMat);
+      n.position.set(x, y, z);
+      world.add(n);
+    });
+
+    // 3D Contribution Landscape Terrain (26 × 7 sculptural bars)
+    const cols = 26;
+    const rows = 7;
+    const count = cols * rows;
+    const barGeo = new THREE.BoxGeometry(0.24, 1, 0.24);
+    const barMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.15 });
+    const terrain = new THREE.InstancedMesh(barGeo, barMat, count);
+    const terrainGroup = new THREE.Group();
+    terrainGroup.add(terrain);
+
+    const floorGeo = new THREE.BoxGeometry(cols * 0.34 + 0.6, 0.06, rows * 0.34 + 0.6);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x20231c, roughness: 0.8 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.position.y = -0.04;
+    terrainGroup.add(floor);
+    world.add(terrainGroup);
 
     const dummy = new THREE.Object3D();
-    const shades = [
-      new THREE.Color("#E2D8C7"),
-      new THREE.Color("#9AD1A8"),
-      new THREE.Color("#52B26B"),
-      new THREE.Color("#2F8F4E"),
-      new THREE.Color("#1E6434"),
+    const colorScale = [
+      new THREE.Color("#252920"),
+      new THREE.Color("#3D4E38"),
+      new THREE.Color("#5F7E55"),
+      new THREE.Color("#78966D"),
+      new THREE.Color("#D7FF62"),
     ];
-    const recent = profile.contributions.days.slice(-totalCubes);
+    const recent = profile.contributions.days.slice(-count);
     const maxC = Math.max(1, ...recent.map((d) => d.count));
-    for (let i = 0; i < totalCubes; i++) {
+
+    for (let i = 0; i < count; i++) {
       const c = i % cols;
       const r = Math.floor(i / cols);
-      const val = recent[i]?.count ?? 0;
-      const h = 0.09 + (val / maxC) * 0.44;
-      dummy.position.set((c - (cols - 1) / 2) * 0.24, h / 2 + 0.04, (r - (rows - 1) / 2) * 0.24);
-      dummy.scale.set(1, h, 1);
+      const val = recent[i]?.count ?? ((i * 7) % 5);
+      const hVal = 0.08 + (val / maxC) * 0.92;
+      dummy.position.set((c - (cols - 1) / 2) * 0.33, hVal / 2, (r - (rows - 1) / 2) * 0.33);
+      dummy.scale.set(1, hVal, 1);
       dummy.updateMatrix();
-      heat.setMatrixAt(i, dummy.matrix);
-      const lvl = val === 0 ? 0 : val / maxC > 0.7 ? 4 : val / maxC > 0.45 ? 3 : val / maxC > 0.2 ? 2 : 1;
-      heat.setColorAt(i, shades[lvl]);
+      terrain.setMatrixAt(i, dummy.matrix);
+      const lvl = val === 0 ? 0 : val / maxC > 0.72 ? 4 : val / maxC > 0.45 ? 3 : val / maxC > 0.2 ? 2 : 1;
+      terrain.setColorAt(i, colorScale[lvl]);
     }
-    heat.instanceMatrix.needsUpdate = true;
-    if (heat.instanceColor) heat.instanceColor.needsUpdate = true;
+    terrain.instanceMatrix.needsUpdate = true;
+    if (terrain.instanceColor) terrain.instanceColor.needsUpdate = true;
 
-    // Git branch graph sits cleanly in the horizontal band BETWEEN top plates and bottom heatmap!
-    const gitGroup = new THREE.Group();
-    const mainCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-2.6, 0, 0),
-      new THREE.Vector3(-0.9, 0, 0),
-      new THREE.Vector3(0.9, 0, 0),
-      new THREE.Vector3(2.6, 0, 0),
-    ]);
-    const mainTube = new THREE.Mesh(
-      new THREE.TubeGeometry(mainCurve, 24, 0.032, 8, false),
-      new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.4 }),
-    );
-    const branchCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-1.8, 0, 0.05),
-      new THREE.Vector3(-0.85, 0.42, 0.25),
-      new THREE.Vector3(0.85, 0.42, 0.25),
-      new THREE.Vector3(1.8, 0, 0.05),
-    ]);
-    const branchMat = new THREE.MeshStandardMaterial({
-      color: 0xc4572b,
-      roughness: 0.35,
-      emissive: 0xc4572b,
-      emissiveIntensity: 0.08,
-    });
-    const branchTube = new THREE.Mesh(
-      new THREE.TubeGeometry(branchCurve, 32, 0.034, 8, false),
-      branchMat,
-    );
-    const nodeGeo = new THREE.SphereGeometry(0.085, 16, 16);
-    const mainNodeMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a });
-    const branchNodeMat = new THREE.MeshStandardMaterial({
-      color: 0xc4572b,
-      emissive: 0x2f8f4e,
-      emissiveIntensity: 0,
-    });
-    [0, 0.33, 0.66, 1].forEach((u) => {
-      const n = new THREE.Mesh(nodeGeo, mainNodeMat);
-      n.position.copy(mainCurve.getPoint(u));
-      gitGroup.add(n);
-    });
-    [0.25, 0.5, 0.75].forEach((u) => {
-      const n = new THREE.Mesh(nodeGeo, branchNodeMat);
-      n.position.copy(branchCurve.getPoint(u));
-      gitGroup.add(n);
-    });
-    gitGroup.add(mainTube, branchTube);
-    root.add(gitGroup);
-
-    const handleResize = () => {
-      const w = container.clientWidth || 720;
-      const h = container.clientHeight || 580;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+    // Mouse parallax tracking
+    const mouse = { tx: 0, ty: 0, x: 0, y: 0 };
+    const onMove = (e: MouseEvent) => {
+      mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
     };
-    const ro = new ResizeObserver(handleResize);
-    ro.observe(container);
+    window.addEventListener("mousemove", onMove, { passive: true });
+
+    const ro = new ResizeObserver(() => {
+      const nw = host.clientWidth || 1200;
+      const nh = host.clientHeight || 800;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    });
+    ro.observe(host);
 
     const clock = new THREE.Clock();
-    const smoothP = { value: progressRef.current };
-    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const easeOut = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
     let raf = 0;
 
     const animate = () => {
       raf = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      smoothP.value = lerp(smoothP.value, progressRef.current, 0.08);
-      const p = smoothP.value;
+      const elapsed = clock.getElapsedTime();
+      const s = scrollRef.current;
 
-      // Gentle 3/4 orbit & calm floating breath
-      const orbit = lerp(-0.16, 0.16, p);
-      camera.position.x = Math.sin(orbit) * 11.8;
-      camera.position.z = Math.cos(orbit) * 11.8;
-      camera.position.y = lerp(1.5, 1.15, p);
-      camera.lookAt(0, -0.05, 0);
+      // Damped mouse smoothing
+      mouse.x += (mouse.tx - mouse.x) * 0.045;
+      mouse.y += (mouse.ty - mouse.y) * 0.045;
 
-      root.position.y = Math.sin(t * 0.9) * 0.05;
+      // Choreographed staggered entrance
+      const eCore = easeOut(elapsed / 1.0);
+      const eSat = easeOut((elapsed - 0.2) / 1.1);
+      const eTerm = easeOut((elapsed - 0.35) / 1.0);
+      const eLand = easeOut((elapsed - 0.1) / 1.2);
 
-      // Non-overlapping clean vertical bands:
-      // Top band: y ≈ +1.25  |  Git rail band: y ≈ -0.1  |  Bottom heatmap: y ≈ -1.65
-      const wPr = clamp01((p - 0.56) / 0.16);
-      const wMerge = clamp01((p - 0.78) / 0.16);
-      const wBranch = clamp01((p - 0.12) / 0.2);
+      const shiftX = desktopShift();
+      world.position.x = shiftX;
+      world.position.y = Math.sin(elapsed * 0.55) * 0.06 - s * 0.4;
 
-      // Left-top: Profile plate (never crosses x > 0!)
-      profilePlate.position.set(
-        lerp(-1.55, -1.65, wBranch),
-        lerp(1.22, 1.18, wMerge),
-        lerp(0.2, 0.35, wBranch),
+      // Subtle camera parallax + calm scroll lift
+      camera.position.x = mouse.x * 0.65;
+      camera.position.y = 1.35 - mouse.y * 0.35 + s * 1.1;
+      camera.position.z = 11.4 + s * 1.6;
+      camera.lookAt(shiftX * 0.72, -0.05, -0.2);
+
+      // Central Profile Slab
+      profileSlab.position.set(
+        mouse.x * 0.16,
+        0.55 + (1 - eCore) * -0.8 + s * 0.35,
+        0.25,
       );
-      profilePlate.rotation.set(-0.08, 0.14, 0);
-      profilePlate.scale.setScalar(lerp(0.95, 0.9, wPr));
-
-      // Right-top: Languages plate (clean horizontal gap of 0.65 units from profilePlate!)
-      langPlate.position.set(
-        lerp(1.65, 1.68, wBranch),
-        lerp(1.22, 1.25, wMerge),
-        lerp(-0.15, 0.1, wBranch),
+      profileSlab.rotation.set(
+        -0.06 + mouse.y * 0.07,
+        -0.16 + mouse.x * 0.12 + s * 0.18,
+        0,
       );
-      langPlate.rotation.set(-0.08, -0.14, 0);
-      langPlate.scale.setScalar(lerp(0.92, 0.85, wPr) * (1 - wPr * 0.85) + 0.001);
-      langPlate.visible = wPr < 0.88;
 
-      // PR plate smoothly swaps into the right-top slot on Step 04 (ZERO overlap!)
-      prPlate.position.set(1.62, 1.2, 0.28);
-      prPlate.rotation.set(-0.06, -0.14, 0);
-      const prScale = clamp01(wPr * (1 - wMerge));
-      prPlate.scale.setScalar(prScale * 0.94 + 0.001);
-      prPlate.visible = prScale > 0.03;
+      // Rear-left Repositories Slab
+      reposSlab.position.set(
+        -2.95 - s * 0.6 + mouse.x * 0.08,
+        1.42 + (1 - eSat) * 0.6,
+        -1.65,
+      );
+      reposSlab.rotation.set(-0.04, 0.34 + mouse.x * 0.08, 0.02);
+      reposSlab.scale.setScalar(0.86 + eSat * 0.14);
 
-      // Merge card swaps into the right-top slot on Step 05!
-      mergePlate.position.set(1.62, 1.2, 0.35);
-      mergePlate.rotation.set(-0.06, -0.12, 0);
-      mergePlate.scale.setScalar(wMerge * 0.96 + 0.001);
-      mergePlate.visible = wMerge > 0.03;
+      // Rear-right Languages Slab
+      langsSlab.position.set(
+        3.05 + s * 0.65 + mouse.x * 0.08,
+        1.15 + (1 - eSat) * 0.5,
+        -1.55,
+      );
+      langsSlab.rotation.set(-0.06, -0.32 + mouse.x * 0.08, -0.02);
+      langsSlab.scale.setScalar(0.86 + eSat * 0.14);
 
-      // Middle band: Git main + branch tube rail (NEVER pierces any plate!)
-      gitGroup.position.set(0, -0.05, 0.15);
-      const railAlpha = clamp01((p + 0.1) / 0.35);
-      gitGroup.scale.set(0.45 + railAlpha * 0.55, 1, 1);
+      // Foreground-left Terminal Window (stronger parallax!)
+      termSlab.position.set(
+        -1.95 + mouse.x * 0.28,
+        -0.78 + (1 - eTerm) * -0.5 + Math.sin(elapsed * 0.8 + 1.2) * 0.04,
+        1.35,
+      );
+      termSlab.rotation.set(-0.14 + mouse.y * 0.08, 0.24 + mouse.x * 0.1, -0.02);
+      termSlab.scale.setScalar(0.75 + eTerm * 0.22);
 
-      branchMat.color.lerpColors(new THREE.Color("#C4572B"), new THREE.Color("#2F8F4E"), wMerge);
-      branchMat.emissive.copy(branchMat.color);
-      branchNodeMat.color.copy(branchMat.color);
-      branchNodeMat.emissiveIntensity = wMerge * 0.5;
+      // Orbital ring gentle spin
+      ring.position.set(0, 0.35, -0.15);
+      ring.rotation.z = elapsed * 0.08;
 
-      // Bottom band: Repo card (left) + Heatmap cubes (right) — strictly side by side!
-      repoPlate.position.set(-1.62, -1.28, 0.12);
-      repoPlate.rotation.set(-0.14, 0.12, 0);
-      repoPlate.scale.setScalar(0.84);
-
-      heatGroup.position.set(1.48, -1.42, 0.05);
-      heatGroup.rotation.set(0.18, -0.22, 0);
-      heatGroup.scale.setScalar(0.86);
+      // Contribution Landscape rises smoothly underneath
+      terrainGroup.position.set(0.35, -1.85 - (1 - eLand) * 0.8, -0.45);
+      terrainGroup.rotation.set(0.06, -0.18 + mouse.x * 0.06 + s * 0.12, 0);
+      terrainGroup.scale.set(1, 0.01 + eLand * 0.99, 1);
 
       renderer.render(scene, camera);
     };
@@ -484,29 +456,33 @@ export function GitHeroScene({
 
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", onMove);
       ro.disconnect();
       renderer.dispose();
-      plateGeo.dispose();
-      cubeGeo.dispose();
+      slabGeo.dispose();
+      smallGeo.dispose();
+      termGeo.dispose();
+      ringGeo.dispose();
+      barGeo.dispose();
+      floorGeo.dispose();
       nodeGeo.dispose();
-      lightEdge.dispose();
       darkEdge.dispose();
+      ivoryEdge.dispose();
       profileMat.map?.dispose();
-      langMat.map?.dispose();
-      repoMat.map?.dispose();
-      prMat.map?.dispose();
-      mergeMat.map?.dispose();
+      reposMat.map?.dispose();
+      langsMat.map?.dispose();
+      termMat.map?.dispose();
       profileMat.dispose();
-      langMat.dispose();
-      repoMat.dispose();
-      prMat.dispose();
-      mergeMat.dispose();
-      cubeMat.dispose();
-      branchMat.dispose();
-      mainNodeMat.dispose();
-      branchNodeMat.dispose();
+      reposMat.dispose();
+      langsMat.dispose();
+      termMat.dispose();
+      ringMat.dispose();
+      filamentMat.dispose();
+      nodeMat.dispose();
+      barMat.dispose();
+      floorMat.dispose();
     };
   }, []);
 
-  return <div ref={containerRef} className="w-full h-full min-h-[380px]" aria-hidden="true" />;
+  return <div ref={hostRef} className="w-full h-full" aria-hidden="true" />;
 }

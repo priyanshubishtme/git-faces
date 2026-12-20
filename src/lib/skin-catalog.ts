@@ -268,9 +268,9 @@ export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
     likes: 412,
     saves: 189,
     author: { name: "Hannah Klein", handle: "hannahk", url: "https://github.com" },
-    accentHex: "#C4572B",
-    bgHex: "#FBF6EC",
-    fgHex: "#0A0A0A",
+    accentHex: "#E36C42",
+    bgHex: "#F3F0E8",
+    fgHex: "#171914",
   },
   {
     slug: "one-page-resume",
