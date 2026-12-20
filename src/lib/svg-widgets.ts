@@ -16,15 +16,6 @@ export function renderWidgetSvg(
   },
 ): string {
   const t = cardTheme(resolveTheme(options?.palette ?? "dark", options?.accent ?? "copper"),options?.theme);
-  const svg = body();
-  const note=profile.source==="sample"?"Sample data":profile.contributions.estimated&& !["pin","spotlight","typing"].includes(type)?(["ring","languages"].includes(type)?"Estimated language share":"Estimated activity"):""
-  if(!note||type==="typing")return svg;
-  const match=svg.match(/viewBox="0 0 (\d+) (\d+)"/)
-  if(!match)return svg
-  const [,w,h]=match
-  // Extend the original background so attribution stays inside the rounded card.
-  return svg.replace(/<rect [^>]*>/,rect=>rect.replace(/height="(\d+)"/,(_,height)=>`height="${Number(height)+22}"`)).replace(match[0],`viewBox="0 0 ${w} ${Number(h)+22}"`).replace(`height="${h}"`,`height="${Number(h)+22}"`).replace("</svg>",`<text x="24" y="${Number(h)+9}" font-family="monospace" font-size="11" fill="${t.ink}">${note}</text></svg>`)
-  function body():string {
   const name = escapeXml(truncate(profile.name, 26));
   const login = escapeXml(profile.login);
 
@@ -190,5 +181,4 @@ export function renderWidgetSvg(
       </svg>`;
     }
   }
-}
 }

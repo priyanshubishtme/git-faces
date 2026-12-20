@@ -66,7 +66,7 @@ export function activityArt(
     .join("");
   const trail = Array.from({ length: 10 }, (_, i) => {
     const r = 6 + i * 0.63;
-    return `<circle r="${r}" fill="${i === 9 ? t.ink : green}" stroke="${t.bg}" stroke-width="1.5" opacity="${0.42 + i * 0.063}" style="animation:run 15s linear ${i * 0.05}s infinite"/>`;
+    return `<circle r="${r}" fill="${i === 9 ? t.ink : green}" stroke="${t.bg}" stroke-width="1.5" opacity="${0.42 + i * 0.063}" style="transform:translate(${37+i*1.6}px,${69+i*4}px);animation:run 15s linear ${(i-10)*0.05}s infinite"/>`;
   }).join("");
   return (
     head("Contribution snake") +

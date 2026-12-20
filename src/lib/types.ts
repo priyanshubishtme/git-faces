@@ -46,14 +46,13 @@ export type ProfileData = {
     bestStreak: number;
     activeDays: number;
     busiestDay?: { date: string; count: number };
-    estimated?: boolean;
   };
   languages: LanguageStat[];
   repos: RepoStat[];
   pinned: string[];
   currentReadme?: string;
   weather?: { city: string; tempC: number; condition: string };
-  source: "live" | "cache" | "sample";
+  source: "live" | "cache";
   fetchedAt: string;
 };
 

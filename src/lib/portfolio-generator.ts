@@ -139,7 +139,8 @@ export function buildStaticPortfolioHtml(params: {
     .lead { font-size: 18px; color: var(--mute); max-width: 58ch; margin-bottom: 28px; }
     .cta { display: inline-block; background: var(--fg); color: var(--bg); text-decoration: none; padding: 12px 20px; border-radius: 3px; font-weight: 500; font-size: 14px; }
     .cta:hover { opacity: 0.88; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 24px 0; margin: 48px 0; }
+    .stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; font-variant-numeric:tabular-nums; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 24px 0; margin: 48px 0; }
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .stat-num { font-size: 28px; font-weight: 600; display: block; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
     .repo-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 20px; transition: border-color 150ms ease; }

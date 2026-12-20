@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSampleProfile, computeContributionStats } from "../src/lib/sample-profile.ts";
+import {computeContributionStats} from "../src/lib/profile-metrics.ts"
+import { buildSampleProfile } from "./profile-fixture.ts";
 import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
 import { renderWidgetSvg, type WidgetType } from "../src/lib/svg-widgets.ts";
 import { computeMatchScore, README_SKINS } from "../src/lib/skin-catalog.ts";

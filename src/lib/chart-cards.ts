@@ -23,7 +23,7 @@ export function cardTheme(base: ResolvedTheme, id?: string): ResolvedTheme {
 export const cards = {
   overview: [
     "Dashboard",
-    "Stars, repositories and followers with the last 12 weeks of activity.",
+    "Stars, repositories and contributions with the last 12 weeks of activity.",
   ],
   ring: [
     "Language wheel",
@@ -143,14 +143,14 @@ export function chart(
     )
     .join(" ");
   return frame(
-    [p.totalStars, p.publicRepos, p.followers]
+    [p.totalStars, p.publicRepos, p.contributions.total]
       .map(
         (n, i) =>
           label(26 + 188 * i, 88, formatCompact(n), 32, t.ink, 700) +
           label(
             26 + 188 * i,
             112,
-            ["Stars earned", "Public repos", "Followers"][i],
+            ["Stars earned", "Public repos", "Contributions · 1y"][i],
             14,
             t.add,
           ),

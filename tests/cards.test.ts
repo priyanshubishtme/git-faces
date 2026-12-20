@@ -3,7 +3,7 @@ import test from "node:test";
 import { cards, type CardId } from "../src/lib/chart-cards.ts";
 import { statsThemes } from "../src/lib/stats-themes.ts";
 import { renderWidgetSvg } from "../src/lib/svg-widgets.ts";
-import { buildSampleProfile } from "../src/lib/sample-profile.ts";
+import { buildSampleProfile } from "./profile-fixture.ts";
 import { profileLayouts } from "../src/lib/profile-layouts.ts";
 import { design } from "../src/lib/design.ts";
 const p = buildSampleProfile("octocat");
@@ -19,13 +19,13 @@ test("Every stats palette renders each card", () => {
     }
   }
 });
-test("Estimates and repository labels survive export", () => {
+test("Dashboard shows contributions and pin escapes repository labels", () => {
   const live = {
     ...p,
     source: "live" as const,
-    contributions: { ...p.contributions, estimated: true },
+    contributions: { ...p.contributions, total:253 },
   };
-  assert.match(renderWidgetSvg("overview", live), /Estimated/);
+  assert.match(renderWidgetSvg("overview", live), />253<\/text>/);
   const repo = { ...p.repos[0], name: "<test>", description: "<script>" };
   const pin = renderWidgetSvg(
     "pin",

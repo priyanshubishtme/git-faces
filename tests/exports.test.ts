@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import JSZip from "jszip";
-import { buildSampleProfile } from "../src/lib/sample-profile.ts";
+import { buildSampleProfile } from "./profile-fixture.ts";
 import { buildStaticPortfolioHtml } from "../src/lib/portfolio-generator.ts";
 import { readmeBundle } from "../src/lib/readme-bundle.ts";
 import { PORTFOLIO_SKINS, README_SKINS } from "../src/lib/skin-catalog.ts";
