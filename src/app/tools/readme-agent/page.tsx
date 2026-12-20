@@ -1,7 +1,7 @@
 "use client";
 
 import {exportCode} from "@/lib/portable"
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { Check, Copy, Sparkles } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
 import {PublishReadme} from "@/components/PublishReadme";
@@ -11,7 +11,8 @@ import { sanitizeUsername } from "@/lib/utils";
 
 export default function ReadmeAgentPage() {
   const [prompt, setPrompt] = useState("Minimal recruiter-ready README with my top TypeScript repos and a workflow diagram");
-  const [username, setUsername] = useState("priyanshubishtme");
+  const [username, setUsername] = useState("");
+  useEffect(()=>{try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
   const [output, setOutput] = useState("");
   const [copied, setCopied] = useState(false);
 

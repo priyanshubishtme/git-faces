@@ -39,6 +39,8 @@ export function LiveProfile({
   const [error, fail] = useState("");
   const [attempt, retry] = useState(0);
   const [requested, request] = useState("");
+  const [returnTo,route]=useState("/templates")
+  useEffect(()=>route(location.pathname+location.search),[])
   useEffect(() => {
     if (!username && !mini && remembered()) request(remembered());
   }, [username, mini]);
@@ -102,9 +104,7 @@ export function LiveProfile({
           href={
             "/signin?next=" +
             encodeURIComponent(
-              typeof location === "undefined"
-                ? "/templates"
-                : location.pathname + location.search,
+              returnTo,
             )
           }
         >

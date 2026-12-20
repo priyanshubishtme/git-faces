@@ -145,7 +145,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
   function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"){
-    setEditorPane(panel);setFilter("");setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
+    setEditorPane(panel);setFilter("");activeOnly(false);setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
   function shift(id:BlockId,to:number){
@@ -163,6 +163,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [imported,setImported]=useState("")
   const [note,setNote]=useState("")
   const [filter,setFilter]=useState("")
+  const [bannerQuery,searchBanners]=useState("")
+  const [onlyActive,activeOnly]=useState(false)
   const [saved,setSaved]=useState<Design[]>([])
   const [designName,setDesignName]=useState("My layout")
   const [notice,setNotice]=useState("")
@@ -178,7 +180,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       const active=layout.blocks.map(id=>({...DEFAULT_BLOCKS.find(b=>b.id===id)!,enabled:true}))
       return [...active,...prev.filter(b=>!active.some(a=>a.id===b.id)).map(b=>({...b,enabled:["note","imported"].includes(b.id)&&b.enabled}))]
     })
-    setNotice("Applied "+layout.name);setMobileAi(false);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
+    setNotice("Applied "+layout.name);setMobileAi(false);if(window.innerWidth<950)openAi(false);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
   }
   useEffect(()=>{
     const list=readDesigns()
@@ -448,13 +450,15 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             if(window.innerWidth<950){setMobileAi(!mobileAi);openAi(!mobileAi);setShowPreview(false)}
             else openAi(v=>!v)
           }}><Sparkles size={20}/>AI</button>
-          <button className="switchView" onClick={()=>{setMobileAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
+          <button className="switchView" onClick={()=>{setMobileAi(false);openAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
         </nav>
         <section id="choices" ref={rail}>
           <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
           {editorPane==="components"&&<>      <select aria-label="Choose a layout" value="" onChange={e=>{const x=[...presets,...profileLayouts.map(x=>x.layout)].find(p=>p.name===e.target.value);if(x)applyLayout(x)}}><option value="">Choose a layout</option>{[...presets,...profileLayouts.map(x=>x.layout)].map(p=><option key={p.name}>{p.name}</option>)}</select>
 </>}
-          {editorPane==="themes"&&<div className="bannerShelf">{README_SKINS.map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
+          {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>searchBanners(e.target.value)} placeholder="Find a banner…"/>
+          {!README_SKINS.some(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase()))&&<p>No matching banners.</p>}
+          {README_SKINS.filter(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase())).map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
             setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setShowPreview(true)
           }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&still=1"}/>{s.name}</button>)}</div>}
           {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);setBlocks(prev=>[...prev.filter(b=>b.id==="imported").map(b=>({...b,enabled:true})),...prev.filter(b=>b.id!=="imported")]);setTab("preview");setShowPreview(true);setNotice("Added your Markdown at the top.")}}/>}
@@ -528,7 +532,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
               </div>
 
               <input className="field" aria-label="Search blocks" placeholder="Find a section…" value={filter} onChange={e=>setFilter(e.target.value)}/>
-              {blocks.map((block, idx) => (block.label+" "+block.desc).toLowerCase().includes(filter.toLowerCase())&&(
+              <div className="sectionScope"><button aria-pressed={!onlyActive} onClick={()=>activeOnly(false)}>All sections</button><button aria-pressed={onlyActive} onClick={()=>activeOnly(true)}>In use ({active.length})</button></div>
+              {!blocks.some(b=>(!onlyActive||b.enabled)&&(b.label+" "+b.desc).toLowerCase().includes(filter.toLowerCase()))&&<p>No matching sections.</p>}
+              {blocks.map((block, idx) => (!onlyActive||block.enabled)&&(block.label+" "+block.desc).toLowerCase().includes(filter.toLowerCase())&&(
                 <div
                   key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("application/x-gitfaces-block",String(idx))}
                   onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData("application/x-gitfaces-block");if(from&&Number.isInteger(+from)&&+from>=0&&+from<blocks.length){const next=[...blocks];next.splice(idx,0,...next.splice(+from,1));setBlocks(next)}}}
@@ -551,8 +557,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                   <div className="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => moveBlock(idx, -1)}
-                      disabled={idx === 0}
+                      onClick={() => block.enabled?shift(block.id,active.indexOf(block)-1):moveBlock(idx,-1)}
+                      disabled={block.enabled?active.indexOf(block)===0:idx===0}
                       className="p-1 text-[var(--ink-mute)] hover:text-[var(--ink)] disabled:opacity-25 cursor-pointer"
                       aria-label={`Move ${block.label} up`}
                     >
@@ -560,8 +566,8 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                     </button>
                     <button
                       type="button"
-                      onClick={() => moveBlock(idx, 1)}
-                      disabled={idx === blocks.length - 1}
+                      onClick={() => block.enabled?shift(block.id,active.indexOf(block)+1):moveBlock(idx,1)}
+                      disabled={block.enabled?active.indexOf(block)===active.length-1:idx===blocks.length-1}
                       className="p-1 text-[var(--ink-mute)] hover:text-[var(--ink)] disabled:opacity-25 cursor-pointer"
                       aria-label={`Move ${block.label} down`}
                     >
@@ -665,7 +671,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           <button aria-label="Move selected section left" disabled={position<1} onClick={()=>shift(chosen.id,position-1)}><ChevronLeft size={17}/></button>
           <button aria-label="Move selected section right" disabled={position<0||position===active.length-1} onClick={()=>shift(chosen.id,position+1)}><ChevronRight size={17}/></button>
           <Link href={"/templates?u="+profile.login}>All templates ↗</Link></div>
-          <div className="orderCards">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
+          <div className="orderCards" aria-label="Drag sections to reorder, or select one and use the arrow buttons">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
           onClick={()=>{focusBlock(block.id);setTab("preview")
              if(block.id==="skills")pickPanel("stack")
              else if(block.id==="hero")pickPanel("themes")

@@ -52,7 +52,7 @@ export function LandingHero() {
           </form>
           <div className="alternate"><a href="#features">All tools ↓</a><i/>
             <a href="#featured">
-              Templates <ArrowUpRight size={15} />
+              Explore templates <ArrowUpRight size={15} />
             </a>
             <i />
             <a

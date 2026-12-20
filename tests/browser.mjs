@@ -14,6 +14,8 @@ try {
   });
   page.setDefaultTimeout(12000)
   const errors = [];
+  const blocked = await page.request.post("/api/account",{headers:{Origin:"https://example.org"},data:{action:"logout"}})
+  assert.equal(blocked.status(),403)
   async function enterProfile(){
     await page.getByLabel("GitHub username").fill("priyanshubishtme")
     await button("Load profile").click()
@@ -112,6 +114,10 @@ try {
     /Local import check/,
   );
   await button("Design with AI").click();
+  await page.locator(".aiPane").waitFor()
+  await button("Design with AI").click()
+  await page.locator(".aiPane").waitFor({state:"hidden"})
+  await button("Design with AI").click()
   const fake = "sk-placeholder-not-a-real-key";
   let calls = 0;
   await page.route("**/api/design", async (route) => {

@@ -10,6 +10,9 @@ const catalog: [
   string,
   string,
 ][] = [
+  ["silk-helix","Silk Helix","3D","#11111a","#fffaf2","#ff9863","A twisting column of luminous copper and violet filaments."],
+  ["glass-atlas","Glass Atlas","3D","#eaf2fc","#102143","#1648af","A rotating blue wireframe globe and a numbered index of projects."],
+  ["jade-vault","Jade Vault","3D","#06221c","#edfff0","#b2ff84","Translucent jade tiles suspended over a luminous grid."],
   ["opal-torus","Opal Torus","3D","#100f1c","#faf6ff","#d4a6ff","An iridescent coil in motion above a clean project index."],
   ["paper-arc","Paper Arc","3D","#f6f1e7","#282221","#af3f26","An unfolding fan of letterpress prints and a book-style project list."],
   ["polar-signal","Polar Signal","3D","#071c22","#f0fafa","#7de4bd","A sculpted model of your last 84 days of GitHub contributions."],
@@ -140,6 +143,29 @@ const list = `
 .repo-card p,.repo-meta{grid-column:2}
 `;
 const special: Record<string, string> = {
+  "silk-helix":`
+  body{background:radial-gradient(circle at 75% 260px,#5b27515e,transparent 420px),var(--bg)}
+  .art{perspective:880px}
+  .art b{width:60%;height:80%;transform-style:preserve-3d;transform:rotateZ(26deg) rotateY(12deg);animation:helix 18s linear infinite}
+  @keyframes helix{to{transform:rotateZ(26deg) rotateY(372deg)}}
+  .art i{position:absolute;top:var(--y);width:100%;height:5%;border-radius:100%;background:linear-gradient(90deg,#ffa468,#ffccad 12%,#e95337 30%,#692654 55%,#b78af3 90%,#cbf4ff);transform:rotateY(var(--turn));box-shadow:inset 0 2px 3px #fff5,0 5px 8px #16091e50}
+  .repo-card{background:#ffffff06;border-radius:18px}.stat-num{color:var(--accent)}`,
+  "glass-atlas":list+`
+  h1{font:normal clamp(42px,6vw,78px)/1 Georgia,serif;letter-spacing:-.05em}
+  .art{background:radial-gradient(closest-side,#698fff60,transparent)}
+  .art b{width:76%;aspect-ratio:1;transform-style:preserve-3d;transform:rotateZ(-25deg) rotateX(16deg);animation:atlas 28s linear infinite}
+  @keyframes atlas{to{transform:rotateZ(-25deg) rotateX(16deg) rotateY(360deg)}}
+  .art i{position:absolute;inset:0;border-radius:50%;border:1.5px solid #1648afa0;transform:rotateY(var(--longitude));background:linear-gradient(140deg,#ffffff13,#00198714)}
+  .art i:nth-child(3n):after{content:"";background:#fc4b21;position:absolute;left:48%;top:0;width:10px;height:10px;border-radius:50%;transform-origin:50% 0}
+  .art i:nth-child(even){transform:rotateX(var(--longitude))}.cta{background:var(--accent)}`,
+  "jade-vault":`
+  .art{perspective:900px;background:radial-gradient(closest-side,#05b78b3d,transparent)}
+  .art b{width:52%;aspect-ratio:1;transform-style:preserve-3d;transform:rotateX(57deg) rotateZ(42deg)}
+  .art i{position:absolute;inset:0;border-radius:16%;background:linear-gradient(130deg,#d9ff8e72,#0bce9266 55%,#005f4999);border:2px solid #c6ffe5;box-shadow:inset 0 0 23px #4fffc29e,4px 5px #008772;transform:translateZ(var(--depth));animation:layers 4s ease-in-out alternate infinite}
+  .art i:after{content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid white}
+  @keyframes layers{to{transform:translateZ(var(--depth)) rotateZ(var(--twist))}}
+  .stat-num{color:var(--accent)}.repo-card{border-radius:0;border-width:1px 0 0}.cta{background:var(--accent)}`,
+
   "opal-torus":list+`
   body{background:radial-gradient(ellipse at 80% 350px,#59309a50,transparent 470px),var(--bg)}
   .art{perspective:850px;background:radial-gradient(closest-side,#6935a8a1,transparent)}
@@ -202,6 +228,9 @@ function artwork(slug: string, p: ProfileData) {
   const svg = (content: string) =>
     `<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
   switch (slug) {
+    case "silk-helix":return "<b>"+repeat(40,i=>`<i style="--turn:${i*7}deg;--y:${i*2.43}%"></i>`)+"</b>"
+    case "glass-atlas":return "<b>"+repeat(36,i=>`<i style="--longitude:${i*5}deg"></i>`)+"</b>"
+    case "jade-vault":return "<b>"+repeat(6,i=>`<i style="--depth:${(i-2.5)*32}px;--twist:${(i-2.5)*13}deg"></i>`)+"</b>"
     case "opal-torus":
       return "<b>"+repeat(72,i=>`<i style="--angle:${i*5}deg;--tone:${211+Math.round(65*(1+Math.cos(i*Math.PI/36)))}"></i>`)+"</b>"
     case "paper-arc":

@@ -432,9 +432,9 @@ const rankedSkins = useMemo(() => {
 
           <div className="svgActions">
           <a download={isLocal?"card-1.svg":profile.login+"-"+selectedSkin.slug+".svg"} href={svgUrl}><Download size={15}/> Save SVG</a>
-          <button onClick={async()=>{const embed=`![${selectedSkin.name}](${isLocal?"gitfaces/card-1.svg":baseUrl+svgUrl})`;try{await navigator.clipboard.writeText(embed);setSnippet(true);setTimeout(()=>setSnippet(false),1800)}catch{window.prompt("Copy image Markdown",embed)}}}>{snippet?"Copied ✓":"Copy image embed"}</button>
+          <button onClick={async()=>{const embed=`![${selectedSkin.name}](${isLocal?"gitfaces/card-1.svg":baseUrl+svgUrl})`;try{await navigator.clipboard.writeText(embed);setSnippet(true);setTimeout(()=>setSnippet(false),1800)}catch{window.prompt("Copy image Markdown",embed)}}}>{snippet?"Copied ✓":"Copy image Markdown"}</button>
           </div>
-          <small className="exportHint">Choose Export README for daily updates. Markdown alone needs the matching SVG files.</small>
+          <small className="exportHint">{isLocal?"For one banner, put card-1.svg inside gitfaces/ next to README.md. Export README includes all files and daily updates.":"Copy image Markdown embeds the hosted SVG. Export README includes the artwork and a daily update workflow."}</small>
           {/* README preview */}
           <div className="rounded-[4px] border border-[#2B313A] bg-[#0D1117] text-[#E6EDF3] overflow-hidden">
             <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#161B22] border-b border-[#2B313A]">

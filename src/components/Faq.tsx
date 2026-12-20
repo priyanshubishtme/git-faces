@@ -49,7 +49,7 @@ const home = [
   portfolio[0],
   [
     "What does GitFaces save?",
-    "Bookmarks and saved designs stay in this browser. The GitHub service caches public profile data. The AI designer sends your prompt and layout settings through the GitFaces server to OpenAI only when you ask it to generate a design.",
+    "Your browser remembers your profile, goal, bookmarks and local layouts. Feedback and ratings are stored on the server. With a free account, Save draft also stores the selected project and your edits, including imported text, on the server. API keys stay out of drafts.",
   ],
 ];
 export function Faq({

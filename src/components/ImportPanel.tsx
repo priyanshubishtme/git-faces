@@ -13,6 +13,21 @@ export function ImportPanel({
 }) {
   const [repo, setRepo] = useState(user);
   const [branch,ref]=useState("")
+  const [branches,options]=useState<string[]>([])
+  async function listBranches(){
+    const path=repo.trim().replace(/^https:\/\/github.com\//i,"").replace(/\/blob\/.*$/i,"").replace(/\/$/,"").replace(/\.git$/,"").replace(/^@/,"")
+    const [owner,name=owner,...rest]=path.split("/")
+    if(rest.length||!/^[-a-z0-9]{1,39}$/i.test(owner)||!/^[-a-z0-9_.]{1,100}$/i.test(name)||/^\.+$/.test(name)){setError("Enter a username or owner/repository.");return}
+    setBusy(true);setError("")
+    try{
+      const response=await fetch("https://api.github.com/repos/"+owner+"/"+name+"/branches?per_page=100",{credentials:"omit",referrerPolicy:"no-referrer"})
+      if(!response.ok)throw Error()
+      const values=await response.json()
+      options(values.map((v:{name:string})=>v.name))
+      if(!values.length)setError("This repository has no branches.")
+    }catch{setError("Could not list public branches. You can still enter a branch name.")}
+    finally{setBusy(false)}
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -33,7 +48,7 @@ export function ImportPanel({
           setError("");
           try {
             const res = await fetch(
-              "/api/import?repo=" + encodeURIComponent(repo.trim().replace(/\/blob\/[^/]+\/readme(?:\.md)?(?:[?#].*)?$/i,"").replace(/\.git$/,""))+"&ref="+encodeURIComponent(branch.trim()),
+              "/api/import?repo=" + encodeURIComponent(repo.trim().replace(/\/blob\/.+\/readme(?:\.md)?(?:[?#].*)?$/i,"").replace(/\.git$/,""))+"&ref="+encodeURIComponent(branch.trim()||repo.trim().match(/\/blob\/(.+)\/readme(?:\.md)?(?:[?#].*)?$/i)?.[1]||""),
             );
             const data = await res.json();
             if (!res.ok) {
@@ -54,9 +69,11 @@ export function ImportPanel({
             value={repo}
             required
             placeholder="octocat/Hello-World"
-            onChange={(e) => setRepo(e.target.value)}
+            onChange={(e) => {setRepo(e.target.value);options([]);ref("")}}
           />
         </label>
+        <button type="button" className="btn-secondary" disabled={busy||!repo.trim()} onClick={listBranches}>Fetch branches</button>
+        {branches.length>0&&<label>Public branches<select value={branches.includes(branch)?branch:""} onChange={e=>ref(e.target.value)}><option value="">Default branch</option>{branches.map(b=><option key={b}>{b}</option>)}</select></label>}
         <label>Branch or tag (optional)<input placeholder="Default branch" value={branch} onChange={e=>ref(e.target.value)}/></label>
         <button className="btn-secondary" disabled={busy}>
           {busy ? "Loading…" : "Load README"}

@@ -4,7 +4,7 @@ GitFaces turns a public GitHub profile into a README or a portfolio. The homepag
 
 ## Run locally
 
-Use Node.js 22.18+ or 24+ and npm.
+Use Node.js 24+ with node:sqlite and npm.
 
 ```sh
 npm ci
@@ -18,7 +18,7 @@ The development server defaults to http://localhost:3000. For production preview
 - **Templates** offers 47 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Export README** downloads README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. Review all three before using them. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
-- **Portfolio** provides 23 themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
+- **Portfolio** provides 26 themes. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
 
@@ -32,7 +32,19 @@ The 74 solid and transparent palettes are adapted from [GitHub Readme Stats](htt
 
 ## Data and deployment
 
-Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Feedback is held in server memory and resets with the process. The app requires a Node.js server for the API routes. The exported portfolio is static.
+Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Feedback and voluntary ratings are stored in SQLite across restarts. The app requires a Node.js server for the API routes. The exported portfolio is static.
+
+## Private use and optional accounts
+
+Use a public handle without signing up. The browser remembers the last profile, goal, theme, bookmarks and locally saved layouts. Forget profile clears the username and goal. Shared browsers can still see local bookmarks and layouts. The handle selects public data and does not prove GitHub ownership.
+
+A free GitFaces account uses a separate account name and password. Sign up from My profile. **Save draft** explicitly saves one README and one portfolio draft per GitHub username. It overwrites that draft. Open My profile to resume on another browser using the same server. Drafts include imported text, selected sections and contact fields. Keep secrets out of draft content. AI keys and chat history are excluded. There is no email recovery or GitHub OAuth.
+
+The Node server stores feedback, ratings, accounts, hashed session tokens and drafts in `.gitfaces-cache/workspace.sqlite`. Override the directory with GITFACES_DATA_DIR. Use a private persistent volume with backups, TLS and access controls. A temporary or read-only serverless filesystem cannot provide durable accounts. Drafts and feedback are stored as plain text. Passwords use salted scrypt. HttpOnly sessions expire in seven days. Deploy behind a trusted proxy with request limits. Review storage and retention requirements before offering public signups.
+
+## Using the editors
+
+Templates contains README designs and Inspiration. Portfolio has a separate gallery. Load a username once, then open Custom Studio to edit the banner, choose skills, import a README from a public branch, or reorder sections. The AI tool toggles the design panel. The moon and sun buttons change the workspace theme. The README preview follows the workspace theme. Banner colors are controlled separately. A standalone image embed requires the corresponding SVG, while the Actions ZIP contains its own renderer.
 
 ## Optional AI design
 

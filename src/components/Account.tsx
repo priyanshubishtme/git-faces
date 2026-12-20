@@ -60,7 +60,7 @@ export function Account() {
       .then(async (s) => {
         if (!current) return;
         update(s);
-        const user = s.login || remembered();
+        const user = remembered() || s.login;
         select(s.goal || localStorage.getItem("gf_goal") || "open-source");
         if (user) {
           edit(user);
@@ -102,7 +102,7 @@ export function Account() {
       edit(p.login);
       set(p);
       switchMode("private");
-      if (location.search.includes("next=")) {
+      if (new URLSearchParams(location.search).has("next")) {
         const url = new URL(next, location.origin);
         url.searchParams.set("u", p.login);
         location.assign(url.pathname + url.search);
