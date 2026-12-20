@@ -48,7 +48,9 @@ function renderLangBars(
   const segs: string[] = [];
   for (const l of langs) {
     const segW = Math.max(4, (l.percent / total) * w);
-    segs.push(`<rect x="${cursor.toFixed(1)}" y="${y}" width="${segW.toFixed(1)}" height="${h}" fill="${escapeXml(l.color)}" />`);
+    segs.push(
+      `<rect x="${cursor.toFixed(1)}" y="${y}" width="${segW.toFixed(1)}" height="${h}" fill="${escapeXml(l.color)}" />`,
+    );
     cursor += segW;
   }
   const legend = langs
@@ -65,6 +67,36 @@ function renderLangBars(
     <g clip-path="url(#lang-clip-${x}-${y})">${segs.join("")}</g>${legend}`;
 }
 
+function renderPixelAvatarSilhouette(x0: number, y0: number, size: number, color: string): string {
+  const grid = [
+    "0000111110000",
+    "0001122211000",
+    "0011233321100",
+    "0012344432100",
+    "0012343432100",
+    "0012333332100",
+    "0001233321000",
+    "0000122210000",
+    "0001122211000",
+    "0012333332110",
+    "0123344433211",
+    "0123344433210",
+    "0012233322100",
+  ];
+  const shades = ["#102016", "#165028", "#238636", "#39D353", "#7BFF92"];
+  const rects: string[] = [];
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      const v = Number(grid[r][c]);
+      const fill = v === 0 ? "#101814" : v === 4 ? shades[4] : v === 3 ? shades[3] : v === 2 ? shades[2] : color || shades[1];
+      rects.push(
+        `<rect x="${x0 + c * (size + 2)}" y="${y0 + r * (size + 2)}" width="${size}" height="${size}" rx="2" fill="${fill}" opacity="${v === 0 ? 0.55 : 0.95}" />`,
+      );
+    }
+  }
+  return rects.join("");
+}
+
 export function renderReadmeSkinSvg(
   slug: string,
   profile: ProfileData,
@@ -72,19 +104,22 @@ export function renderReadmeSkinSvg(
   accent: AccentId = "copper",
 ): string {
   const t = resolveTheme(palette, accent);
-  const name = escapeXml(truncate(profile.name, 30));
+  const name = escapeXml(truncate(profile.name, 26));
+  const upperName = escapeXml(truncate(profile.name.toUpperCase(), 20));
   const login = escapeXml(profile.login);
-  const bio = escapeXml(truncate(profile.bio || "Building on GitHub. Shipping in the open.", 76));
-  const loc = escapeXml(truncate(profile.location || "Earth", 26));
+  const bio = escapeXml(truncate(profile.bio || "Building on GitHub. Shipping in the open.", 74));
+  const loc = escapeXml(truncate(profile.location || "Earth", 24));
   const contribs = escapeXml(formatCompact(profile.contributions.total));
   const stars = escapeXml(formatCompact(profile.totalStars));
   const repos = escapeXml(formatCompact(profile.publicRepos));
   const followers = escapeXml(formatCompact(profile.followers));
   const streak = escapeXml(profile.contributions.bestStreak);
+  const activeDays = escapeXml(profile.contributions.activeDays);
+  const busiest = escapeXml(profile.contributions.busiestDay?.count ?? 0);
   const city = escapeXml(profile.weather?.city || profile.location || "Studio");
   const temp = escapeXml(profile.weather ? `${profile.weather.tempC}°C ${profile.weather.condition}` : "Clear sky");
   const topRepo = profile.repos[0];
-  const topRepoName = escapeXml(truncate(topRepo?.name || "profile", 26));
+  const topRepoName = escapeXml(truncate(topRepo?.name || "profile", 22));
 
   switch (slug) {
     case "pixel-studio": {
@@ -92,96 +127,210 @@ export function renderReadmeSkinSvg(
         .slice(0, 6)
         .map(
           (l, i) =>
-            `<rect x="${44 + i * 16}" y="${116 - (i % 3) * 6}" width="12" height="${36 + (i % 3) * 6}" rx="1" fill="${escapeXml(l.color)}" stroke="${t.bg}" stroke-width="1"/>`,
+            `<rect x="${560 + i * 16}" y="${168 - (i % 3) * 6}" width="12" height="${34 + (i % 3) * 6}" rx="1" fill="${escapeXml(l.color)}" stroke="#1B2130" stroke-width="1"/>`,
         )
         .join("");
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="300" viewBox="0 0 820 300" role="img" aria-label="${name} Pixel Studio README">
+      const commitFeed = profile.repos.slice(0, 4).map((r, i) => {
+        const line = `${truncate(r.name, 14)}: ${truncate(r.description || "updated", 20)}`;
+        return `<text x="314" y="${174 + i * 13}" font-family="ui-monospace, monospace" font-size="9" fill="${i === 1 ? "#7BFF92" : "#E6D99A"}">${escapeXml(line)}</text>`;
+      }).join("");
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="320" viewBox="0 0 820 320" role="img" aria-label="${name} Pixel Studio README">
         <style>
-          @keyframes twinkle { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+          @keyframes cloudDrift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(8px); } }
           @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
-          @keyframes steam { 0% { transform: translateY(0); opacity: 0.7; } 100% { transform: translateY(-14px); opacity: 0; } }
-          .star { animation: twinkle 3.2s ease-in-out infinite; }
-          .cursor { animation: blink 1.1s steps(1) infinite; }
-          .steam { animation: steam 2.8s ease-out infinite; }
+          .cloud { animation: cloudDrift 6s ease-in-out infinite; }
+          .caret { animation: blink 1s steps(1) infinite; }
         </style>
-        <rect width="820" height="300" rx="8" fill="${t.bg}" stroke="${t.border}" />
-        <!-- Wall & Floor -->
-        <rect x="0" y="218" width="820" height="82" fill="${t.bgAlt}" />
-        <line x1="0" y1="218" x2="820" y2="218" stroke="${t.border}" stroke-width="2" />
-        <!-- Window with city weather -->
-        <rect x="44" y="34" width="150" height="96" rx="4" fill="#182235" stroke="${t.border}" stroke-width="4" />
-        <line x1="119" y1="34" x2="119" y2="130" stroke="${t.border}" stroke-width="3" />
-        <line x1="44" y1="82" x2="194" y2="82" stroke="${t.border}" stroke-width="3" />
-        <circle class="star" cx="68" cy="54" r="2" fill="#FFF3D6" />
-        <circle class="star" cx="96" cy="64" r="1.5" fill="#FFF3D6" style="animation-delay:0.8s" />
-        <circle class="star" cx="152" cy="50" r="2" fill="#FFF3D6" style="animation-delay:1.5s" />
-        <circle cx="166" cy="62" r="9" fill="#FBF6EC" opacity="0.9" />
-        <rect x="48" y="138" width="142" height="18" rx="2" fill="${t.surface}" />
-        <text x="56" y="151" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkSoft}">${city} · ${temp}</text>
-        <!-- Bookshelf (languages) -->
-        <rect x="34" y="160" width="120" height="8" fill="${t.border}" />
-        <g transform="translate(0, 68)">${books}</g>
+        <!-- Room walls & floor matching cozy studio -->
+        <rect width="820" height="320" rx="8" fill="#1F2433" />
+        <rect x="0" y="236" width="820" height="84" fill="#171A24" />
+        <line x1="0" y1="236" x2="820" y2="236" stroke="#2D3448" stroke-width="3" />
+        <!-- Window with daytime/weather view -->
+        <rect x="44" y="54" width="178" height="126" rx="4" fill="#4BA3E3" stroke="#2D3448" stroke-width="6" />
+        <rect class="cloud" x="62" y="88" width="44" height="16" rx="2" fill="#FFFFFF" opacity="0.92" />
+        <rect class="cloud" x="150" y="72" width="24" height="24" rx="2" fill="#FFD447" />
+        <line x1="133" y1="54" x2="133" y2="180" stroke="#2D3448" stroke-width="5" />
+        <line x1="44" y1="118" x2="222" y2="118" stroke="#2D3448" stroke-width="5" />
+        <rect x="44" y="180" width="178" height="14" rx="2" fill="#32394D" />
+        <text x="52" y="191" font-family="ui-monospace, monospace" font-size="9" fill="#DCE5F7">${city} · ${temp}</text>
+        <!-- Wall Banner with Name -->
+        <rect x="278" y="42" width="268" height="44" rx="3" fill="#FFF7D6" stroke="#2D3448" stroke-width="3" />
+        <text x="412" y="72" text-anchor="middle" font-family="ui-monospace, monospace" font-size="20" font-weight="700" letter-spacing="1.5" fill="#111318">${upperName}</text>
+        <!-- Wall Clock -->
+        <circle cx="628" cy="64" r="22" fill="#FFF7D6" stroke="#2D3448" stroke-width="4" />
+        <line x1="628" y1="64" x2="628" y2="49" stroke="#111318" stroke-width="3" />
+        <line x1="628" y1="64" x2="640" y2="68" stroke="#C4572B" stroke-width="2.5" />
+        <!-- Bookshelf (Top Languages) -->
+        <rect x="548" y="198" width="126" height="9" fill="#6D4B34" />
+        ${books}
+        <!-- Cozy Potted Plant -->
+        <rect x="172" y="256" width="38" height="32" rx="2" fill="#7D4A31" />
+        <rect x="184" y="220" width="14" height="38" fill="#3D9A50" />
+        <rect x="166" y="228" width="18" height="12" fill="#4DB862" />
+        <rect x="198" y="214" width="18" height="12" fill="#4DB862" />
         <!-- Desk & Monitor -->
-        <rect x="260" y="206" width="290" height="16" rx="2" fill="${t.surface}" stroke="${t.border}" />
-        <rect x="284" y="222" width="14" height="58" fill="${t.border}" />
-        <rect x="512" y="222" width="14" height="58" fill="${t.border}" />
-        <rect x="308" y="96" width="194" height="104" rx="4" fill="#0B0F12" stroke="${t.border}" stroke-width="4" />
-        <rect x="394" y="200" width="22" height="8" fill="${t.border}" />
-        <text x="322" y="120" font-family="ui-monospace, monospace" font-size="10" fill="${t.add}">$ git log -1 --oneline</text>
-        <text x="322" y="138" font-family="ui-monospace, monospace" font-size="10" fill="#F4F6FA">feat: ${topRepoName}</text>
-        <text x="322" y="156" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkMute}">commits: ${contribs} · stars: ${stars}</text>
-        <text x="322" y="176" font-family="ui-monospace, monospace" font-size="10" fill="${t.accent}">&gt; shipping<tspan class="cursor">_</tspan></text>
-        <!-- Coffee mug with steam -->
-        <rect x="520" y="188" width="16" height="18" rx="2" fill="${t.accent}" />
-        <path class="steam" d="M524 184 Q528 176 524 170" stroke="${t.inkMute}" stroke-width="1.5" fill="none" />
-        <path class="steam" d="M532 184 Q536 176 532 170" stroke="${t.inkMute}" stroke-width="1.5" fill="none" style="animation-delay:1s" />
-        <!-- Right info panel -->
-        <text x="590" y="58" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="1.4">PIXEL STUDIO</text>
-        <text x="590" y="92" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="${t.ink}">${name}</text>
-        <text x="590" y="114" font-family="ui-monospace, monospace" font-size="12" fill="${t.inkMute}">@${login}</text>
-        <line x1="590" y1="132" x2="780" y2="132" stroke="${t.border}" />
-        <text x="590" y="158" font-family="ui-monospace, monospace" font-size="11" fill="${t.inkSoft}">REPOS     ${repos}</text>
-        <text x="590" y="180" font-family="ui-monospace, monospace" font-size="11" fill="${t.inkSoft}">STARS     ${stars}</text>
-        <text x="590" y="202" font-family="ui-monospace, monospace" font-size="11" fill="${t.inkSoft}">ACTIVITY  ${contribs}</text>
-        <text x="590" y="224" font-family="ui-monospace, monospace" font-size="11" fill="${t.inkSoft}">STREAK    ${streak}d best</text>
-        <text x="590" y="264" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkMute}">BUILT WITH GITFACES</text>
+        <rect x="242" y="232" width="330" height="14" rx="2" fill="#735139" />
+        <rect x="266" y="246" width="16" height="58" fill="#4F3727" />
+        <rect x="532" y="246" width="16" height="58" fill="#4F3727" />
+        <rect x="300" y="128" width="218" height="104" rx="4" fill="#0B0F12" stroke="#363E52" stroke-width="5" />
+        <text x="314" y="152" font-family="ui-monospace, monospace" font-size="9" fill="#52D970">$ git log --oneline</text>
+        ${commitFeed}
+        <text x="314" y="225" font-family="ui-monospace, monospace" font-size="9" fill="#9DA7BD">${contribs} commits · ${stars} stars<tspan class="caret">_</tspan></text>
+        <!-- Mug & Sleeping Cat -->
+        <rect x="598" y="252" width="44" height="22" rx="4" fill="#3A4256" />
+        <text x="646" y="248" font-family="ui-monospace, monospace" font-size="11" fill="#A0ABC4">z</text>
+        <text x="656" y="236" font-family="ui-monospace, monospace" font-size="9" fill="#7D88A3">z</text>
+        <!-- Status line -->
+        <text x="30" y="306" font-family="ui-monospace, monospace" font-size="10" fill="#7D88A3">@${login} · Pixel Studio · made with GitFaces</text>
+      </svg>`;
+    }
+
+    case "signature-profile": {
+      const langPills = profile.languages.slice(0, 4).map((l, i) => {
+        const px = 148 + i * 112;
+        return `<g transform="translate(${px}, 168)">
+          <rect width="102" height="26" rx="13" fill="#0E1722" stroke="#283C54" />
+          <text x="51" y="17" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#DCE9FA">${escapeXml(truncate(l.name, 10))}</text>
+        </g>`;
+      }).join("");
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="250" viewBox="0 0 820 250" role="img" aria-label="${name} Signature profile">
+        <defs>
+          <radialGradient id="sig-glow" cx="15%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#0E9AA7" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#071019" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="820" height="250" rx="14" fill="#071019" stroke="#1E344D" stroke-width="2" />
+        <rect width="820" height="250" rx="14" fill="url(#sig-glow)" />
+        <!-- Circular monogram avatar -->
+        <circle cx="84" cy="118" r="46" fill="#0F2032" stroke="#2FC3D4" stroke-width="3" />
+        <text x="84" y="130" text-anchor="middle" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">${escapeXml(profile.login.slice(0, 2).toUpperCase())}</text>
+        <!-- Handle & Title -->
+        <text x="148" y="84" font-family="ui-monospace, monospace" font-size="13" fill="#7EA6C4">@${login}</text>
+        <text x="148" y="128" font-family="system-ui, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8" fill="#FFFFFF">${name}</text>
+        <text x="148" y="152" font-family="ui-monospace, monospace" font-size="13" fill="#9BB3CB">${bio}</text>
+        ${langPills}
+        <!-- Right side Stars readout -->
+        <text x="720" y="114" text-anchor="middle" font-family="ui-monospace, monospace" font-size="34" font-weight="700" fill="#46D6E8">${stars}</text>
+        <text x="720" y="134" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" letter-spacing="1.8" fill="#89A4BE">TOTAL STARS</text>
+        <text x="720" y="160" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#5D7893">${repos} repos · ${contribs} acts</text>
+      </svg>`;
+    }
+
+    case "commit-grid": {
+      const topLang = escapeXml(profile.languages[0]?.name || "TypeScript");
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="310" viewBox="0 0 820 310" role="img" aria-label="${name} Commit Grid">
+        <rect width="820" height="310" rx="10" fill="#060D09" stroke="#1B3C26" stroke-width="1.5" />
+        <!-- Pixel art portrait built from contribution squares -->
+        <rect x="28" y="28" width="218" height="218" rx="10" fill="#0B1610" stroke="#1D442A" />
+        ${renderPixelAvatarSilhouette(44, 42, 12, "#238636")}
+        <!-- Right column: whoami + git log --graph -->
+        <text x="276" y="54" font-family="ui-monospace, monospace" font-size="12" fill="#55C970">~/${login} $ whoami</text>
+        ${renderHeatmapRects(profile, { ...t, heat: ["#132619", "#1E5B30", "#2A8A45", "#39C85C", "#78FF96"] }, 276, 68, 7, 2, 34)}
+        <text x="276" y="166" font-family="system-ui, sans-serif" font-size="28" font-weight="700" fill="#F0FFF4">${topLang} developer</text>
+        <text x="276" y="190" font-family="ui-monospace, monospace" font-size="12" fill="#70A880">📍 ${loc}  ·  @${login}</text>
+        <!-- git log --graph box -->
+        <rect x="276" y="210" width="516" height="72" rx="6" fill="#0A140F" stroke="#1E422B" />
+        <text x="292" y="232" font-family="ui-monospace, monospace" font-size="11" fill="#5D8A6B">$ git log --graph --oneline --decorate</text>
+        <circle cx="298" cy="256" r="4" fill="#39D353" />
+        <text x="310" y="260" font-family="ui-monospace, monospace" font-size="12" fill="#78FF96">b362a42 <tspan fill="#E3FFE9">(HEAD -&gt; main)</tspan> ${repos} repos · ${stars} stars · ${contribs} contribs</text>
+        <text x="28" y="276" font-family="ui-monospace, monospace" font-size="10" fill="#467554">Best streak: ${streak} days · Active: ${activeDays} days</text>
       </svg>`;
     }
 
     case "contribution-city": {
       const days = profile.contributions.days.slice(-140);
       const maxC = Math.max(1, ...days.map((d) => d.count));
-      const cols = 14;
-      const rows = 10;
+      const cols = 28;
+      const rows = 4;
       const towers: string[] = [];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const d = days[(r * cols + c) % days.length];
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const d = days[(c * rows + r) % days.length];
           const val = d ? d.count : 0;
-          const h = Math.max(6, Math.round((val / maxC) * 76) + (val > 0 ? 10 : 0));
-          const sx = 390 + (c - r) * 18;
-          const sy = 112 + (c + r) * 9;
-          const lvl = val === 0 ? 0 : val / maxC > 0.7 ? 4 : val / maxC > 0.4 ? 3 : val / maxC > 0.15 ? 2 : 1;
-          const topColor = t.heat[lvl];
-          const leftColor = t.isDark ? "#1C212B" : "#D6CBB8";
-          const rightColor = t.isDark ? "#12161E" : "#C3B6A2";
+          const h = Math.max(5, Math.round((val / maxC) * 70) + (val > 0 ? 8 : 0));
+          const sx = 300 + c * 15 - r * 14;
+          const sy = 220 - c * 4 + r * 9;
+          const lvl = val === 0 ? 0 : val / maxC > 0.72 ? 4 : val / maxC > 0.45 ? 3 : val / maxC > 0.2 ? 2 : 1;
+          const topColors = ["#11382E", "#1A6B57", "#2AA387", "#53D8B8", "#B2FFEE"];
           towers.push(`<g>
-            <polygon points="${sx},${sy - h} ${sx + 14},${sy + 7 - h} ${sx},${sy + 14 - h} ${sx - 14},${sy + 7 - h}" fill="${topColor}" />
-            <polygon points="${sx - 14},${sy + 7 - h} ${sx},${sy + 14 - h} ${sx},${sy + 14} ${sx - 14},${sy + 7}" fill="${leftColor}" opacity="0.92" />
-            <polygon points="${sx + 14},${sy + 7 - h} ${sx},${sy + 14 - h} ${sx},${sy + 14} ${sx + 14},${sy + 7}" fill="${rightColor}" opacity="0.95" />
+            <polygon points="${sx},${sy - h} ${sx + 9},${sy + 4 - h} ${sx},${sy + 8 - h} ${sx - 9},${sy + 4 - h}" fill="${topColors[lvl]}" />
+            <polygon points="${sx - 9},${sy + 4 - h} ${sx},${sy + 8 - h} ${sx},${sy + 8} ${sx - 9},${sy + 4}" fill="#0D4336" opacity="0.92" />
+            <polygon points="${sx + 9},${sy + 4 - h} ${sx},${sy + 8 - h} ${sx},${sy + 8} ${sx + 9},${sy + 4}" fill="#072B22" opacity="0.95" />
           </g>`);
         }
       }
       return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="310" viewBox="0 0 820 310" role="img" aria-label="${name} Contribution City">
-        <rect width="820" height="310" rx="8" fill="${t.bg}" stroke="${t.border}" />
+        <defs>
+          <linearGradient id="city-bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#06221C" />
+            <stop offset="100%" stop-color="#0B332A" />
+          </linearGradient>
+        </defs>
+        <rect width="820" height="310" rx="10" fill="url(#city-bg)" stroke="#185C4C" />
         <g>${towers.join("")}</g>
-        <text x="36" y="54" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="1.5">CONTRIBUTION CITY</text>
-        <text x="36" y="96" font-family="system-ui, sans-serif" font-size="30" font-weight="600" fill="${t.ink}">${name}</text>
-        <text x="36" y="120" font-family="ui-monospace, monospace" font-size="12" fill="${t.inkMute}">@${login} · ${loc}</text>
-        <text x="36" y="168" font-family="system-ui, sans-serif" font-size="34" font-weight="600" fill="${t.ink}">${contribs}</text>
-        <text x="36" y="186" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkMute}">CONTRIBUTIONS / YEAR</text>
-        <text x="36" y="232" font-family="ui-monospace, monospace" font-size="12" fill="${t.inkSoft}">${repos} repos · ${stars} stars · ${streak}d streak</text>
-        <text x="36" y="268" font-family="ui-monospace, monospace" font-size="10" fill="${t.inkMute}">HEIGHT = DAILY COMMIT INTENSITY</text>
+        <text x="36" y="54" font-family="ui-monospace, monospace" font-size="11" fill="#53D8B8" letter-spacing="1.6">CONTRIBUTION CITY</text>
+        <text x="36" y="106" font-family="system-ui, sans-serif" font-size="42" font-weight="700" fill="#FFFFFF">${contribs}</text>
+        <text x="36" y="128" font-family="ui-monospace, monospace" font-size="12" fill="#9BD8C8">contributions in the last year</text>
+        <text x="36" y="160" font-family="ui-monospace, monospace" font-size="11" fill="#6BB6A3">${activeDays} active days</text>
+        <text x="36" y="178" font-family="ui-monospace, monospace" font-size="11" fill="#6BB6A3">Busiest day: ${busiest}</text>
+        <text x="36" y="276" font-family="ui-monospace, monospace" font-size="11" fill="#4E9583">@${login} · Every building is a day; taller means more contributions.</text>
+      </svg>`;
+    }
+
+    case "showcase": {
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290" role="img" aria-label="${name} Showcase">
+        <rect width="820" height="290" rx="8" fill="#0B0F14" stroke="#222C38" />
+        <text x="410" y="64" text-anchor="middle" font-family="system-ui, sans-serif" font-size="34" font-weight="700" fill="#FFFFFF">${name}</text>
+        <text x="410" y="90" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#8A99AD">@${login} · ${loc}</text>
+        <line x1="60" y1="116" x2="760" y2="116" stroke="#1E2833" />
+        <g text-anchor="middle">
+          <text x="150" y="164" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">${repos}</text>
+          <text x="150" y="186" font-family="ui-monospace, monospace" font-size="10" fill="#7D8DA3">REPOS</text>
+          <text x="320" y="164" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">${stars}</text>
+          <text x="320" y="186" font-family="ui-monospace, monospace" font-size="10" fill="#7D8DA3">STARS</text>
+          <text x="490" y="164" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#3FB950">${contribs}</text>
+          <text x="490" y="186" font-family="ui-monospace, monospace" font-size="10" fill="#7D8DA3">CONTRIBUTIONS</text>
+          <text x="670" y="164" font-family="system-ui, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">${followers}</text>
+          <text x="670" y="186" font-family="ui-monospace, monospace" font-size="10" fill="#7D8DA3">FOLLOWERS</text>
+        </g>
+        ${renderLangBars(profile, { ...t, inkSoft: "#B8C4D4" }, 60, 224, 700, 8)}
+      </svg>`;
+    }
+
+    case "wow-profile": {
+      const dots: string[] = [];
+      for (let i = 0; i < 65; i++) {
+        const cx = 560 + (i % 13) * 16;
+        const cy = 54 + Math.floor(i / 13) * 16;
+        dots.push(`<circle cx="${cx}" cy="${cy}" r="${(i % 3) + 1.5}" fill="${i % 5 === 0 ? "#4AD66D" : "#58A6FF"}" opacity="${(0.25 + ((i * 7) % 10) / 14).toFixed(2)}" />`);
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="290" viewBox="0 0 820 290" role="img" aria-label="${name} Wow profile">
+        <rect width="820" height="290" rx="8" fill="#090D14" stroke="#223045" />
+        ${dots.join("")}
+        <text x="44" y="54" font-family="ui-monospace, monospace" font-size="11" fill="#58A6FF" letter-spacing="1.6">IDENTITY, WITH SIGNAL</text>
+        <text x="44" y="122" font-family="system-ui, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.5" fill="#FFFFFF">${name}</text>
+        <text x="44" y="152" font-family="ui-monospace, monospace" font-size="13" fill="#8EA2BA">@${login} · ${bio}</text>
+        <line x1="44" y1="186" x2="776" y2="186" stroke="#1E2B3D" />
+        <text x="44" y="226" font-family="ui-monospace, monospace" font-size="13" fill="#E6EDF3">${repos} repos   ·   ${stars} stars   ·   ${contribs} contribs   ·   ${streak}d streak</text>
+        <text x="44" y="256" font-family="ui-monospace, monospace" font-size="11" fill="#4AD66D">$ echo &quot;What moves the work&quot; &amp;&amp; git push</text>
+      </svg>`;
+    }
+
+    case "cinematic":
+    case "night-city": {
+      const bars = Array.from({ length: 30 }).map((_, i) => {
+        const h = 24 + ((i * 29 + profile.publicRepos * 7) % 108);
+        return `<rect x="${40 + i * 24.5}" y="${228 - h}" width="16" height="${h}" rx="1" fill="${i % 4 === 0 ? t.accent : i % 3 === 0 ? "#46D6E8" : "#1C293B"}" opacity="${(0.38 + (h / 132) * 0.55).toFixed(2)}" />`;
+      }).join("");
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="280" viewBox="0 0 820 280" role="img" aria-label="${name} ${slug}">
+        <rect width="820" height="280" rx="8" fill="#070A12" stroke="#1F2B40" />
+        ${bars}
+        <rect width="820" height="280" rx="8" fill="#070A12" opacity="0.38" />
+        <text x="44" y="52" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="2">${escapeXml(slug.toUpperCase().replace("-", " "))}</text>
+        <text x="44" y="114" font-family="system-ui, sans-serif" font-size="40" font-weight="700" fill="#FFFFFF">${name}</text>
+        <text x="44" y="142" font-family="ui-monospace, monospace" font-size="12" fill="#A0B2C8">@${login} · ${contribs} contributions · ${stars} stars</text>
+        <text x="44" y="256" font-family="ui-monospace, monospace" font-size="11" fill="#6F8299">Featured: ${topRepoName}  ·  ${repos} public repos</text>
       </svg>`;
     }
 
@@ -356,21 +505,9 @@ export function renderReadmeSkinSvg(
         <rect width="820" height="270" rx="8" fill="${t.bg}" stroke="${t.border}" />
         <text x="36" y="42" font-family="ui-monospace, monospace" font-size="11" fill="${t.accent}" letter-spacing="1.6">SIGNAL RUN · SCORE ${contribs}</text>
         <text x="36" y="74" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="${t.ink}">${name} <tspan font-family="ui-monospace, monospace" font-size="13" fill="${t.inkMute}">@${login}</tspan></text>
-        <g transform="translate(0, 0)">
-          ${renderHeatmapRects(profile, t, 36, 98, 13, 3, 46)}
-        </g>
+        ${renderHeatmapRects(profile, t, 36, 98, 13, 3, 46)}
         <rect class="sprite" x="48" y="96" width="14" height="14" rx="2" fill="${t.accent}" stroke="#FFF" stroke-width="1.5" />
         <text x="36" y="240" font-family="ui-monospace, monospace" font-size="11" fill="${t.inkSoft}">${repos} stages cleared  ·  ${stars} stars collected  ·  ${streak}d max combo</text>
-      </svg>`;
-    }
-
-    case "commit-grid": {
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="820" height="270" viewBox="0 0 820 270" role="img" aria-label="${name} Commit Grid">
-        <rect width="820" height="270" rx="8" fill="${t.bg}" stroke="${t.border}" />
-        <text x="36" y="42" font-family="system-ui, sans-serif" font-size="22" font-weight="600" fill="${t.ink}">${name}</text>
-        <text x="784" y="42" text-anchor="end" font-family="ui-monospace, monospace" font-size="12" fill="${t.inkMute}">@${login} · ${contribs} contributions</text>
-        ${renderHeatmapRects(profile, t, 36, 62, 12, 3, 49)}
-        ${renderLangBars(profile, t, 36, 198, 748, 8)}
       </svg>`;
     }
 

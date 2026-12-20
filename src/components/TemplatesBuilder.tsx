@@ -75,6 +75,7 @@ export function TemplatesBuilder({
   const [similarBoost, setSimilarBoost] = useState<Record<string, number> | null>(null);
 
   const [previewTab, setPreviewTab] = useState<"preview" | "code">("preview");
+  const [showPopularStrip, setShowPopularStrip] = useState(true);
   const [includeDiagram, setIncludeDiagram] = useState(false);
   const [extraSections, setExtraSections] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
@@ -614,6 +615,60 @@ export function TemplatesBuilder({
             </div>
           )}
 
+          {showPopularStrip && (
+            <div className="border border-[var(--hairline)] bg-[#F5F1E8] rounded-[4px] p-3.5 grid gap-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[13px] font-medium text-[var(--ink)]">
+                    You, in the templates people pick most
+                  </p>
+                  <p className="text-[11px] text-[var(--ink-mute)]">
+                    Built from @{profile.login}. Export any Pro skin for $1.99, one time.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPopularStrip(false)}
+                  className="text-[11px] font-mono text-[var(--ink-mute)] hover:text-[var(--ink)] shrink-0 cursor-pointer"
+                >
+                  Not now
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {["wow-profile", "pixel-studio", "showcase"].map((popSlug) => {
+                  const popSkin = getReadmeSkin(popSlug);
+                  if (!popSkin) return null;
+                  return (
+                    <button
+                      key={popSlug}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSlug(popSlug);
+                        setPalette(popSkin.previewTheme);
+                      }}
+                      className={`group rounded-[3px] border overflow-hidden text-left bg-[#0B0F14] cursor-pointer transition-colors ${
+                        selectedSkin.slug === popSlug ? "border-[var(--ink)] ring-1 ring-[var(--ink)]" : "border-[var(--hairline)] hover:border-[var(--ink)]"
+                      }`}
+                    >
+                      <div className="aspect-[820/300] overflow-hidden">
+                        <img
+                          src={`/api/skin/${popSlug}/${encodeURIComponent(profile.login)}.svg?palette=${popSkin.previewTheme}&accent=${accent}${profile.source === "sample" ? "&mode=sample" : ""}`}
+                          alt={popSkin.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="px-2 py-1.5 bg-[#FBF6EC] flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-medium text-[var(--ink)] truncate">{popSkin.name}</span>
+                        <span className="badge badge-pro !text-[8px] !px-1 !py-0.5">Pro</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Action bar */}
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={openPublishPr} className="btn-green text-[13px]">
@@ -673,6 +728,121 @@ export function TemplatesBuilder({
                     alt={`${profile.name} live README card`}
                     className="w-full rounded-[6px] border border-[#2B313A]"
                   />
+
+                  {selectedSkin.slug === "contribution-city" && (
+                    <div className="rounded-[6px] border border-[#185C4C] bg-[#072620] p-4 grid gap-3">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#53D8B8]">
+                          Population · Profile Signal
+                        </span>
+                        <span className="font-mono text-[10px] text-[#7FB8A9]">Live GitHub stats</span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {[
+                          { label: "Stars", val: formatCompact(profile.totalStars), col: "#53D8B8" },
+                          { label: "Contributions", val: formatCompact(profile.contributions.total), col: "#A78BFA" },
+                          { label: "Repos", val: String(profile.publicRepos), col: "#4AD66D" },
+                          { label: "Followers", val: formatCompact(profile.followers), col: "#58A6FF" },
+                        ].map((m) => (
+                          <div key={m.label} className="rounded-[4px] border border-[#1E5346] bg-[#0A3028] p-3">
+                            <p className="font-mono text-[10px] text-[#8CC5B6]">{m.label}</p>
+                            <p className="text-[22px] font-bold text-white mt-0.5">{m.val}</p>
+                            <div className="h-1 mt-2 rounded-full opacity-75" style={{ backgroundColor: m.col }} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedSkin.slug === "signature-profile" && (
+                    <div className="grid gap-4">
+                      <div className="rounded-[6px] border border-[#1E344D] bg-[#0A131E] p-4 grid gap-3">
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span className="text-[#46D6E8] tracking-[0.1em]">PROJECTS.LIST</span>
+                          <span className="text-[#6E8CA8]">{Math.min(4, profile.repos.length)} projects</span>
+                        </div>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          {profile.repos.slice(0, 4).map((r, i) => {
+                            const pct = [87, 76, 97, 82][i % 4];
+                            const ringColor = ["#F5C542", "#9D7BFF", "#38BDF8", "#3FB950"][i % 4];
+                            return (
+                              <div key={r.name} className="rounded-[4px] border border-[#1D3249] bg-[#0D1826] p-3.5 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="font-mono text-[13px] font-semibold text-white truncate">{r.name}</p>
+                                  <p className="text-[11px] text-[#7E98B3] line-clamp-2 mt-1">
+                                    {r.description || "A project in progress."}
+                                  </p>
+                                  <div className="flex items-center gap-2 mt-2 font-mono text-[10px] text-[#7E98B3]">
+                                    <span className="px-1.5 py-0.5 rounded-[2px] border border-[#2B435E] text-[#BCD2E8]">
+                                      {r.language || "Code"}
+                                    </span>
+                                    <span>★ {r.stars}</span>
+                                  </div>
+                                </div>
+                                <svg width="48" height="48" viewBox="0 0 48 48" className="shrink-0">
+                                  <circle cx="24" cy="24" r="18" fill="none" stroke="#1E344D" strokeWidth="4" />
+                                  <circle
+                                    cx="24"
+                                    cy="24"
+                                    r="18"
+                                    fill="none"
+                                    stroke={ringColor}
+                                    strokeWidth="4"
+                                    strokeDasharray={`${Math.round((pct / 100) * 113)} 113`}
+                                    transform="rotate(-90 24 24)"
+                                    strokeLinecap="round"
+                                  />
+                                  <text x="24" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontFamily="ui-monospace, monospace">
+                                    {pct}%
+                                  </text>
+                                </svg>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="rounded-[6px] border border-[#30363D] bg-[#0D1117] p-4 grid gap-2">
+                        <span className="text-[14px] font-semibold text-white">⚡ whoami</span>
+                        <pre className="font-mono text-[11px] leading-[1.6] text-[#C9D1D9] overflow-x-auto">{`const ${profile.login.replace(/[^a-zA-Z0-9_]/g, "_")}: Developer = {
+  name:      "${profile.name}",
+  location:  "${profile.location || "Earth"}",
+  currently: "building in public",
+  stack:     [${profile.languages.slice(0, 5).map((l) => `"${l.name}"`).join(", ")}],
+  repos:     ${profile.publicRepos},
+  stars:     ${profile.totalStars}
+};`}</pre>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedSkin.slug === "pixel-studio" && (
+                    <div className="rounded-[6px] border border-[#2B313A] bg-[#0B0F14] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="grid gap-1.5">
+                        <span className="font-mono text-[11px] tracking-[0.1em] text-[#4AD66D]">&gt; ACTIVITY</span>
+                        <div className="grid grid-flow-col grid-rows-4 gap-1">
+                          {profile.contributions.days.slice(-64).map((d) => (
+                            <span
+                              key={d.date}
+                              className="w-2.5 h-2.5 rounded-[1px]"
+                              style={{
+                                backgroundColor:
+                                  d.count === 0 ? "#1C2430" : d.count > 6 ? "#4ED06B" : d.count > 3 ? "#2EA043" : "#1F5B2D",
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <div className="grid gap-1 font-mono text-[12px] shrink-0">
+                        <span className="text-[#8B949E] text-[10px]">CURRENT STREAK</span>
+                        <span className="text-white font-semibold">{profile.contributions.currentStreak} days</span>
+                        <span className="text-[#8B949E] text-[10px] mt-1">BEST STREAK</span>
+                        <span className="text-white font-semibold">{profile.contributions.bestStreak} days</span>
+                        <span className="text-[#8B949E] text-[10px] mt-1">THIS YEAR</span>
+                        <span className="text-[#4AD66D] font-semibold">{profile.contributions.total}</span>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid gap-2 text-[14px]">
                     <h3 className="text-[16px] font-semibold pb-1.5 border-b border-[#21262D]">
@@ -755,6 +925,29 @@ export function TemplatesBuilder({
                   {markdown}
                 </pre>
               )}
+            </div>
+          </div>
+
+          {/* More like this horizontal strip */}
+          <div className="grid gap-2 pt-1">
+            <span className="micro-label text-[var(--ink-mute)]">More like this</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {README_SKINS.filter((s) => s.slug !== selectedSkin.slug)
+                .slice(0, 4)
+                .map((alt) => (
+                  <button
+                    key={alt.slug}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSlug(alt.slug);
+                      setPalette(alt.previewTheme);
+                    }}
+                    className="p-2.5 rounded-[3px] border border-[var(--hairline)] bg-[#FBF6EC] hover:border-[var(--ink)] text-left transition-colors cursor-pointer"
+                  >
+                    <p className="text-[12px] font-medium text-[var(--ink)] truncate">{alt.name}</p>
+                    <span className="font-mono text-[10px] text-[var(--ink-mute)] uppercase">{alt.tier}</span>
+                  </button>
+                ))}
             </div>
           </div>
         </aside>

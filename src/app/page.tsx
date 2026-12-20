@@ -186,6 +186,50 @@ export default function HomePage() {
             </Link>
           ))}
         </div>
+
+        {/* Highlight bento inspired by Video Project 3 */}
+        <div className="grid md:grid-cols-3 gap-4 mt-16">
+          <Link
+            href="/tools/github-wrapped"
+            className="hairline-card p-6 grid gap-3 hover:border-[var(--ink)] transition-colors"
+          >
+            <span className="micro-label text-[var(--accent)]">Living portrait</span>
+            <h3 className="text-[22px] font-medium leading-tight tracking-[-0.02em]">
+              Your GitHub year, told as a story.
+            </h3>
+            <p className="text-[14px] text-[var(--ink-soft)]">
+              Streaks, top languages, and signature builds rendered straight from public data.
+            </p>
+          </Link>
+
+          <Link
+            href="/pricing"
+            className="bg-[#0A0A0A] text-[#FBF6EC] p-6 rounded-[4px] border border-[#0A0A0A] flex flex-col justify-between gap-3 hover:opacity-95 transition-opacity"
+          >
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#4AD66D]">
+              One-time export
+            </span>
+            <div>
+              <p className="text-[44px] font-semibold tracking-[-0.04em] leading-none">$1.99</p>
+              <p className="text-[14px] text-white/75 mt-2">
+                to export any Pro README or portfolio template — no subscription needed.
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href="/community"
+            className="hairline-card p-6 grid gap-3 hover:border-[var(--ink)] transition-colors"
+          >
+            <span className="micro-label text-[var(--git-add)]">Community & marketplace</span>
+            <h3 className="text-[22px] font-medium leading-tight tracking-[-0.02em]">
+              Templates built by developers, credited fairly.
+            </h3>
+            <p className="text-[14px] text-[var(--ink-soft)]">
+              Start from community skins or remix your own version with creator credit preserved.
+            </p>
+          </Link>
+        </div>
       </section>
     </div>
   );
