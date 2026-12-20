@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  free
+  pro
+}
+
+enum SkinKind {
+  readme
+  portfolio
+}
+
+enum SkinTier {
+  free
+  pro
+}
+
+enum DraftStatus {
+  draft
+  published
+}
+
+model User {
+  id           String        @id @default(cuid())
+  githubId     String        @unique
+  login        String        @unique
+  email        String?
+  plan         Plan          @default(free)
+  createdAt    DateTime      @default(now())
+  savedSkins   SavedSkin[]
+  drafts       Draft[]
+  publications Publication[]
+  purchases    Purchase[]
+  feedbacks    Feedback[]
+}
+
+model Skin {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  kind        SkinKind
+  name        String
+  description String
+  tier        SkinTier    @default(free)
+  tags        String[]
+  animated    Boolean     @default(false)
+  authorName  String?
+  authorUrl   String?
+  saves       Int         @default(0)
+  likes       Int         @default(0)
+  config      Json
+  savedBy     SavedSkin[]
+  drafts      Draft[]
+  purchases   Purchase[]
+}
+
+model SavedSkin {
+  userId String
+  skinId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skin   Skin   @relation(fields: [skinId], references: [id], onDelete: Cascade)
+
+  @@id([userId, skinId])
+}
+
+model Draft {
+  id              String        @id @default(cuid())
+  userId          String
+  skinId          String
+  kind            SkinKind
+  options         Json
+  profileSnapshot Json
+  status          DraftStatus   @default(draft)
+  createdAt       DateTime      @default(now())
+  publishedAt     DateTime?
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skin            Skin          @relation(fields: [skinId], references: [id], onDelete: Cascade)
+  publications    Publication[]
+}
+
+model Publication {
+  id          String   @id @default(cuid())
+  userId      String
+  draftId     String
+  kind        SkinKind
+  url         String
+  prUrl       String?
+  publishedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  draft       Draft    @relation(fields: [draftId], references: [id], onDelete: Cascade)
+}
+
+model GithubCache {
+  login     String   @id
+  data      Json
+  fetchedAt DateTime @default(now())
+}
+
+model Purchase {
+  id              String   @id @default(cuid())
+  userId          String?
+  skinId          String
+  stripeSessionId String   @unique
+  createdAt       DateTime @default(now())
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  skin            Skin     @relation(fields: [skinId], references: [id], onDelete: Cascade)
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  message   String
+  page      String
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}

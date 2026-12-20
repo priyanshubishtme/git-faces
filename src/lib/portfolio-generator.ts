@@ -1,0 +1,188 @@
+import { getPortfolioSkin } from "./skin-catalog.ts";
+import type { Goal, ProfileData, Tone } from "./types.ts";
+import { escapeXml } from "./utils.ts";
+
+export function rewriteCopyByToneAndGoal(
+  profile: ProfileData,
+  tone: Tone,
+  goal: Goal,
+): { headline: string; intro: string; ctaLabel: string } {
+  const firstName = profile.name.split(" ")[0] || profile.login;
+  const topLang = profile.languages[0]?.name || "modern software";
+
+  const goalPhrase: Record<Goal, { label: string; cta: string }> = {
+    "get-hired": {
+      label: "open to engineering roles where craft and speed matter",
+      cta: "View GitHub & Résumé",
+    },
+    "win-clients": {
+      label: "helping teams ship reliable products from idea to launch",
+      cta: "Start a project",
+    },
+    "open-source": {
+      label: "maintaining open-source tools built in public",
+      cta: "Explore repositories",
+    },
+  };
+
+  const toneMap: Record<Tone, { headline: string; intro: string }> = {
+    premium: {
+      headline: `${profile.name} builds considered ${topLang} software.`,
+      intro: `${profile.bio || `${firstName} turns complex ideas into calm, dependable tools.`} Currently ${goalPhrase[goal].label}.`,
+    },
+    technical: {
+      headline: `${topLang} engineer. ${profile.publicRepos} repos. ${profile.contributions.total} annual contributions.`,
+      intro: `${profile.bio || `Focused on systems, maintainability, and fast feedback loops.`} Currently ${goalPhrase[goal].label}.`,
+    },
+    minimal: {
+      headline: `${profile.name} — software & interfaces.`,
+      intro: `${profile.bio || `${firstName} builds tools with ${topLang}.`} ${profile.totalStars} stars across ${profile.publicRepos} public repos.`,
+    },
+    playful: {
+      headline: `Hi, I'm ${firstName}. I push commits and ship fun things.`,
+      intro: `${profile.bio || `Fueled by curiosity and ${topLang}.`} Best streak: ${profile.contributions.bestStreak} days. Currently ${goalPhrase[goal].label}.`,
+    },
+    founder: {
+      headline: `Shipping products people actually use.`,
+      intro: `${profile.bio || `${firstName} designs, builds, and launches end-to-end with ${topLang}.`} Currently ${goalPhrase[goal].label}.`,
+    },
+  };
+
+  return {
+    headline: toneMap[tone].headline,
+    intro: toneMap[tone].intro,
+    ctaLabel: goalPhrase[goal].cta,
+  };
+}
+
+export function buildStaticPortfolioHtml(params: {
+  profile: ProfileData;
+  slug: string;
+  tone?: Tone;
+  goal?: Goal;
+}): string {
+  const { profile, slug, tone = "premium", goal = "get-hired" } = params;
+  const skin = getPortfolioSkin(slug);
+  const bg = skin?.bgHex ?? "#FBF6EC";
+  const fg = skin?.fgHex ?? "#0A0A0A";
+  const accent = skin?.accentHex ?? "#C4572B";
+  const isDark = bg.startsWith("#0") || bg.startsWith("#1");
+  const mute = isDark ? "#A19A90" : "#5F584F";
+  const line = isDark ? "#2A2622" : "#E4DBD2";
+  const copy = rewriteCopyByToneAndGoal(profile, tone, goal);
+
+  const repoCards = profile.repos
+    .slice(0, 6)
+    .map(
+      (r) => `
+      <a class="repo-card" href="${escapeXml(r.url)}" target="_blank" rel="noreferrer">
+        <div class="repo-head">
+          <strong>${escapeXml(r.name)}</strong>
+          <span class="mono">★ ${r.stars}</span>
+        </div>
+        <p>${escapeXml(r.description || "A project in progress.")}</p>
+        <div class="repo-meta mono">
+          <span>${escapeXml(r.language || "Code")}</span>
+          <span>${r.forks} forks</span>
+        </div>
+      </a>`,
+    )
+    .join("\n");
+
+  const langsHtml = profile.languages
+    .slice(0, 5)
+    .map(
+      (l) => `
+      <div class="lang-row">
+        <span class="lang-dot" style="background:${escapeXml(l.color)}"></span>
+        <span>${escapeXml(l.name)}</span>
+        <span class="mono mute">${l.percent}%</span>
+      </div>`,
+    )
+    .join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeXml(profile.name)} — Portfolio</title>
+  <style>
+    :root {
+      --bg: ${bg};
+      --fg: ${fg};
+      --mute: ${mute};
+      --line: ${line};
+      --accent: ${accent};
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 48px 24px 80px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .mute { color: var(--mute); }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 56px; }
+    h1 { font-size: clamp(32px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.03em; margin: 12px 0 18px; max-width: 18ch; }
+    .lead { font-size: 18px; color: var(--mute); max-width: 58ch; margin-bottom: 28px; }
+    .cta { display: inline-block; background: var(--fg); color: var(--bg); text-decoration: none; padding: 12px 20px; border-radius: 3px; font-weight: 500; font-size: 14px; }
+    .cta:hover { opacity: 0.88; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 24px 0; margin: 48px 0; }
+    .stat-num { font-size: 28px; font-weight: 600; display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+    .repo-card { display: block; text-decoration: none; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 20px; transition: border-color 150ms ease; }
+    .repo-card:hover { border-color: var(--accent); }
+    .repo-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .repo-card p { margin: 0 0 14px; font-size: 14px; color: var(--mute); }
+    .repo-meta { display: flex; justify-content: space-between; color: var(--mute); }
+    .langs { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+    .lang-row { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); padding: 6px 12px; border-radius: 3px; font-size: 13px; }
+    .lang-dot { width: 8px; height: 8px; border-radius: 99px; }
+    footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="mono">${escapeXml(profile.login)}</span>
+      <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
+    </header>
+    <main>
+      <span class="mono" style="color:var(--accent)">${escapeXml(profile.location || "Developer Portfolio")}</span>
+      <h1>${escapeXml(copy.headline)}</h1>
+      <p class="lead">${escapeXml(copy.intro)}</p>
+      <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(copy.ctaLabel)} →</a>
+
+      <section class="stats">
+        <div><span class="stat-num">${profile.publicRepos}</span><span class="mono mute">Repositories</span></div>
+        <div><span class="stat-num">${profile.totalStars}</span><span class="mono mute">Stars earned</span></div>
+        <div><span class="stat-num">${profile.contributions.total}</span><span class="mono mute">Contributions</span></div>
+        <div><span class="stat-num">${profile.contributions.bestStreak}d</span><span class="mono mute">Best streak</span></div>
+      </section>
+
+      <section>
+        <div class="mono mute">Selected work</div>
+        <div class="grid">
+          ${repoCards}
+        </div>
+      </section>
+
+      <section style="margin-top:48px">
+        <div class="mono mute">Languages</div>
+        <div class="langs">
+          ${langsHtml}
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span class="mono mute">© ${new Date().getFullYear()} ${escapeXml(profile.name)}</span>
+      <span class="mono mute">Built with GitFaces${skin?.author ? ` · Original by @${escapeXml(skin.author.handle)}` : ""}</span>
+    </footer>
+  </div>
+</body>
+</html>`;
+}

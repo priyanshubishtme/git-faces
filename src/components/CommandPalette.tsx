@@ -1,0 +1,139 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Search, X } from "lucide-react";
+import { PORTFOLIO_SKINS, README_SKINS } from "@/lib/skin-catalog";
+
+type CommandItem = {
+  id: string;
+  label: string;
+  description: string;
+  group: string;
+  href: string;
+};
+
+const QUICK_ROUTES: CommandItem[] = [
+  { id: "r-templates", label: "README Builder", description: "Preview and publish a profile README", group: "Pages", href: "/templates" },
+  { id: "r-portfolio", label: "Portfolio Gallery", description: "Browse portfolio templates", group: "Pages", href: "/portfolio" },
+  { id: "r-wizard", label: "Portfolio Builder Wizard", description: "Build and export a static portfolio", group: "Pages", href: "/portfolio/builder" },
+  { id: "r-wrapped", label: "GitHub Wrapped", description: "Your year on GitHub as a story", group: "Tools", href: "/tools/github-wrapped" },
+  { id: "r-avatars", label: "Developer Avatars", description: "Profile pictures in every theme", group: "Tools", href: "/tools/avatars" },
+  { id: "r-agent", label: "README Agent", description: "Ask for a README, watch it build live", group: "Tools", href: "/tools/readme-agent" },
+  { id: "r-community", label: "Community Marketplace", description: "Templates shared by developers", group: "Pages", href: "/community" },
+  { id: "r-pricing", label: "Pricing", description: "Compare Free and Pro plans", group: "Pages", href: "/pricing" },
+];
+
+export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (open) {
+      setQuery("");
+      setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [open]);
+
+  const allItems = useMemo<CommandItem[]>(() => {
+    const readmeItems: CommandItem[] = README_SKINS.map((s) => ({
+      id: `rs-${s.slug}`,
+      label: s.name,
+      description: s.description,
+      group: "README Skins",
+      href: `/templates?skin=${s.slug}`,
+    }));
+    const portfolioItems: CommandItem[] = PORTFOLIO_SKINS.map((s) => ({
+      id: `ps-${s.slug}`,
+      label: s.name,
+      description: s.description,
+      group: "Portfolios",
+      href: `/portfolio/template/${s.slug}`,
+    }));
+    return [...QUICK_ROUTES, ...readmeItems, ...portfolioItems];
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return allItems.slice(0, 10);
+    return allItems
+      .filter(
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.group.toLowerCase().includes(q),
+      )
+      .slice(0, 12);
+  }, [allItems, query]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-start justify-center pt-[12vh] px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search templates and pages"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[580px] bg-[#FBF6EC] border border-[var(--ink)] rounded-[4px] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[var(--hairline)]">
+          <Search className="w-4 h-4 text-[var(--ink-mute)] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search README skins, portfolios, or tools…"
+            className="w-full bg-transparent text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-mute)] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-[var(--ink-mute)] hover:text-[var(--ink)] cursor-pointer"
+            aria-label="Close search"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="max-h-[380px] overflow-y-auto thin-scroll p-2">
+          {filtered.length === 0 ? (
+            <p className="text-[14px] text-[var(--ink-mute)] p-4 text-center">
+              No templates matched &ldquo;{query}&rdquo;.
+            </p>
+          ) : (
+            filtered.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onClose();
+                  router.push(item.href);
+                }}
+                className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left rounded-[3px] hover:bg-black/5 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-medium text-[var(--ink)] truncate">
+                      {item.label}
+                    </span>
+                    <span className="badge shrink-0">{item.group}</span>
+                  </div>
+                  <p className="text-[12px] text-[var(--ink-mute)] truncate mt-0.5">
+                    {item.description}
+                  </p>
+                </div>
+                <ArrowRight className="w-3.5 h-3.5 text-[var(--ink-mute)] shrink-0" />
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
