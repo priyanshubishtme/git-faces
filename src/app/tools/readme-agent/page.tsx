@@ -80,7 +80,7 @@ export default function ReadmeAgentPage() {
         </p>
       </div>
 
-      <a className="btn-secondary w-fit" href="/builder?tab=ai">Open AI layout chat ↗</a>
+
       <form onSubmit={generate} className="hairline-card p-6 grid gap-4">
         <div className="grid sm:grid-cols-[220px_1fr] gap-4">
           <div className="grid gap-1.5">

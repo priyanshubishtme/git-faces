@@ -12,6 +12,7 @@ export function ImportPanel({
   enable: () => void;
 }) {
   const [repo, setRepo] = useState(user);
+  const [branch,ref]=useState("")
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -32,7 +33,7 @@ export function ImportPanel({
           setError("");
           try {
             const res = await fetch(
-              "/api/import?repo=" + encodeURIComponent(repo.trim().replace(/\/blob\/[^/]+\/readme(?:\.md)?(?:[?#].*)?$/i,"").replace(/\.git$/,"")),
+              "/api/import?repo=" + encodeURIComponent(repo.trim().replace(/\/blob\/[^/]+\/readme(?:\.md)?(?:[?#].*)?$/i,"").replace(/\.git$/,""))+"&ref="+encodeURIComponent(branch.trim()),
             );
             const data = await res.json();
             if (!res.ok) {
@@ -56,6 +57,7 @@ export function ImportPanel({
             onChange={(e) => setRepo(e.target.value)}
           />
         </label>
+        <label>Branch or tag (optional)<input placeholder="Default branch" value={branch} onChange={e=>ref(e.target.value)}/></label>
         <button className="btn-secondary" disabled={busy}>
           {busy ? "Loading…" : "Load README"}
         </button>

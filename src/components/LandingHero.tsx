@@ -26,7 +26,7 @@ export function LandingHero() {
             reimagined<span>.</span>
           </h1>
           <p>
-            Build a README and portfolio from your GitHub projects. Choose a design, add real stats and keep your README updated automatically.
+            Turn your projects into a portfolio and a README with daily GitHub stats.
           </p>
           <form
             onSubmit={(e) => {
@@ -52,7 +52,7 @@ export function LandingHero() {
           </form>
           <div className="alternate"><a href="#features">All tools ↓</a><i/>
             <a href="#featured">
-              Explore templates <ArrowUpRight size={15} />
+              Templates <ArrowUpRight size={15} />
             </a>
             <i />
             <a

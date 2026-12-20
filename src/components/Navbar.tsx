@@ -1,5 +1,7 @@
 "use client";
+import {remembered} from "./session"
 import { useEffect, useState } from "react";
+import {ThemeSwitch} from "./ThemeSwitch"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown, Menu, Search, X } from "lucide-react";
@@ -60,13 +62,13 @@ export function Navbar() {
   const [handle,keepHandle]=useState("")
   useEffect(()=>{
     function sync(){
-      const u=new URLSearchParams(location.search).get("u")||""
+      const u=new URLSearchParams(location.search).get("u")||remembered()
       keepHandle(/^[a-z0-9-]{1,39}$/i.test(u)?u:"")
     }
     sync()
     window.addEventListener("gitfaces-profile",sync)
-    window.addEventListener("popstate",sync)
-    return ()=>{window.removeEventListener("gitfaces-profile",sync);window.removeEventListener("popstate",sync)}
+    window.addEventListener("profilechanged",sync);window.addEventListener("storage",sync);window.addEventListener("popstate",sync)
+    return ()=>{window.removeEventListener("profilechanged",sync);window.removeEventListener("storage",sync);window.removeEventListener("gitfaces-profile",sync);window.removeEventListener("popstate",sync)}
   },[path])
   function destination(url:string){
     if(!handle||!["/inspiration","/builder","/templates","/portfolio","/tools/stats"].includes(url.split("?")[0]))return url
@@ -93,7 +95,7 @@ export function Navbar() {
           <nav className={menu ? "links expanded" : "links"}>
             <div className="tools templateMenu">
               {links[0]}<button aria-label="Template options" aria-expanded={templates} onClick={()=>{setTools(false);setTemplates(!templates)}}><ChevronDown size={15}/></button>
-              {templates&&<div className="dropdown"><Link href={destination("/templates")}>README designs</Link><Link href={destination("/portfolio")}>Portfolio designs</Link><Link href={destination("/inspiration")}>Inspiration ↗</Link></div>}
+              {templates&&<div className="dropdown"><Link href={destination("/templates")}>README designs</Link><Link href={destination("/inspiration")}>Inspiration ↗</Link></div>}
             </div>
             {links.slice(1,3)}
             <Link className="profileLink" href="/signin">
@@ -107,7 +109,7 @@ export function Navbar() {
             </div>
             <Link href="/#pricing">Pricing</Link>
           </nav>
-          <div className="actions">
+          <div className="actions"><ThemeSwitch/>
             <button
               aria-label="Search templates and pages"
               className="find"
@@ -123,7 +125,7 @@ export function Navbar() {
             <Link href="/signin" className="login">
               My profile
             </Link>
-            <Link href="/templates" className="start">
+            <Link href={handle?destination("/templates"):"/signin?next=/templates"} className="start">
               Get started <ArrowUpRight size={16} />
             </Link>
             <button

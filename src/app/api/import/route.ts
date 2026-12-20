@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 export async function GET(request: NextRequest) {
+  const branch=request.nextUrl.searchParams.get("ref")||""
   const raw = (request.nextUrl.searchParams.get("repo") || "")
     .trim()
     .replace(/^https:\/\/github\.com\//i, "")
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: message }, { status });
   }
   if (
-    extra.length ||
+    branch.length>180 || /[\r\n]/.test(branch)||extra.length ||
     !/^([a-z0-9]+-)*[a-z0-9]+$/i.test(owner) ||
     owner.length > 39 ||
     !/^[a-z0-9._-]{1,100}$/i.test(repo) ||
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
     return error("Enter a username or owner/repository.");
   try {
     const response = await fetch(
-      "https://api.github.com/repos/" + owner + "/" + repo + "/readme",
+      "https://api.github.com/repos/" + owner + "/" + repo + "/readme"+(branch?"?ref="+encodeURIComponent(branch):""),
       {
         headers: {
           Accept: "application/vnd.github.raw+json",

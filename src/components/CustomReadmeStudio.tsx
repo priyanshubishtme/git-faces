@@ -1,8 +1,11 @@
 "use client";
+import {DraftButton} from "./Account"
+import {studio} from "@/lib/draft"
 import {ReadmePreview} from "./ReadmePreview"
 import {exportCode} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
 
+import {ThemeSwitch} from "./ThemeSwitch"
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -137,12 +140,12 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [expanded,expand]=useState(false)
   const [phone,device]=useState(false)
   const [zoom,scale]=useState(100)
-  const [aiOpen,openAi]=useState(initialPane==="ai"||window.innerWidth>=1220)
+  const [aiOpen,openAi]=useState(initialPane==="ai")
   const [mobileAi,setMobileAi]=useState(initialPane==="ai")
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
   function pickPanel(panel:"components"|"content"|"stack"|"import"|"themes"){
-    setEditorPane(panel);setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
+    setEditorPane(panel);setFilter("");setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
   function shift(id:BlockId,to:number){
@@ -403,7 +406,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     <div className="desk" data-preview={showPreview} data-wide={expanded} data-ai={aiOpen} data-chat={mobileAi}>
       <div className="deskHead">
        <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
-       <h1>Custom Studio</h1>
+       <h1>Custom Studio</h1><ThemeSwitch/>
        <div className="canvasTools">
        <button aria-label="Desktop canvas" aria-pressed={!phone} onClick={()=>device(false)}><Monitor size={17}/></button>
        <button aria-label="Mobile canvas" aria-pressed={phone} onClick={()=>device(true)}><Smartphone size={17}/></button>
@@ -428,6 +431,12 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             {loading ? "Loading…" : "Load"}
           </button>
         </form>
+        <DraftButton kind="studio" login={profile.login} content={{heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
+          const d=studio.parse(content)
+          setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
+          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);setRaw(d.imported)
+          setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
+        }}/>
         <PublishReadme username={profile.login} markdown={markdown}/>
       </div>
       {failure&&<p role="alert">{failure}</p>}
@@ -437,7 +446,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&!mobileAi&&(!showPreview||window.innerWidth>=950)} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
           <button aria-label="Design with AI" aria-pressed={aiOpen} onClick={()=>{
             if(window.innerWidth<950){setMobileAi(!mobileAi);openAi(!mobileAi);setShowPreview(false)}
-            else openAi(true)
+            else openAi(v=>!v)
           }}><Sparkles size={20}/>AI</button>
           <button className="switchView" onClick={()=>{setMobileAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
         </nav>
@@ -604,7 +613,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                   const active = selectedSkills.includes(sk.id);
                   return (
                     <button
-                      key={sk.id}
+                      key={sk.id} aria-pressed={active} data-skill={sk.id}
                       type="button"
                       onClick={() => toggleSkill(sk.id)}
                       className={`px-2.5 py-1 rounded-[2px] text-[12px] font-mono border cursor-pointer ${
@@ -613,7 +622,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                           : "border-[var(--hairline)] text-[var(--ink-soft)] hover:border-[var(--ink)]"
                       }`}
                     >
-                      {sk.label}
+                      {active?"✓ ":"+ "}{sk.label}
                     </button>
                   );
                 })}
@@ -657,7 +666,13 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           <button aria-label="Move selected section right" disabled={position<0||position===active.length-1} onClick={()=>shift(chosen.id,position+1)}><ChevronRight size={17}/></button>
           <Link href={"/templates?u="+profile.login}>All templates ↗</Link></div>
           <div className="orderCards">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
-          onClick={()=>focusBlock(block.id)}
+          onClick={()=>{focusBlock(block.id);setTab("preview")
+             if(block.id==="skills")pickPanel("stack")
+             else if(block.id==="hero")pickPanel("themes")
+             else if(["note","about","repos","social","typing","whoami","faq"].includes(block.id))pickPanel("content")
+             else if(block.id==="imported")pickPanel("import")
+             else {pickPanel("components");setFilter(block.label)}
+          }}
           onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)}
           onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();shift(e.dataTransfer.getData("text/gitfaces") as BlockId,i)}}>
           <GripVertical size={15}/><small>{i+1}</small>{block.label}</button>)}

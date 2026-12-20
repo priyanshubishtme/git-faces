@@ -10,7 +10,7 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
+
   Play,
   Plus,
   Search,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
 import {ReadmePreview} from "./ReadmePreview"
-import {LiveProfile,syncProfile} from "@/components/LiveProfile";
+import {LiveProfile} from "@/components/LiveProfile";
 import {
   computeMatchScore,
   getReadmeSkin,
@@ -32,7 +32,7 @@ import {
   type PaletteId,
   type ProfileData,
 } from "@/lib/types";
-import { formatCompact, sanitizeUsername } from "@/lib/utils";
+
 
 const FILTER_CHIPS = [
   "All templates",
@@ -56,14 +56,10 @@ export function TemplatesBuilder(props:Props){
 return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
 function Workbench({data,
-  initialUsername = "",
+
   initialSkinSlug = "pixel-studio",
 }: Props & {data:ProfileData}) {
-  const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
-  const [profile, setProfile] = useState<ProfileData>(data);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
+  const profile=data
   const [selectedSlug, setSelectedSlug] = useState(() =>
     getReadmeSkin(initialSkinSlug) ? initialSkinSlug : "pixel-studio",
   );
@@ -112,33 +108,7 @@ function Workbench({data,
     });
   }
 
-  async function fetchUser(raw: string) {
-    const clean = sanitizeUsername(raw);
-    if (!clean) {
-      setErrorMsg("Enter a GitHub username to personalize previews.");
-      return;
-    }
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || "Could not load that GitHub profile.");
-        return;
-      }
-      setProfile(data as ProfileData);syncProfile(data.login);
-      setSimilarBoost(null);
-    } catch {
-      setErrorMsg("Network error while fetching GitHub data.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-
-
-  const rankedSkins = useMemo(() => {
+const rankedSkins = useMemo(() => {
     const scores = new Map<string, number>();
     for (const s of README_SKINS) {
       const base = computeMatchScore(s, profile);
@@ -239,78 +209,9 @@ function Workbench({data,
           </p>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            fetchUser(usernameInput);
-          }}
-          className="grid gap-1.5 w-full lg:w-auto lg:min-w-[390px]"
-        >
-          <label htmlFor="builder-user" className="micro-label text-[var(--ink-mute)]">
-            GitHub username
-          </label>
-          <div className="flex items-stretch border border-[var(--ink)] rounded-[3px] overflow-hidden bg-white/80">
-            <span className="inline-flex items-center pl-3 pr-1 font-mono text-[13px] text-[var(--ink-mute)]">
-              @
-            </span>
-            <input
-              id="builder-user"
-              type="text"
-              value={usernameInput}
-              onChange={(e) => setUsernameInput(e.target.value)}
-              placeholder="GitHub username"
-              className="flex-1 min-w-0 bg-transparent py-2 pr-2 font-mono text-[13px] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-green !rounded-none !border-0 !py-2 !px-4 text-[13px] shrink-0 disabled:opacity-60"
-            >
-              {loading ? "Loading…" : "Load profile"}
-            </button>
-          </div>
-          <p className="text-[11px] text-[var(--ink-mute)] font-mono">
-            Uses public GitHub profile data. No sign-in required to preview.
-          </p>
-          {errorMsg && (
-            <p className="text-[12px] text-[var(--git-del)] font-medium">{errorMsg}</p>
-          )}
-        </form>
+        <Link className="profileShortcut" href="/signin">Editing @{profile.login} · Change profile ↗</Link>
       </div>
-
-      {/* Profile strip */}
-      <div className="py-3 border-b border-[var(--hairline)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <img
-            src={profile.avatarUrl}
-            alt={profile.name}
-            className="w-11 h-11 rounded-[4px] border border-[var(--hairline)] shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[16px] font-semibold truncate">{profile.name}</span>
-              <span className="font-mono text-[12px] text-[var(--ink-mute)]">
-                @{profile.login}
-                {profile.location ? ` · ${profile.location}` : ""}
-              </span>
-              <a
-                href={`https://github.com/${profile.login}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono text-[11px] text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
-              >
-                GitHub <ExternalLink className="w-3 h-3" />
-              </a>
-              
-            </div>
-            <p className="font-mono text-[12px] text-[var(--ink-soft)] mt-0.5">
-              {profile.publicRepos} repositories · {formatCompact(profile.followers)} followers ·{" "}
-              {formatCompact(profile.contributions.total)} contributions
-              
-            </p>
-          </div>
-        </div>
-
+      <div className="templateLinks">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             target="_blank" rel="noopener" href={`/builder?palette=${palette}&accent=${accent}&skin=${selectedSkin.slug}${"&u="+profile.login}`}

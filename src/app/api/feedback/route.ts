@@ -1,31 +1,27 @@
-import { NextRequest, NextResponse } from "next/server";
+import { db, body, limit } from "@/lib/database";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
-
-const FeedbackSchema = z.object({
-  message: z.string().min(2).max(1000),
-  page: z.string().max(200).optional(),
-});
-
-const globalFeedback = globalThis as typeof globalThis & {
-  __gitfacesFeedback?: Array<{ id: string; message: string; page: string; createdAt: string }>;
-};
-
-export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null);
-  const parsed = FeedbackSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Please write a short message first." }, { status: 400 });
+export async function POST(req: Request) {
+  const result = z
+    .object({
+      message: z.string().trim().min(2).max(1000),
+      page: z.string().max(200).optional(),
+    })
+    .safeParse(await body(req, 5000));
+  if (!result.success)
+    return Response.json({ error: "Invalid feedback" }, { status: 400 });
+  try {
+    if (!limit("feedback", 100))
+      return Response.json({ error: "Try again later" }, { status: 429 });
+    const id = randomUUID();
+    db()
+      .prepare("INSERT INTO feedback VALUES(?,?,?,?)")
+      .run(id, result.data.message, result.data.page || "/", Date.now());
+    return Response.json({ ok: true, id });
+  } catch {
+    return Response.json(
+      { error: "Feedback storage unavailable" },
+      { status: 503 },
+    );
   }
-
-  const list = globalFeedback.__gitfacesFeedback ?? [];
-  const entry = {
-    id: crypto.randomUUID(),
-    message: parsed.data.message.trim(),
-    page: parsed.data.page || "/",
-    createdAt: new Date().toISOString(),
-  };
-  list.push(entry);
-  globalFeedback.__gitfacesFeedback = list.slice(-200);
-
-  return NextResponse.json({ ok: true, id: entry.id });
 }

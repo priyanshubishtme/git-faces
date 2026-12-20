@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bookmark, Heart, Search } from "lucide-react";
 import { PORTFOLIO_SKINS } from "@/lib/skin-catalog";
+import { remembered } from "./session"
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 
 const STYLES = [
@@ -17,10 +18,12 @@ const STYLES = [
 ] as const;
 
 export function PortfolioGallery({
-  initialUsername = "",
+  initialUsername:provided = "",
 }: {
   initialUsername?: string;
 }) {
+  const [initialUsername,fill]=useState(provided)
+  useEffect(()=>{fill(provided||remembered())},[provided])
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState<string>("All styles");
   const [liked, setLiked] = useState<string[]>([]);

@@ -1,0 +1,183 @@
+import { studio, portfolio } from "@/lib/draft";
+import { body, db, limit } from "@/lib/database";
+import { NextRequest, NextResponse } from "next/server";
+import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+const profile = z.object({
+  login: z.string().regex(/^[A-Za-z0-9-]{1,39}$/),
+  goal: z.enum(["get-hired", "win-clients", "open-source"]),
+});
+const auth = profile.extend({
+  action: z.enum(["register", "login"]),
+  account: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_-]{3,40}$/),
+  password: z.string().min(12).max(128),
+});
+const draft = z.object({
+  action: z.literal("save"),
+  login: profile.shape.login,
+  kind: z.enum(["studio", "portfolio"]),
+  content: z.record(z.string(), z.unknown()),
+});
+const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+function cookie(req: NextRequest) {
+  return digest(req.cookies.get("gf_session")?.value || "");
+}
+function user(req: NextRequest) {
+  return db()
+    .prepare(
+      "SELECT users.id,account,login,goal FROM users JOIN sessions ON users.id=sessions.user WHERE token=? AND expires>?",
+    )
+    .get(cookie(req), Date.now());
+}
+function reply(data: unknown, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+function error(error: string, status = 400) {
+  return reply({ error }, status);
+}
+function key(password: string, salt: string) {
+  return new Promise<Buffer>((resolve, reject) =>
+    scrypt(
+      password,
+      salt,
+      64,
+      { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 },
+      (err, value) => (err ? reject(err) : resolve(value)),
+    ),
+  );
+}
+export async function GET(req: NextRequest) {
+  try {
+    const current = user(req);
+    if (!current) return reply({ account: null });
+    const drafts = db()
+      .prepare(
+        "SELECT kind,login,content,modified FROM drafts WHERE user=? ORDER BY modified DESC",
+      )
+      .all(current.id)
+      .map((r) => ({ ...r, content: JSON.parse(String(r.content)) }));
+    return reply({
+      account: current.account,
+      login: current.login,
+      goal: current.goal,
+      drafts,
+    });
+  } catch {
+    return error("Account storage is unavailable.", 503);
+  }
+}
+let active = 0;
+export async function POST(req: NextRequest) {
+  try {
+    const data = await body(req, 180000);
+    if (!data) return error("Use a secure, same-origin connection.", 403);
+    const secure = req.headers.get("origin")?.startsWith("https://");
+    const options = {
+      httpOnly: true,
+      secure,
+      sameSite: "lax" as const,
+      path: "/",
+    };
+    if (data.action === "logout") {
+      db().prepare("DELETE FROM sessions WHERE token=?").run(cookie(req));
+      const response = reply({ ok: true });
+      response.cookies.set("gf_session", "", { ...options, maxAge: 0 });
+      return response;
+    }
+    if (data.action === "save" || data.action === "profile") {
+      const current = user(req);
+      if (!current)
+        return error("Sign in to save changes to this account.", 401);
+      if (data.action === "profile") {
+        const settings = profile.parse(data);
+        db()
+          .prepare("UPDATE users SET login=?,goal=? WHERE id=?")
+          .run(settings.login, settings.goal, current.id);
+      } else {
+        const d = draft.parse(data);
+        (d.kind === "studio" ? studio : portfolio).parse(d.content);
+        if (
+          Object.keys(d.content).some((k) =>
+            /key|secret|token|password/i.test(k),
+          )
+        )
+          return error("Remove credentials from drafts.");
+        if (!limit("draft:" + current.id, 100))
+          return error("Save limit reached. Try later.", 429);
+        db()
+          .prepare("INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?)")
+          .run(
+            current.id,
+            d.kind,
+            d.login,
+            JSON.stringify(d.content),
+            Date.now(),
+          );
+      }
+      return reply({ ok: true });
+    }
+    const input = auth.safeParse(data);
+    if (!input.success)
+      return error(
+        "Use 3–40 letters, digits, underscores or hyphens for the account and 12–128 characters for the password.",
+      );
+    const { account, password, login, goal, action } = input.data;
+    if (
+      active >= 2 ||
+      !limit("account:" + account, 15) ||
+      !limit("authentication", 120)
+    )
+      return error("Too many requests. Try again later.", 429);
+    const row = db()
+      .prepare("SELECT * FROM users WHERE account=?")
+      .get(account);
+    const salt = String(row?.salt || randomBytes(16).toString("hex"));
+    active++;
+    let hash: Buffer;
+    try {
+      hash = await key(password, salt);
+    } finally {
+      active--;
+    }
+    if (action === "register") {
+      if (row) return error("That account name is unavailable.", 409);
+      db()
+        .prepare(
+          "INSERT INTO users(account,salt,hash,login,goal) VALUES(?,?,?,?,?)",
+        )
+        .run(account, salt, hash.toString("hex"), login, goal);
+    } else if (
+      !row ||
+      !timingSafeEqual(hash, Buffer.from(String(row.hash), "hex"))
+    )
+      return error("Check your GitFaces account name and password.", 401);
+    const id = db()
+      .prepare("SELECT id FROM users WHERE account=?")
+      .get(account)!.id;
+    const token = randomBytes(32).toString("hex");
+    db()
+      .prepare("DELETE FROM sessions WHERE expires<=? OR token=?")
+      .run(Date.now(), cookie(req));
+    db()
+      .prepare("INSERT INTO sessions VALUES(?,?,?)")
+      .run(digest(token), id, Date.now() + 604800000);
+    const response = reply({
+      account,
+      login: row?.login || login,
+      goal: row?.goal || goal,
+    });
+    response.cookies.set("gf_session", token, { ...options, maxAge: 604800 });
+    return response;
+  } catch (e) {
+    return e instanceof z.ZodError
+      ? error("Invalid workspace settings.")
+      : error("Account storage unavailable. Try private mode.", 503);
+  }
+}

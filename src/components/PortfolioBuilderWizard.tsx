@@ -1,5 +1,7 @@
 "use client";
 
+import {DraftButton} from "./Account"
+import {portfolio} from "@/lib/draft"
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -61,7 +63,7 @@ function Workbench({data,
   const [accentColor,tint]=useState<string>()
   const [motion,animate]=useState(true)
   const [projects,selectProjects]=useState<string[]>([])
-  const [goal, setGoal] = useState<Goal>("get-hired");
+  const [goal, setGoal] = useState<Goal>(()=>{try{const g=localStorage.getItem("gf_goal");if(g==="open-source"||g==="win-clients")return g}catch{}return "get-hired"});
   const [tone, setTone] = useState<Tone>("premium");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "phone">("desktop");
   const [customHeadline, setCustomHeadline] = useState("");
@@ -143,6 +145,10 @@ function Workbench({data,
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
+        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
+          const d=portfolio.parse(content)
+          setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
+        }}/>
         <ol className="steps flex items-center gap-2 overflow-x-auto">
           {STEPS.map((s) => (
             <li key={s.id}>
