@@ -321,7 +321,7 @@ function Workbench({data,
           </Link>
           <Link className="btn-secondary !py-1.5" target="_blank" rel="noopener" href={"/builder?tab=import"+("&u="+profile.login)}>Import README</Link>
           <Link className="btn-secondary !py-1.5" href={"/tools/stats"+("?u="+profile.login)}>Stats cards ↗</Link>
-          <Link className="btn-secondary !py-1.5" href="/inspiration">Profile layouts ↗</Link>
+          <Link className="btn-secondary !py-1.5" href={"/inspiration?u="+profile.login}>Inspiration ↗</Link>
         </div>
       </div>
 

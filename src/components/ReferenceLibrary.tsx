@@ -9,7 +9,9 @@ import {PortfolioMiniPreview} from "./PortfolioMiniPreview"
 import {getPortfolioSkin} from "@/lib/skin-catalog"
 const matches=["prism-index","field-notes","kinetic-editorial","alpine-press","liquid-chrome","one-page-resume","tidal-form","collector-card","release-vault","type-foundry"]
 const groups = ["Profiles", ...Object.keys(references)];
-export function ReferenceLibrary({ initial }: { initial: string }) {
+export function ReferenceLibrary({ initial,user }: { initial: string;user?:string }) {
+  const username=user&&/^[a-z0-9-]{1,39}$/i.test(user)?user:""
+  function withUser(url:string){return username?url+(url.includes("?")?"&":"?")+"u="+username:url}
   const [group, set] = useState(
     groups.includes(initial) ? initial : "Profiles",
   );
@@ -26,7 +28,7 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
       image:
         "/api/skin/" +
         layout.hero +
-        "/priyanshubishtme.svg?palette=" +
+        "/"+(username||"priyanshubishtme")+".svg?palette=" +
         layout.palette +
         "&accent=" +
         layout.accent,
@@ -57,7 +59,7 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
                 ? "See templates"
                 : "See portfolios",
           image: widget
-            ? "/api/widget/" + key + "/priyanshubishtme.svg?theme=dracula"
+            ? "/api/widget/" + key + "/"+(username||"priyanshubishtme")+".svg?theme=dracula"
             : "",
           blocks: "",
         };
@@ -117,11 +119,11 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
         {shown.map(
           ({ group, title, summary, url, by, href, action, image, blocks,skin }) => (
             <article className="refCard" key={url}>
-              {skin&&<Link className="refSite" aria-label={action} target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={href}><PortfolioMiniPreview skin={skin}/></Link>}
+              {skin&&<Link className="refSite" aria-label={action} target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={withUser(href)}><PortfolioMiniPreview username={username||undefined} skin={skin}/></Link>}
               {image && (
                 <Link
                   className="refArt"
-                  target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={href}
+                  target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={withUser(href)}
                   aria-label={action + " " + title}
                 >
                   <img loading="lazy" src={image} alt="" />
@@ -134,7 +136,7 @@ export function ReferenceLibrary({ initial }: { initial: string }) {
               <p>{summary}</p>
               {blocks && <small>{blocks}</small>}
               <div>
-                <Link target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={href}>{action} →</Link>
+                <Link target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={withUser(href)}>{action} →</Link>
                 <a href={url} target="_blank" rel="noreferrer">
                   Source ↗
                 </a>

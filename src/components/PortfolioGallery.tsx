@@ -75,7 +75,7 @@ export function PortfolioGallery({
           </h1>
           <p className="text-[16px] text-[var(--ink-soft)] leading-[1.55]">
             Choose a layout for your repositories, edit your introduction and
-            download the website as a ZIP. <Link href="/inspiration?group=Portfolio" className="underline">Browse design references ↗</Link>
+            download the website as a ZIP. <Link href={"/inspiration?group=Portfolio&u="+encodeURIComponent(initialUsername)} className="underline">Browse design references ↗</Link>
           </p>
         </div>
         <Link

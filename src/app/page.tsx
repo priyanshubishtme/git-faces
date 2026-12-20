@@ -13,6 +13,7 @@ export default function Home() {
   return (
     <>
       <LandingHero />
+      <Showroom />
       <section className="featureIndex wrap" id="features">
         <div className="eyebrow"><span/>GitFaces tools</div>
         <h2>What do you want to build?</h2>
@@ -33,7 +34,6 @@ export default function Home() {
           {name:"Guides",href:"/learn/readme-tutorial",icon:BookOpen}
         ].map(({name,href,icon:Icon})=><Link key={href} href={href}><Icon size={16}/>{name}</Link>)}</div>
       </section>
-      <Showroom />
       <section className="wrap freePlan" id="pricing">
         <div>
           <div className="eyebrow">

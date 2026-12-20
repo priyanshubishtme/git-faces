@@ -175,3 +175,14 @@
  .workspace .jump{z-index:6}
  .workspace #preview{scroll-margin-top:58px}
 }
+
+.tools.templateMenu{display:flex;gap:3px;align-items:center}
+.templateMenu>button{padding:7px 3px}
+.tools .dropdown{z-index:50;min-width:210px;max-height:70dvh;overflow:auto}
+@media(max-width:940px){
+.links.expanded{width:min(320px,92vw)}
+.tools.templateMenu{flex-wrap:wrap;justify-content:space-between}
+.templateMenu>a{padding:10px 12px;flex:1}
+.templateMenu>button{padding:12px}
+.links.expanded .tools .dropdown{width:100%;flex-basis:100%;max-height:none}
+}

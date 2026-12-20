@@ -9,14 +9,12 @@ const items = [
   ["Templates", "/templates"],
   ["Portfolio", "/portfolio"],
   ["Custom studio", "/builder"],
-  ["Stats cards","/tools/stats"],["Inspiration","/inspiration"],
-  ["Import README","/builder?tab=import"],["AI designer","/builder?tab=ai"],
+  ["Stats & components","/tools/stats"],
+  
   ["GitHub Wrapped", "/tools/github-wrapped"],
   ["Developer avatars", "/tools/avatars"],
   ["README agent", "/tools/readme-agent"],
-  ["README guide", "/learn/readme-tutorial"],
-  ["Portfolio guide", "/learn/portfolio-tutorial"],
-  ["Blog", "/blog"],
+  ["README guide", "/learn/readme-tutorial"],["Portfolio guide","/learn/portfolio-tutorial"],
 ];
 export function Brand() {
   return (
@@ -29,6 +27,7 @@ export function Brand() {
 export function Navbar() {
   const [search, setSearch] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [templates,setTemplates]=useState(false)
   const [tools, setTools] = useState(false);
   const path = usePathname();
   useEffect(() => {
@@ -36,19 +35,19 @@ export function Navbar() {
       if (e.key === "Escape") {
         setSearch(false);
         setMenu(false);
-        setTools(false);
+        setTools(false);setTemplates(false);
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearch((v) => !v);
         setMenu(false);
-        setTools(false);
+        setTools(false);setTemplates(false);
       }
     }
     function outside(e: Event) {
       if (!(e.target as Element).closest(".topbar")) {
         setMenu(false);
-        setTools(false);
+        setTools(false);setTemplates(false);
       }
     }
     document.addEventListener("keydown", key);
@@ -70,7 +69,7 @@ export function Navbar() {
     return ()=>{window.removeEventListener("gitfaces-profile",sync);window.removeEventListener("popstate",sync)}
   },[path])
   function destination(url:string){
-    if(!handle||!["/builder","/templates","/portfolio","/tools/stats"].includes(url.split("?")[0]))return url
+    if(!handle||!["/inspiration","/builder","/templates","/portfolio","/tools/stats"].includes(url.split("?")[0]))return url
     return url+(url.includes("?")?"&":"?")+"u="+handle
   }
   const links = items.map(([name, url]) => (
@@ -85,19 +84,23 @@ export function Navbar() {
         onClick={(e) => {
           if ((e.target as Element).closest("a")) {
             setMenu(false);
-            setTools(false);
+            setTools(false);setTemplates(false);
           }
         }}
       >
         <div className="wrap bar">
           <Brand />
           <nav className={menu ? "links expanded" : "links"}>
-            {links.slice(0, 3)}
+            <div className="tools templateMenu">
+              {links[0]}<button aria-label="Template options" aria-expanded={templates} onClick={()=>{setTools(false);setTemplates(!templates)}}><ChevronDown size={15}/></button>
+              {templates&&<div className="dropdown"><Link href={destination("/templates")}>README designs</Link><Link href={destination("/portfolio")}>Portfolio designs</Link><Link href={destination("/inspiration")}>Inspiration ↗</Link></div>}
+            </div>
+            {links.slice(1,3)}
             <Link className="profileLink" href="/signin">
               My profile
             </Link>
             <div className="tools">
-              <button aria-expanded={tools} onClick={() => setTools(!tools)}>
+              <button aria-expanded={tools} onClick={() => {setTemplates(false);setTools(!tools)}}>
                 Tools <ChevronDown size={14} />
               </button>
               {tools && <div className="dropdown">{links.slice(3)}</div>}
@@ -110,7 +113,7 @@ export function Navbar() {
               className="find"
               onClick={() => {
                 setSearch(true);
-                setTools(false);
+                setTools(false);setTemplates(false);
                 setMenu(false);
               }}
             >
