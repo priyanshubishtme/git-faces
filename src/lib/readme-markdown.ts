@@ -1,3 +1,4 @@
+import {svgOrigin} from "./portable.ts";
 import { focusSection,projectSection, workflowDiagram } from "./projects.ts";
 import type { AccentId, PaletteId, ProfileData } from "./types.ts";
 import { escapeXml } from "./utils.ts";
@@ -24,7 +25,7 @@ export function buildReadmeMarkdown(params: {
     slug,
     palette,
     accent,
-    baseUrl = "https://git-faces.vercel.app",
+    baseUrl = svgOrigin,
     includeDiagram = false,
     extraSections = [],
   } = params;

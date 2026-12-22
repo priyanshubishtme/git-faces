@@ -316,3 +316,8 @@ dialog.publish[open]{display:block;overflow-x:hidden}
 .tourSheet ol{list-style:decimal;padding-left:21px;margin:20px 0}
 .tourSheet li{margin-bottom:16px;font-size:15px;line-height:1.55}
 .tourSheet b{display:block}.tourSheet a{display:block;margin-top:12px;text-align:center}
+
+.editHistory{display:flex;align-items:center;gap:6px;width:100%;margin:4px 0 12px}
+.editHistory button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;padding:8px 9px;font:inherit;font-size:13px;font-weight:550;border:1px solid var(--hairline);border-radius:9px;color:inherit;background:transparent;cursor:pointer}
+.editHistory button:disabled{cursor:default;opacity:.46}
+.editHistory button:not(:disabled):hover{background:#488bff20}

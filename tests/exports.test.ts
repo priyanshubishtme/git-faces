@@ -118,3 +118,15 @@ test("Copy converts dark and light source sets together",()=>{
   assert.doesNotMatch(code,/localhost/);
   assert.equal(code,md.replaceAll(origin,svgOrigin));
 });
+
+test("Reimported live Markdown bundles its original design without fetching arbitrary hosts",async()=>{
+  const base="http://localhost:3150"
+  const md=buildReadmeMarkdown({profile,slug:"prism-steps",sections:["hero","cadence"],palette:"jewel",accent:"cyan"})
+  const srcs:string[]=[]
+  const bytes=await readmeBundle(md+'<img src="https://example.org/api/skin/foo/test.svg" />',base,async src=>{srcs.push(src);return "<svg />"})
+  assert.equal(srcs.length,2)
+  assert.ok(srcs.every(url=>url.startsWith(base+"/api/")))
+  const zip=await JSZip.loadAsync(bytes)
+  const code=await zip.file("README.md")!.async("string")
+  assert.ok(code.includes("gitfaces/card-2.svg")&&code.includes("https://example.org"))
+})

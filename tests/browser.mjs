@@ -118,6 +118,10 @@ try {
   await button("Desktop canvas").click()
   await button("Move selected section right").click()
   await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
+  await button("Undo").click()
+  await page.locator(".orderCards button").first().filter({hasText:"Profile banner"}).waitFor()
+  await button("Redo").click()
+  await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
   await button("Move selected section left").click()
   await button("Export README").click();
   const custom = await download("Download ZIP");
@@ -207,6 +211,10 @@ try {
   await page.locator(".quickLooks").getByRole("button",{name:"List"}).click()
   const layoutPicker = page.getByRole("combobox",{name:/Project layout/})
   assert.equal(await layoutPicker.inputValue(),"rows")
+  await button("Undo").click()
+  await page.waitForFunction(()=>document.querySelector(".quickLooks button:nth-child(2)")?.getAttribute("aria-pressed")==="false")
+  await button("Redo").click()
+  await page.waitForFunction(()=>document.querySelector(".quickLooks button:nth-child(2)")?.getAttribute("aria-pressed")==="true")
   await layoutPicker.selectOption("spotlight")
   await page.getByLabel("Display name").fill("Studio <Build>")
   await page.getByLabel("GitHub button text").fill("Browse my code")

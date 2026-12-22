@@ -9,7 +9,8 @@
     "lint": "oxlint src tests",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:release": "node --experimental-strip-types tests/release.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

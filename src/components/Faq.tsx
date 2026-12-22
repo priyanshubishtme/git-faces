@@ -10,7 +10,7 @@ const readme = [
   ],
   [
     "Should I use SVG files or live links?",
-    "Choose daily updates in Export README. The included GitHub Actions workflow refreshes your cards and generated stats on the default branch. It needs permission to write repository contents. Disable daily updates to keep a snapshot.",
+    "For automatic graphics, choose Export README → Copy live README and paste it into your GitHub profile README. Images refresh through the hosted API. GitHub may cache them. Use the optional ZIP with GitHub Actions if you also want to update generated project text or host your own files.",
   ],
   [
     "What does the snake do?",

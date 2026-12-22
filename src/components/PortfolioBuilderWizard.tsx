@@ -1,4 +1,5 @@
 "use client";
+import {useEditHistory} from "./EditHistory"
 
 import {DraftButton} from "./Account"
 import {portfolio} from "@/lib/draft"
@@ -145,6 +146,12 @@ function Workbench({data,customize,
       ? "max-w-[680px]"
       : "max-w-full";
 
+  const snapshot={templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}
+  function restoreDraft(content:Record<string,unknown>){
+          const d=portfolio.parse(content)
+          setDisplayName(d.displayName||"");setButtonText(d.buttonText||"");setProjectTitle(d.projectTitle||"");setCentered(!!d.centered);setHideArt(!!d.hideArt);setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
+  }
+  const historyControls=useEditHistory(profile.login,snapshot,restoreDraft)
   const matchingRepos=profile.repos.filter(r=>r.name.toLowerCase().includes(projectFilter.trim().toLowerCase()))
   const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects})
   return (
@@ -158,10 +165,7 @@ function Workbench({data,customize,
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
-        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
-          const d=portfolio.parse(content)
-          setDisplayName(d.displayName||"");setButtonText(d.buttonText||"");setProjectTitle(d.projectTitle||"");setCentered(!!d.centered);setHideArt(!!d.hideArt);setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
-        }}/>
+        <DraftButton kind="portfolio" login={profile.login} content={snapshot} restore={restoreDraft}/>
         <ol className="steps flex items-center gap-2 overflow-x-auto">
           {STEPS.map((s) => (
             <li key={s.id}>
@@ -250,6 +254,7 @@ function Workbench({data,customize,
               </div>
 
               <div className="grid gap-2">
+                {historyControls}
                 <div className="quickLooks" aria-label="Project layout">{(["grid","rows","spotlight"] as const).map((v,i)=><button type="button" key={v} aria-pressed={projectLayout===v} onClick={()=>{arrange(v);setShowRepos(true)}}><span data-mode={v}><i/><i/><i/><i/></span>{["Cards","List","Spotlight"][i]}</button>)}</div>
                 <details className="styleKit"><summary>Appearance & projects</summary>
                 <label>Display name<input maxLength={90} value={displayName} placeholder={profile.login} onChange={e=>setDisplayName(e.target.value)}/></label>

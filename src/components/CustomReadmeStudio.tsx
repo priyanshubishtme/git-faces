@@ -1,4 +1,5 @@
 "use client";
+import {useEditHistory} from "./EditHistory"
 import {StudioMode,LayoutPicker,ColorPicker,SectionArt} from "./VisualPicker"
 import {DraftButton} from "./Account"
 import {studio} from "@/lib/draft"
@@ -242,6 +243,10 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       if(!res.ok) throw Error()
       if (res.ok) {
         const data = (await res.json()) as ProfileData;
+        if(data.login.toLowerCase()!==profile.login.toLowerCase()){
+          setNote("");setRaw("");setImported("");setCustomRole("");setMantra("");setTypingLine("")
+          setBlocks(prev=>prev.map(b=>["imported","note","typing"].includes(b.id)?{...b,enabled:false}:b))
+        }
         setProfile(data);syncProfile(data.login);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
         setEmail("");setTwitter("");setLinkedin("");setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"")
       }
@@ -414,6 +419,14 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     return ()=>clearTimeout(timer)
   },[notice])
   const active=blocks.filter(b=>b.enabled)
+  const snapshot={bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}
+  function restoreDraft(content:Record<string,unknown>,fromHistory=false){
+          const d=studio.parse(content)
+          setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
+          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);if(!fromHistory||d.imported!==imported)setRaw(d.imported)
+          setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
+  }
+  const historyControls=useEditHistory(profile.login,snapshot,(value)=>restoreDraft(value,true))
   const chosen=active.find(b=>b.id===selectedBlock)||active[0]
   const position=active.indexOf(chosen)
   const enabledCount=active.length
@@ -453,12 +466,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             {loading ? "Loading…" : "Load"}
           </button>
         </form>
-        <DraftButton kind="studio" login={profile.login} content={{bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
-          const d=studio.parse(content)
-          setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
-          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);setRaw(d.imported)
-          setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
-        }}/>
+        <DraftButton kind="studio" login={profile.login} content={snapshot} restore={restoreDraft}/>
         <PublishReadme username={profile.login} markdown={markdown}/>
       </div>
       {failure&&<p role="alert">{failure}</p>}
@@ -471,6 +479,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
         </nav>
         <section id="choices" ref={rail}>
           <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
+                {historyControls}
           {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={designName}/>}
           {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>searchBanners(e.target.value)} placeholder="Find a banner…"/>
           {!README_SKINS.some(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase()))&&<p>No matching banners.</p>}
@@ -545,7 +554,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           {editorPane === "content" && (
             <div className="grid gap-3">
               <label className="designer">About me<textarea value={bio} rows={4} maxLength={4000} placeholder="Write a short introduction" onChange={e=>{setBio(e.target.value);enable("about")}}/></label>
-              <label className="designer">Personal note<textarea rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
+              <label className="designer">Personal note<textarea maxLength={5000} rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
               {[
                 { label: "Role / headline", val: customRole, set: setCustomRole },
                 { label: "Animated typing phrase", val: typingLine, set: setTypingLine },
@@ -559,6 +568,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                 <label key={f.label} className="grid gap-1">
                   <span className="micro-label text-[var(--ink-mute)]">{f.label}</span>
                   <input
+                    maxLength={f.set===setTypingLine?100:5000}
                     value={f.val}
                     onChange={(e) => {f.set(e.target.value);enable(f.set===setTypingLine?"typing":[setWebsite,setTwitter,setLinkedin,setEmail].includes(f.set)?"social":f.set===setMantra?"faq":"about")}}
                     placeholder={f.ph || ""}

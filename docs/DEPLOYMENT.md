@@ -83,3 +83,9 @@ In the second terminal run `npm run test:browser`.
 | ZIP export fails | Verify the signed-in session, refresh-kit endpoint, traced artwork and file permissions. |
 
 For rollback, redeploy the last verified app revision. If the renderer changed, rebuild its bundle from the matching revision and redeploy to the same function URL. Preserve existing slugs so published READMEs keep working. Database changes require a separate migration or restore plan.
+
+## Repeat the release checks
+
+With the application server running and Chromium installed, run `npm run test:release -- priyanshubishtme`. Substitute another public handle to check a different profile. The script reads the public profile, fetches one image for each banner, panel and widget, and decodes each image in Chromium. It renders portfolio HTML at 320, 768 and 1440 pixels and checks the heading, project count and horizontal overflow. It makes real requests to the SVG host, so use this for release checks rather than on every edit. It does not create accounts or write to GitHub.
+
+Set GITFACES_URL to change the app under test. Set NEXT_PUBLIC_SVG_ORIGIN in the shell if the renderer differs from the repository default. The release test uses the source code in the checkout for portfolio generation. Also inspect the downloaded site and GitHub's Markdown preview before releasing. The separate browser suite uses a simulated AI provider and checks the signed-in flows against a local server.

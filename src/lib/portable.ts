@@ -4,6 +4,7 @@ export function portable(markdown: string, origin: string) {
   const local = markdown.replace(
     /(src|srcset)="([^"]+)"/g,
     (attribute, key: string, src: string) => {
+      if(src.startsWith(svgOrigin+"/api/")) src=origin+src.slice(svgOrigin.length);
       if (
         !src.startsWith(origin + "/api/skin/") &&
         !src.startsWith(origin + "/api/widget/")
