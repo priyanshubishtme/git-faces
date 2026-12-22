@@ -22,7 +22,7 @@ Use [git-faces.onrender.com](https://git-faces.onrender.com/) for the website. K
 3. Use a Node web service with Node 24, build command `npm ci && npm run build` and start command `npm start`. Next reads Render's PORT. Keep the default public SVG origin unless you have deployed a different renderer.
 4. Save and deploy. Follow Events until the latest revision is Live. Check [service health](https://git-faces.onrender.com/api/health). Look for ok true, storage postgres and the matching short revision. SQLite indicates missing configuration. A 503 indicates that storage could not be queried.
 5. Verify that a draft is still present after a fresh sign-in. Use a dedicated test account. The status route only confirms database access. It does not test writes, GitHub or AI.
-6. If GitHub rate-limits the Render host, profile loaders retry through the public renderer cache. Missing users are never replaced with demo data. README import uses GitHub directly and can still be rate limited. Local file import remains available.
+6. If GitHub rate-limits the Render host, profile loaders retry through the public renderer cache. Missing users are never replaced with demo data. When GitHub throttles README imports, the app tries common README filenames at the root of the requested branch through raw.githubusercontent.com. Local file import remains available.
 
 ## Configuration reference
 

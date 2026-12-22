@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 export async function GET(request: NextRequest) {
   const branch=request.nextUrl.searchParams.get("ref")||""
   const raw = (request.nextUrl.searchParams.get("repo") || "")
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   )
     return error("Enter a username or owner/repository.");
   try {
-    const response = await fetch(
+    let response = await fetch(
       "https://api.github.com/repos/" + owner + "/" + repo + "/readme"+(branch?"?ref="+encodeURIComponent(branch):""),
       {
         headers: {
@@ -31,6 +31,20 @@ export async function GET(request: NextRequest) {
         signal: AbortSignal.timeout(12000),
       },
     );
+    if (response.status === 403 || response.status === 429 || response.status>=500) {
+      // Only fetch public root README files, without forwarding cookies or credentials.
+      const ref=branch||"HEAD"
+      const segments=ref.split("/")
+      if(segments.some(part=>!part||part==="."||part===".."||part.includes("\\")))
+        return error("Enter a valid branch name.")
+      const root="https://raw.githubusercontent.com/"+owner+"/"+repo+"/"+segments.map(encodeURIComponent).join("/")+"/"
+      const signal=AbortSignal.timeout(9000)
+      for(const name of ["README.md","readme.md","README.rst","README"]){
+        const file=await fetch(root+name,{redirect:"error",cache:"no-store",signal})
+        if(file.ok){response=file;break}
+        if(file.status!==404)break
+      }
+    }
     if (response.status === 403 || response.status === 429)
       return error(
         "GitHub rate limit reached. Open a local file instead.",
