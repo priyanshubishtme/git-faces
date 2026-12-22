@@ -2,7 +2,7 @@
 import { useAccess } from "./Access";
 import { portable } from "@/lib/portable";
 import { useRef, useState } from "react";
-import { Download, X, AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
+import { Download, X, AlertTriangle, CheckCircle2, ExternalLink, Send } from "lucide-react";
 
 export function PublishReadme({
   username,
@@ -40,7 +40,40 @@ export function PublishReadme({
   }
   const [daily, auto] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [prUrl, setPrUrl] = useState("");
   const [error, setError] = useState("");
+  const tokenRef = useRef<HTMLInputElement>(null);
+
+  async function collectFiles() {
+    const { buildReadmeFiles } = await import("@/lib/readme-bundle");
+    const refresh = daily
+      ? {
+          username,
+          kit: await fetch("/api/refresh-kit").then(async (res) => {
+            if (!res.ok) {
+              const body = await res.json().catch(() => null);
+              throw Error(body?.error || "Could not prepare refresh workflow.");
+            }
+            return res.json();
+          }),
+        }
+      : undefined;
+    return buildReadmeFiles(
+      markdown,
+      location.origin,
+      async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw Error(body?.error || "Could not download artwork.");
+        }
+        return res.text();
+      },
+      refresh,
+    );
+  }
+
   async function bundle() {
     setBusy(true);
     setError("");
@@ -88,6 +121,44 @@ export function PublishReadme({
       setBusy(false);
     }
   }
+
+  async function sendToGithub(e: React.FormEvent) {
+    e.preventDefault();
+    const token = tokenRef.current?.value.trim() || "";
+    if (!token) {
+      setError("Paste a GitHub token with write access to open a pull request.");
+      return;
+    }
+    setSending(true);
+    setError("");
+    setPrUrl("");
+    try {
+      const files = await collectFiles();
+      const res = await fetch("/api/publish/readme", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ username, files }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw Error(data?.error || "Could not send files to GitHub.");
+      }
+      if (tokenRef.current) tokenRef.current.value = "";
+      setPrUrl(data?.prUrl || "");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not send files to GitHub.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
   const repoUrl = `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(username)}`;
   return (
     <>
@@ -95,7 +166,16 @@ export function PublishReadme({
         <Download size={16} />
         {label}
       </button>
-      <dialog className="publish" aria-labelledby="guideTitle" ref={dialog}>
+      <dialog
+        className="publish"
+        aria-labelledby="guideTitle"
+        ref={dialog}
+        onClose={() => {
+          if (tokenRef.current) tokenRef.current.value = "";
+          setError("");
+          setPrUrl("");
+        }}
+      >
         <div className="publishHead">
           <h2 id="guideTitle">Download for GitHub</h2>
           <button
@@ -234,9 +314,56 @@ export function PublishReadme({
             </a>
           )}
         </div>
+        <details className="publishDirect">
+          <summary>Send files directly to GitHub as a pull request (optional)</summary>
+          <form onSubmit={sendToGithub} autoComplete="off">
+            <p>
+              Opens a PR on <b>{username}/{username}</b> with <code>README.md</code>,{" "}
+              <code>gitfaces/</code>
+              {daily ? (
+                <>
+                  , and <code>.github/workflows/gitfaces.yml</code>
+                </>
+              ) : null}
+              . Nothing changes on your default branch until you merge, so you can keep
+              existing README lines (like a snake) in the review.
+            </p>
+            <label>
+              GitHub personal access token
+              <input
+                ref={tokenRef}
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="ghp_… or github_pat_…"
+              />
+            </label>
+            <small>
+              Token is sent only for this request and never saved. Needs Contents, Pull
+              requests{daily ? ", and Workflows" : ""} write permission for{" "}
+              <code>{username}/{username}</code>.
+            </small>
+            <button
+              type="submit"
+              className="btn-secondary"
+              disabled={sending || busy}
+            >
+              <Send size={15} />
+              {sending ? "Opening pull request…" : "Open pull request on GitHub"}
+            </button>
+          </form>
+          {prUrl && (
+            <p className="publishPrOk" role="status">
+              Pull request opened:{" "}
+              <a href={prUrl} target="_blank" rel="noreferrer">
+                Review and merge on GitHub ↗
+              </a>
+            </p>
+          )}
+        </details>
         <p className="publishFoot">
-          Tip: Using &ldquo;Copy&rdquo; instead of the ZIP depends on this server being online
-          (or requires keeping the ZIP&rsquo;s <code>gitfaces/</code> folder beside your README).
+          Tip: Copied image links still depend on this server being online, so use the ZIP
+          (or pull request above) for your profile.
         </p>
       </dialog>
     </>

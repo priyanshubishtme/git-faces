@@ -1,20 +1,20 @@
 import { portable } from "./portable.ts";
 import JSZip from "jszip";
 
-export async function readmeBundle(
+export async function buildReadmeFiles(
   markdown: string,
   origin: string,
   load: (url: string) => Promise<string>,
   refresh?: { username: string; kit: Record<string, string> },
-) {
-  const zip = new JSZip();
+): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
   const { files, markdown: local } = portable(markdown, origin);
   if (files.size > 80) throw Error("Too many assets");
   await Promise.all(
     Array.from(files, async ([url, path]) => {
       const svg = await load(url);
       if (!/<svg[\s>]/.test(svg)) throw Error("Invalid artwork");
-      zip.file(path, svg);
+      out[path] = svg;
     }),
   );
   if (refresh) {
@@ -33,13 +33,28 @@ export async function readmeBundle(
         )
       )
         continue;
-      zip.file(path, source);
+      out[path] = source;
     }
-    zip.file(
-      "gitfaces/design.json",
-      JSON.stringify({ username: refresh.username, images }, null, 2),
+    out["gitfaces/design.json"] = JSON.stringify(
+      { username: refresh.username, images },
+      null,
+      2,
     );
   }
-  zip.file("README.md", local);
+  out["README.md"] = local;
+  return out;
+}
+
+export async function readmeBundle(
+  markdown: string,
+  origin: string,
+  load: (url: string) => Promise<string>,
+  refresh?: { username: string; kit: Record<string, string> },
+) {
+  const zip = new JSZip();
+  const entries = await buildReadmeFiles(markdown, origin, load, refresh);
+  for (const [path, content] of Object.entries(entries)) {
+    zip.file(path, content);
+  }
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }
