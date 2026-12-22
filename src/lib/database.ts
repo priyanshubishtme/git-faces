@@ -1,9 +1,10 @@
+import {neon} from "@neondatabase/serverless";
 import "server-only";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 let connection: DatabaseSync | undefined;
-export function db() {
+function sqlite() {
   if (connection) return connection;
   const root =
     process.env.GITFACES_DATA_DIR || join(process.cwd(), ".gitfaces-cache");
@@ -22,15 +23,35 @@ export function db() {
   connection = store;
   return store;
 }
-export function limit(key: string, max: number) {
+// Shared parameterized statements for local SQLite and managed Postgres.
+const remote=process.env.DATABASE_URL?neon(process.env.DATABASE_URL):null;
+type Row=Record<string,string|number|null>;
+export function db(){
+ return {prepare(statement:string){
+   async function query(mode:"run"|"all",args:(string|number|null)[]):Promise<Row[]>{
+     if(remote){
+       let n=0;
+       const sql=statement.replace(/\?/g,()=>"$"+(++n));
+       return await remote.query(sql,args) as Row[];
+     }
+     const prepared=sqlite().prepare(statement);
+     if(mode==="run"){prepared.run(...args);return []}
+     return prepared.all(...args) as Row[];
+   }
+   return {
+     all:(...args:(string|number|null)[])=>query("all",args),
+     get:async (...args:(string|number|null)[])=>(await query("all",args))[0],
+     run:(...args:(string|number|null)[])=>query("run",args)
+   }
+ }}
+}
+export async function limit(key: string, max: number) {
   const now = Date.now();
-  db().prepare("DELETE FROM limits WHERE expires<?").run(now);
-  const row = db()
-    .prepare(
-      "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET tries=tries+1 RETURNING tries",
-    )
-    .get(key, now + 600000);
-  return Number(row?.tries) <= max;
+  await db().prepare("DELETE FROM limits WHERE expires<?").run(now);
+  const row = await db().prepare(
+    "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET tries=limits.tries+1 RETURNING tries"
+  ).get(key, now+600000);
+  return Number(row?.tries)<=max;
 }
 export async function body(request: Request, limit: number) {
   const origin = request.headers.get("origin");

@@ -1,6 +1,6 @@
 "use client";
 import { useAccess } from "./Access";
-import { portable } from "@/lib/portable";
+import { portable,exportCode } from "@/lib/portable";
 import { useRef, useState } from "react";
 import { Download, X, AlertTriangle, CheckCircle2, ExternalLink, Send } from "lucide-react";
 
@@ -27,7 +27,9 @@ export function PublishReadme({
     }
     reviewExport();
   }
+  const [copied,markCopied]=useState(false)
   function reviewExport() {
+    markCopied(false)
     const preview = portable(markdown, location.origin);
     setReview({
       count: preview.files.size,
@@ -186,6 +188,15 @@ export function PublishReadme({
             <X size={20} />
           </button>
         </div>
+        <section className="liveCopy">
+          <b>Live images on GitHub</b>
+          <p>Paste once into README.md. GitFaces refreshes the graphics. Your text stays as copied.</p>
+          <button className="btn-primary" type="button" onClick={async()=>{
+            const code=exportCode(markdown,location.origin)
+            try{await navigator.clipboard.writeText(code);markCopied(true)}catch{window.prompt("Copy Markdown",code)}
+          }}>{copied?"Copied ✓":"Copy live README"}</button>
+        </section>
+        <details className="zipSteps"><summary>Optional ZIP setup and files</summary>
         <p className="publishLead">
           The ZIP saves all {review.count} SVG {review.count === 1 ? "image" : "images"} inside{" "}
           <code>gitfaces/</code> so your README lives directly in your repo — no GitFaces server needed.
@@ -288,7 +299,7 @@ export function PublishReadme({
               This export is a static snapshot. Download again whenever you want updated stats.
             </li>
           )}
-        </ol>
+        </ol></details>
         {error && <p role="alert">{error}</p>}
         <div className="flex flex-wrap gap-3">
           <button className="btn-primary" disabled={busy} onClick={bundle}>
@@ -361,10 +372,7 @@ export function PublishReadme({
             </p>
           )}
         </details>
-        <p className="publishFoot">
-          Tip: Copied image links still depend on this server being online, so use the ZIP
-          (or pull request above) for your profile.
-        </p>
+
       </dialog>
     </>
   );

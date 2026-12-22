@@ -1,8 +1,10 @@
 "use client";
+import {useEditHistory} from "./EditHistory"
 
 import {DraftButton} from "./Account"
 import {portfolio} from "@/lib/draft"
 import Link from "next/link";
+import {ThemeSwitch} from "./ThemeSwitch"
 import { useMemo, useState } from "react";
 import {
   Check,
@@ -13,12 +15,13 @@ import {
   Tablet,
 } from "lucide-react";
 import { buildStaticPortfolioHtml,rewriteCopyByToneAndGoal } from "@/lib/portfolio-generator";
-import {FullSite} from "./PortfolioView"
+import {FullSite,SiteFrame} from "./PortfolioView"
 import {StudioMode,PortfolioPicker} from "./VisualPicker"
-import {LiveProfile,syncProfile} from "@/components/LiveProfile";
+import {useAccess} from "./Access"
+import {LiveProfile} from "@/components/LiveProfile";
 import { getPortfolioSkin, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import type { Goal, ProfileData, Tone } from "@/lib/types";
-import { sanitizeUsername } from "@/lib/utils";
+
 
 const STEPS = [
   { id: 1, label: "Profile" },
@@ -47,16 +50,15 @@ type Props={
   customize?:boolean;
 }
 export function PortfolioBuilderWizard(props:Props){
-return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
+const {session}=useAccess()
+return <LiveProfile username={session?.login||props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
 function Workbench({data,customize,
-  initialUsername = "",
+
   initialTemplate = "kinetic-editorial",
 }: Props & {data:ProfileData}) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(customize?2:1);
-  const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
-  const [profile, setProfile] = useState<ProfileData>(data);
-  const [loadingProfile, setLoadingProfile] = useState(false);
+  const profile=data;
 
   const [templateSlug, setTemplateSlug] = useState(() =>
     getPortfolioSkin(initialTemplate) ? initialTemplate : "kinetic-editorial",
@@ -66,7 +68,14 @@ function Workbench({data,customize,
   const [motion,animate]=useState(true)
   const [projectLayout,arrange]=useState<"original"|"grid"|"rows"|"spotlight">("original")
   const [descriptions,describe]=useState<Record<string,string>>({})
+  const [displayName,setDisplayName]=useState("")
+  const [buttonText,setButtonText]=useState("")
+  const [projectTitle,setProjectTitle]=useState("")
+  const [centered,setCentered]=useState(false)
+  const [hideArt,setHideArt]=useState(false)
   const [contact,email]=useState("")
+  const [projectFilter,filterProjects]=useState("")
+  const [visibleCount,showCount]=useState(5)
   const [projects,selectProjects]=useState<string[]>([])
   const [goal, setGoal] = useState<Goal>(()=>{try{const g=localStorage.getItem("gf_goal");if(g==="open-source"||g==="win-clients")return g}catch{}return "get-hired"});
   const [tone, setTone] = useState<Tone>("premium");
@@ -86,32 +95,6 @@ function Workbench({data,customize,
     [profile, tone, goal],
   );
 
-  async function loadGithub(raw: string) {
-    const clean = sanitizeUsername(raw);
-    if (!clean) return;
-    setFailure("");setLoadingProfile(true);
-    try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      const next = await res.json().catch(() => null);
-      if (!res.ok)
-        throw Error(
-          next?.error ||
-            "Could not load that GitHub profile. Check the name and try again.",
-        );
-      setProfile(next);selectProjects([]);describe({});email("");setCustomHeadline("");setCustomIntro("");syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
-    } catch (err) {
-      setFailure(
-        err instanceof Error && err.message
-          ? err.message
-          : "Could not load that GitHub profile. Check the name and try again.",
-      );
-    } finally {
-      setLoadingProfile(false);
-    }
-  }
-
-
-
   async function handleDownloadZip() {
     setFailure("");setExporting(true);
     try {
@@ -122,7 +105,7 @@ function Workbench({data,customize,
           username: profile.login,
           slug: templateSlug,
           
-          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projectLayout,descriptions,contact,projects,
+          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects,
           tone,
           goal,
         }),
@@ -156,45 +139,53 @@ function Workbench({data,customize,
       ? "max-w-[680px]"
       : "max-w-full";
 
-  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,projects})
+  const snapshot={templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}
+  function restoreDraft(content:Record<string,unknown>){
+          const d=portfolio.parse(content)
+          setDisplayName(d.displayName||"");setButtonText(d.buttonText||"");setProjectTitle(d.projectTitle||"");setCentered(!!d.centered);setHideArt(!!d.hideArt);setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
+  }
+  const historyControls=useEditHistory(profile.login,snapshot,restoreDraft)
+  const matchingRepos=profile.repos.filter(r=>r.name.toLowerCase().includes(projectFilter.trim().toLowerCase()))
+  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects})
   return (
     <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
       {failure&&<p role="alert">{failure}</p>}
       
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
         <div>
-          <StudioMode portfolio login={profile.login}/>
+          <div className="portfolioBar">
+            <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
+            <StudioMode portfolio login={profile.login}/>
+            <ThemeSwitch/>
+          </div>
           <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] mt-1">
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
-            const d=portfolio.parse(content)
-            setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
-          }}/>
-          <ol className="steps flex items-center gap-2 overflow-x-auto">
-            {STEPS.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  aria-current={step===s.id?"step":undefined} data-done={step>s.id}
-                  onClick={() => setStep(s.id)}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border text-[12px] font-mono uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap ${
-                    step === s.id
-                      ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                      : step > s.id
-                      ? "border-[var(--git-add)] text-[#216B39]"
-                      : "border-[var(--hairline)] text-[var(--ink-mute)]"
-                  }`}
-                >
-                  <span className="hidden sm:inline">0{s.id}</span>
-                  <span>{s.label}</span>
-                  {step > s.id && <Check className="hidden sm:block w-3 h-3" />}
-                </button>
-              </li>
-            ))}
-          </ol>
+        <DraftButton kind="portfolio" login={profile.login} content={snapshot} restore={restoreDraft}/>
+        <ol className="steps flex items-center gap-2 overflow-x-auto">
+          {STEPS.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                aria-current={step===s.id?"step":undefined} data-done={step>s.id}
+                onClick={() => setStep(s.id)}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border text-[12px] font-mono uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap ${
+                  step === s.id
+                    ? "bg-[var(--ink)] text-white border-[var(--ink)]"
+                    : step > s.id
+                    ? "border-[var(--git-add)] text-[#216B39]"
+                    : "border-[var(--hairline)] text-[var(--ink-mute)]"
+                }`}
+              >
+                <span className="hidden sm:inline">0{s.id}</span>
+                <span>{s.label}</span>
+                {step > s.id && <Check className="hidden sm:block w-3 h-3" />}
+              </button>
+            </li>
+          ))}
+        </ol>
         </div>
       </div>
 
@@ -204,30 +195,6 @@ function Workbench({data,customize,
         <aside className="hairline-card p-5 grid gap-5">
           {step === 1 && (
             <>
-              <div className="grid gap-2">
-                <label htmlFor="wiz-user" className="micro-label text-[var(--ink-mute)]">
-                  GitHub username
-                </label>
-                <div className="flex border border-[var(--ink)] rounded-[3px] overflow-hidden bg-white/85">
-                  <input
-                    id="wiz-user"
-                    onKeyDown={e=>{if(e.key==="Enter")loadGithub(usernameInput)}}
-                    type="text"
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    placeholder="GitHub username"
-                    className="flex-1 min-w-0 px-3 py-2 font-mono text-[13px] bg-transparent focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => loadGithub(usernameInput)}
-                    className="bg-[var(--ink)] text-white px-3.5 text-[12px] font-mono cursor-pointer"
-                  >
-                    {loadingProfile ? "…" : "Load"}
-                  </button>
-                </div>
-              </div>
-
               <div className="grid gap-2">
                 <span className="micro-label text-[var(--ink-mute)]">
                   What is this portfolio for?
@@ -262,7 +229,14 @@ function Workbench({data,customize,
               </div>
 
               <div className="grid gap-2">
+                {historyControls}
+                <div className="quickLooks" aria-label="Project layout">{(["grid","rows","spotlight"] as const).map((v,i)=><button type="button" key={v} aria-pressed={projectLayout===v} onClick={()=>{arrange(v);setShowRepos(true)}}><span data-mode={v}><i/><i/><i/><i/></span>{["Cards","List","Spotlight"][i]}</button>)}</div>
                 <details className="styleKit"><summary>Appearance & projects</summary>
+                <label>Display name<input maxLength={90} value={displayName} placeholder={profile.login} onChange={e=>setDisplayName(e.target.value)}/></label>
+                <label>GitHub button text<input maxLength={60} value={buttonText} placeholder={copy.ctaLabel} onChange={e=>setButtonText(e.target.value)}/></label>
+                <label>Projects heading<input maxLength={80} value={projectTitle} placeholder="Selected work" onChange={e=>setProjectTitle(e.target.value)}/></label>
+                <label>Center introduction<input type="checkbox" checked={centered} onChange={e=>setCentered(e.target.checked)}/></label>
+                <label>Show artwork<input type="checkbox" checked={!hideArt} onChange={e=>setHideArt(!e.target.checked)}/></label>
                 <label>Headline style<select value={font} onChange={e=>setFont(e.target.value as typeof font)}>{["original","serif","mono","sans"].map(v=><option key={v}>{v}</option>)}</select></label>
                 <label>Accent color<input type="color" value={accentColor||activeSkin.accentHex} onChange={e=>tint(e.target.value)}/></label>
                 <label>Project layout<select value={projectLayout} onChange={e=>arrange(e.target.value as typeof projectLayout)}>
@@ -272,9 +246,12 @@ function Workbench({data,customize,
                 <details className="projectCopy"><summary>Edit project descriptions</summary>
                 {(projects.length?projects.map(n=>profile.repos.find(r=>r.name===n)):profile.repos.slice(0,12)).map(r=>r&&<label key={r.name}>{r.name}<textarea rows={3} maxLength={320} placeholder={r.description||"Describe your project"} value={Object.hasOwn(descriptions,r.name)?descriptions[r.name]:""} onChange={e=>describe({...descriptions,[r.name]:e.target.value})}/></label>)}</details>
                 <label>Motion<input type="checkbox" checked={motion} onChange={e=>animate(e.target.checked)}/></label>
-                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([]);arrange("original");describe({});email("")}}>Reset appearance & projects</button>
+                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([]);arrange("original");describe({});email("");filterProjects("");showCount(5);setDisplayName("");setButtonText("");setProjectTitle("");setCentered(false);setHideArt(false)}}>Reset appearance & projects</button>
                 <p>Choose up to 12 projects in order. Leave empty for your top 12.</p>
-                <div>{profile.repos.map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===12&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
+                <input type="search" placeholder="Find a repository" aria-label="Find a repository" value={projectFilter} onChange={e=>{filterProjects(e.target.value);showCount(5)}}/>
+                <div>{matchingRepos.slice(0,visibleCount).map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===12&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
+                {!matchingRepos.length&&<p>No matching repositories</p>}
+                {matchingRepos.length>5&&<button type="button" onClick={()=>showCount(visibleCount>=matchingRepos.length?5:visibleCount+5)}>{visibleCount>=matchingRepos.length?"Show fewer":"Show more repositories"}</button>}
                 </details>
                 <span className="micro-label text-[var(--ink-mute)]">Writing tone</span>
                 <div className="flex flex-wrap gap-1.5">
@@ -387,7 +364,7 @@ function Workbench({data,customize,
                 <button
                   type="button"
                   onClick={handleDownloadZip}
-                  disabled={exporting||loadingProfile}
+                  disabled={exporting}
                   className="btn-secondary w-full"
                 >
                   <Download className="w-4 h-4" />
@@ -434,11 +411,10 @@ function Workbench({data,customize,
           </div>
 
           <div className="flex justify-center bg-black/5 border border-[var(--hairline)] rounded-[4px] p-4 sm:p-6">
-            <iframe
-             sandbox="allow-popups allow-popups-to-escape-sandbox"
+            <SiteFrame
              title="Portfolio preview"
              className={`w-full ${widthClass} h-[680px] border border-hairline rounded-xl`}
-             key={templateSlug} srcDoc={html}
+             key={templateSlug} html={html}
             />
           </div>
         </section>

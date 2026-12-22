@@ -1,7 +1,8 @@
 "use client";
+import {exportCode,svgOrigin} from "@/lib/portable"
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, Download, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, ArrowUpRight } from "lucide-react";
 import { cards, type CardId } from "@/lib/chart-cards";
 import {useAccess} from "./Access"
 import {ColorPicker} from "./VisualPicker"
@@ -10,7 +11,7 @@ import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
 
-const cardIcons={overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
+const cardIcons={cadence:CalendarDays,reach:Trophy,overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
 type Props={ initial: string; card: string }
 export function StatsLab(props:Props){
 return <LiveProfile username={props.initial}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
@@ -30,7 +31,6 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   const [busy, loading] = useState(!!requested);
   const [error, fail] = useState("");
   const [copied, notify] = useState("");
-  const [svgCode,viewCode]=useState("")
   const [broken, mark] = useState("");
   useEffect(() => {
     base(location.origin);
@@ -79,16 +79,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   }
   const url = endpoint(id);
   const md = `<img src="${origin + url}" alt="${cards[id][0]} for @${user}" />`;
-  const local = "![" + cards[id][0] + "](./" + id + ".svg)";
-  async function inspectSvg(){
-    try{
-      const res=await fetch(url)
-      if(!res.ok)throw Error()
-      const source=await res.text()
-      viewCode(source)
-      await copy(source)
-    }catch{mark(url)}
-  }
+  const local = exportCode('<p align="center">'+md+"</p>",origin);
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -163,20 +154,14 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           </div>
           <div className="labActions">
             <PublishReadme username={user} markdown={md} label="Download for GitHub" />
-            {broken !== url && (
-              <a className="btn-secondary" download={id + ".svg"} href={url}>
-                <Download size={16} />
-                Download SVG
-              </a>
-            )}
+            <button className="btn-primary" onClick={() => copy(svgOrigin+url)}>{copied===svgOrigin+url?"Link copied":"Share live image"}</button>
             <button className="btn-secondary" onClick={() => copy(local)}>
               <Copy size={16} />
-              {copied === local ? "Copied" : "Copy Markdown"}
+              {copied === local ? "Copied" : "Add to README"}
             </button>
-            <button className="btn-secondary" onClick={inspectSvg}>{copied&&copied===svgCode?"Copied":"Copy SVG code"}</button>
           </div>
           <p className="text-xs text-[var(--ink-mute)] -mt-2 mb-3">
-            Use <strong>Download for GitHub</strong> so images live inside your repo. Copy Markdown needs <code>{id}.svg</code> beside your README (and Copy URL depends on this server staying online).
+            Add to README copies a hosted card. For updates in your own repository, download the GitHub ZIP and enable its daily workflow.
           </p>
           <div className="workflowHelp">
            <strong>Keep this card up to date automatically</strong>
@@ -189,22 +174,21 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             <b>README.md</b>
             <code>{local}</code>
             <p>
-              Save <strong>{id}.svg</strong> beside README.md. This snapshot
-              works without a server. Download again to refresh the data.
+              Paste into README.md for automatic updates. You can also share the image directly.
             </p>
             <details>
               <summary>Inspect SVG API</summary>
-              <code>GET {origin + url}</code>
+              <code>GET {svgOrigin + url}</code>
               <div className="flex gap-4">
                 <a href={url} target="_blank" rel="noreferrer">
                   View SVG ↗
                 </a>
-                <button onClick={() => copy(origin + url)}>
-                  {copied === origin + url ? "Copied" : "Copy URL"}
+                <button onClick={() => copy(svgOrigin + url)}>
+                  {copied === svgOrigin + url ? "Copied" : "Copy URL"}
                 </button>
               </div>
               <p>
-                Returns image/svg+xml. Local URLs only work on this machine.
+                Returns image/svg+xml. Share this HTTPS address to embed the live image.
                 GitHub data is cached for an hour. Languages count public repositories by primary language. Activity comes from GitHub’s calendar.
               </p>
             </details>

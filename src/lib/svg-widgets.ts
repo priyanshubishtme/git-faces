@@ -20,7 +20,7 @@ export function renderWidgetSvg(
   const login = escapeXml(profile.login);
 
   switch (type) {
-    case "overview": case "rhythm": case "pin": case "ring": return chart(type,profile,t,options?.repo)
+    case "cadence": case "reach": case "overview": case "rhythm": case "pin": case "ring": return chart(type,profile,t,options?.repo)
     case "snake": case "pulse": case "spotlight": return activityArt(type,profile,t)
     case "stats": {
       const grade=profile.contributions.bestStreak+"d"

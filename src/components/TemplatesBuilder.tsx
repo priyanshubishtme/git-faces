@@ -53,7 +53,11 @@ const filters = [
 const labels = {
   hero: "Banner",
   about: "About",
+  cadence:"Four-week pace",reach:"Repository reach",
   insight: "Activity panel",
+  stats: "Stats", streak: "Streak", ring: "Language wheel", rhythm: "Weekly activity",
+  overview: "Dashboard", pin: "Repository pin", pulse: "Activity pulse",
+  trophies: "Milestones", spotlight: "Project cards",
   languages: "Languages",
   repos: "Projects",
   focus: "Currently building",
@@ -80,7 +84,8 @@ export function TemplatesBuilder({
   const [profile,set]=useState<ProfileData>()
   const [entered,change]=useState("")
   const [error,fail]=useState("")
-  const name=entered||initialUsername||remembered
+  const {session:viewer}=useAccess()
+  const name=viewer?.login||entered||initialUsername||remembered
   const slug=getReadmeSkin(initialSkinSlug||"")?.slug||"afterglow"
   useEffect(()=>{
     const abort=new AbortController()
@@ -119,6 +124,7 @@ function Workbench({
   const [search, find] = useState("");
   const [filter, narrow] = useState("All");
   const [sort, order] = useState("Featured");
+  const [page,pageTo]=useState(0)
   const [tab, view] = useState("Preview");
   const [settings, configure] = useState(false);
   const [playing, animate] = useState(true);
@@ -209,7 +215,7 @@ function Workbench({
     url.searchParams.set("skin", id);
     history.replaceState(null, "", url);
     preview.current?.scrollTo(0, 0);
-    if (innerWidth <= 960)
+    if (innerWidth <= 960 || (document.getElementById("preview")?.getBoundingClientRect().top??0)<0)
       document.getElementById("preview")?.scrollIntoView({ block: "start" });
   }
   function bookmark() {
@@ -288,7 +294,7 @@ function Workbench({
                 " stars"}
           </p>
         </div>
-        <form onSubmit={check}>
+        {session?.account?<Link href="/signin" className="btn-secondary">@{session.login} · My profile</Link>:<form onSubmit={check}>
           <span>@</span>
           <input
             name="u"
@@ -301,7 +307,7 @@ function Workbench({
           <button disabled={busy}>
             {busy ? "Loading…" : "Preview profile"}
           </button>
-        </form>
+        </form>}
       </div>
       {notice && (
         <div role="status" onClick={() => report("")}>
@@ -320,7 +326,7 @@ function Workbench({
             <select
               aria-label="Sort templates"
               value={sort}
-              onChange={(e) => order(e.target.value)}
+              onChange={(e) => {order(e.target.value);pageTo(0)}}
             >
               {["Featured", "A–Z", "Best match"].map((s) => (
                 <option key={s}>{s}</option>
@@ -333,7 +339,7 @@ function Workbench({
               type="search"
               placeholder="Search designs"
               value={search}
-              onChange={(e) => find(e.target.value)}
+              onChange={(e) => {find(e.target.value);pageTo(0)}}
             />
           </label>
           <div className="roomFilters">
@@ -342,7 +348,7 @@ function Workbench({
                 key={f}
                 aria-pressed={filter === f}
                 onClick={() => {
-                  narrow(f);
+                  narrow(f);pageTo(0);
                   gallery.current?.scrollTo(0, 0);
                 }}
               >
@@ -360,7 +366,7 @@ function Workbench({
             </button>
           </div>
           <div className="designWall">
-            {skins.map((s) => (
+            {skins.slice(page*6,page*6+6).map((s) => (
               <button
                 key={s.slug}
                 aria-pressed={s.slug === slug}
@@ -392,6 +398,11 @@ function Workbench({
               </button>
             ))}
           </div>
+          {skins.length>6&&<nav className="pageTurns" aria-label="Design pages">
+            <button disabled={!page} onClick={()=>pageTo(page-1)}>← Previous</button>
+            <span aria-live="polite">{page+1} / {Math.ceil(skins.length/6)}</span>
+            <button disabled={(page+1)*6>=skins.length} onClick={()=>pageTo(page+1)}>Next →</button>
+          </nav>}
           {!skins.length && (
             <button
               className="emptyRoom"
@@ -491,7 +502,7 @@ function Workbench({
                 </div>
               </div>
               <div className="roomFilters">
-                {Object.entries(labels).map(([id, title]) => (
+                {Object.entries(labels).filter(([id])=>["hero","about","insight","repos"].includes(id)||recipe(slug).sections.includes(id)).map(([id, title]) => (
                   <button
                     key={id}
                     aria-pressed={sections.includes(id)}
@@ -516,11 +527,7 @@ function Workbench({
                       ).find((e) =>
                         e.textContent?.includes("Featured repositories"),
                       );
-                      if (h && preview.current)
-                        preview.current.scrollTop +=
-                          h.getBoundingClientRect().top -
-                          preview.current.getBoundingClientRect().top -
-                          12;
+                      h?.scrollIntoView({block:"center"});
                     }, 100);
                   }}
                   selected={selected}
@@ -583,6 +590,7 @@ function Workbench({
               {tab !== "Preview" && <pre>{code}</pre>}
             </div>
           </div>
+
           <div className="roomBottom">
             <button
               onClick={() =>
@@ -590,9 +598,7 @@ function Workbench({
                   try {
                     await navigator.clipboard.writeText(code);
                     report(
-                      origin.startsWith("http://")
-                        ? "Markdown copied. Include the gitfaces/ folder from Download for GitHub so images load."
-                        : "Markdown copied. Warning: Copy depends on this server being online — use Download for GitHub so images live in your repo.",
+                      "Copied with live SVG links. Paste into README.md.",
                     );
                   } catch {
                     window.prompt("Copy README", code);
@@ -627,12 +633,12 @@ function Workbench({
                 <Download size={15} /> Banner SVG
               </button>
             )}
-            <Link href="/learn/readme-tutorial">Setup guide ↗</Link>
+            <Link href="/learn/readme-tutorial">README guide ↗</Link>
           </div>
           <p className="roomHelp">
             {session?.account
-              ? "Use Download for GitHub so images live in your repo with a daily GitHub Actions workflow. Copy depends on your server (or needs the ZIP's gitfaces/ folder)."
-              : "Preview freely. Sign in to customize or download for GitHub."}
+              ? "Paste Markdown once for live graphics. The optional ZIP also refreshes project text with GitHub Actions."
+              : "Preview freely. Sign in to use a design or export the complete README."}
           </p>
         </section>
       </div>

@@ -92,3 +92,41 @@ test("Static SVG exports disable CSS and remove both forms of SMIL", () => {
   assert.match(svg, /<rect\/>/);
   assert.match(svg, /animation:none/);
 });
+
+import {exportCode,svgOrigin} from "../src/lib/portable.ts";
+test("Copy always points to the hosted renderer with the original design and metrics",()=>{
+  const origin="http://localhost:3150";
+  const combos=new Set<string>();
+  for(const {slug} of README_SKINS){
+    const {sections,layout}=recipe(slug);
+    const md=buildReadmeMarkdown({profile,baseUrl:origin,slug,sections,layout,palette:"dark",accent:"purple"});
+    combos.add(sections.join(","));
+    assert.equal(md.match(/\/api\/widget\//g)?.length,2);
+    const code=exportCode(md,origin);
+    assert.doesNotMatch(code,/localhost|gitfaces\/card-/);
+    assert.equal(code,md.replaceAll(origin,svgOrigin));
+    const hosted=md.replaceAll(origin,"https://example.org");
+    assert.equal(exportCode(hosted,"https://example.org"),code);
+  }
+  assert.ok(combos.size>=12);
+});
+test("Copy converts dark and light source sets together",()=>{
+  const origin="https://localhost:3000";
+  const img=origin+"/api/skin/orbit-lab/octocat.svg";
+  const md='<p align="center"><picture><source srcset="'+img+'?palette=dark" /><img src="'+img+'"/></picture></p>';
+  const code=exportCode(md,origin);
+  assert.doesNotMatch(code,/localhost/);
+  assert.equal(code,md.replaceAll(origin,svgOrigin));
+});
+
+test("Reimported live Markdown bundles its original design without fetching arbitrary hosts",async()=>{
+  const base="http://localhost:3150"
+  const md=buildReadmeMarkdown({profile,slug:"prism-steps",sections:["hero","cadence"],palette:"jewel",accent:"cyan"})
+  const srcs:string[]=[]
+  const bytes=await readmeBundle(md+'<img src="https://example.org/api/skin/foo/test.svg" />',base,async src=>{srcs.push(src);return "<svg />"})
+  assert.equal(srcs.length,2)
+  assert.ok(srcs.every(url=>url.startsWith(base+"/api/")))
+  const zip=await JSZip.loadAsync(bytes)
+  const code=await zip.file("README.md")!.async("string")
+  assert.ok(code.includes("gitfaces/card-2.svg")&&code.includes("https://example.org"))
+})

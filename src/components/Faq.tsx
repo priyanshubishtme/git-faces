@@ -9,8 +9,8 @@ const readme = [
     "Create a public repository named exactly like your GitHub username. Extract the ZIP and review README.md first (keep any existing lines, like a custom snake, if you want to preserve them). Upload README.md, gitfaces/, and the hidden .github folder to the root. Confirm .github/workflows/gitfaces.yml exists on GitHub, allow Actions write permission, and run Refresh GitFaces once from the Actions tab.",
   ],
   [
-    "Should I use Download for GitHub (ZIP) or Copy?",
-    "Use Download for GitHub so your SVG images live directly inside your own repo and update daily with GitHub Actions (free for public repos, no extra hosting needed). Copying Markdown alone either depends on your GitFaces server being online or needs the ZIP's gitfaces/ folder beside README.md.",
+    "Should I use SVG files or live links?",
+    "For automatic graphics, choose Export README → Copy live README and paste it into your GitHub profile README. Images refresh through the hosted API. GitHub may cache them. Use the optional ZIP with GitHub Actions if you also want to update generated project text or host your own files.",
   ],
   [
     "What does the snake do?",

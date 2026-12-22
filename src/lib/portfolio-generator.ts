@@ -73,6 +73,11 @@ export function buildStaticPortfolioHtml(params: {
   projectLayout?:"original"|"grid"|"rows"|"spotlight";
   contact?:string;
   descriptions?:Record<string,string>;
+  displayName?: string;
+  buttonText?: string;
+  projectTitle?: string;
+  centered?: boolean;
+  hideArt?: boolean;
   customHeadline?: string;
   customIntro?: string;
   availability?: string;
@@ -185,20 +190,22 @@ export function buildStaticPortfolioHtml(params: {
     ${params.font==="serif"?"h1{font-family:Georgia,serif}":params.font==="mono"?"h1{font-family:monospace}":params.font==="sans"?"h1{font-family:system-ui,sans-serif}":""}
     ${params.motion===false?"*,*::before,*::after{animation:none!important;transition:none!important}":""}
     @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+    ${params.centered?"main{text-align:center}main h1,main .lead{margin-inline:auto}main section{text-align:left}":""}
+    header .mono,.cta{overflow-wrap:anywhere;max-width:100%}
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <span class="mono">${escapeXml(profile.login)}</span>
+      <span class="mono">${escapeXml(params.displayName?.trim() || profile.login)}</span>
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
-      ${editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
+      ${params.hideArt?"":editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
       <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
       <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
       <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>
-      <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(copy.ctaLabel)} →</a>
+      <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(params.buttonText?.trim() || copy.ctaLabel)} →</a>
       ${params.contact&&/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(params.contact.trim())?`<a class="contactLink" href="mailto:${escapeXml(params.contact.trim())}">Email me ↗</a>`:""}
 
       ${
@@ -216,7 +223,7 @@ export function buildStaticPortfolioHtml(params: {
         params.showRepos === false
           ? ""
           : `<section>
-        <div class="mono mute">Selected work</div>
+        <div class="mono mute">${escapeXml(params.projectTitle?.trim() || "Selected work")}</div>
         <div class="grid${params.projectLayout&&["rows","grid","spotlight"].includes(params.projectLayout)?" custom "+params.projectLayout:""}">
           ${repoCards}
         </div>

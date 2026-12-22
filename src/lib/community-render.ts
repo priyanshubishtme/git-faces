@@ -4,14 +4,15 @@ import { COMMUNITY } from "./community.ts";
 import { escapeXml, formatCompact } from "./utils.ts";
 import type { ProfileData } from "./types.ts";
 
+declare const GITFACES_ART:Record<string,string> | undefined;
 const sources = new Map<string, string>();
 function source(slug: string) {
   const design = COMMUNITY.find((item) => item.slug === slug);
   if (!design) return;
   if (!sources.has(slug)) {
     const root = join(process.cwd(), "src", "artwork");
-    const art = readFileSync(join(root, design.slug + ".svg"), "utf8").trim();
-    const license = readFileSync(join(root, "LICENSE"), "utf8");
+    const art = typeof GITFACES_ART!=="undefined"?GITFACES_ART[design.slug+".svg"].trim():readFileSync(join(root, design.slug + ".svg"), "utf8").trim();
+    const license = typeof GITFACES_ART!=="undefined"?GITFACES_ART.LICENSE:readFileSync(join(root, "LICENSE"), "utf8");
     sources.set(
       slug,
       art.replace(

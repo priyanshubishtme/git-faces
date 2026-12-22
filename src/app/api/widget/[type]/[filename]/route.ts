@@ -1,6 +1,6 @@
 import {stillSvg} from "@/lib/still"
 import { NextRequest, NextResponse } from "next/server";
-import { getGithubProfile, GithubApiError } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/web-profile";
 import { renderWidgetSvg, type WidgetType } from "@/lib/svg-widgets";
 import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";

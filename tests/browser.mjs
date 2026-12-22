@@ -93,6 +93,14 @@ try {
   await modal.locator("[name=password]").fill(password)
   await modal.locator("form button").click()
   await modal.waitFor({state:"hidden"})
+  await page.setViewportSize({width:320,height:640})
+  const banner=page.locator('#preview .markdown-body img[src*="/api/skin/"]').first()
+  const bannerUrl=await banner.getAttribute("src")
+  assert.ok(bannerUrl.startsWith("https://") && !bannerUrl.includes("localhost"))
+  const setup=page.locator("dialog.publish[open] .zipSteps summary")
+  await setup.click()
+  await setup.click()
+  await page.setViewportSize({width:1440,height:950})
   const zip = await download("Download ZIP for GitHub");
   assert.ok(zip.file(".github/workflows/gitfaces.yml"))
   assert.ok(zip.file("gitfaces/refresh.mjs"))
@@ -112,6 +120,10 @@ try {
   await page.waitForFunction(()=>document.querySelector(".paper")?.clientWidth<=375)
   await button("Desktop canvas").click()
   await button("Move selected section right").click()
+  await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
+  await button("Undo").click()
+  await page.locator(".orderCards button").first().filter({hasText:"Profile banner"}).waitFor()
+  await button("Redo").click()
   await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
   await button("Move selected section left").click()
   await button("Download for GitHub").click();
@@ -199,7 +211,18 @@ try {
   await page.getByLabel("Headline style").selectOption("mono")
   await page.getByLabel("Motion",{exact:true}).uncheck()
   await page.locator(".styleKit div input").first().check()
-  await page.getByLabel("Project layout").selectOption("spotlight")
+  await page.locator(".quickLooks").getByRole("button",{name:"List"}).click()
+  const layoutPicker = page.getByRole("combobox",{name:/Project layout/})
+  assert.equal(await layoutPicker.inputValue(),"rows")
+  await button("Undo").click()
+  await page.waitForFunction(()=>document.querySelector(".quickLooks button:nth-child(2)")?.getAttribute("aria-pressed")==="false")
+  await button("Redo").click()
+  await page.waitForFunction(()=>document.querySelector(".quickLooks button:nth-child(2)")?.getAttribute("aria-pressed")==="true")
+  await layoutPicker.selectOption("spotlight")
+  await page.getByLabel("Display name").fill("Studio <Build>")
+  await page.getByLabel("GitHub button text").fill("Browse my code")
+  await page.getByLabel("Projects heading").fill("Recent experiments")
+  await page.getByLabel("Center introduction").check()
   await page.getByLabel("Public email").fill("example@example.org")
   await page.locator(".projectCopy summary").click()
   await page.locator(".projectCopy textarea").first().fill("Edited <summary>")
@@ -214,6 +237,7 @@ try {
   const markup=await site.file("index.html").async("string")
   assert.match(markup,/h1\{font-family:monospace\}/)
   assert.ok(markup.includes('class="grid custom spotlight"'))
+  for(const token of ["Studio &lt;Build&gt;","Browse my code","Recent experiments","main{text-align:center}"]) assert.ok(markup.includes(token))
   assert.ok(markup.includes("mailto:example@example.org"))
   assert.ok(markup.includes("Edited &lt;summary&gt;"))
   assert.equal(markup.match(/class="repo-card"/g)?.length,1)
@@ -226,12 +250,7 @@ try {
   await page.locator(".labStage b").getByText("Heatmap").waitFor()
   await page.getByRole("combobox", { name: "Component" }).selectOption("ring");
   await button("dracula").click();
-  const [svgFile] = await Promise.all([
-    page.waitForEvent("download"),
-    page.getByText("Download SVG", { exact: true }).click(),
-  ]);
-  assert.equal(svgFile.suggestedFilename(), "ring.svg");
-  const svg = await readFile(await svgFile.path(), "utf8");
+  const svg = await (await page.request.get(new URL(await page.locator(".labStage img").getAttribute("src"), page.url()).href)).text();
   assert.match(svg, /Language wheel/);
   assert.match(svg, /#282a36/);
   await button("Download for GitHub").click();
@@ -300,8 +319,15 @@ try {
   );
 } finally {
   await browser.close();
+  if((await import("node:fs")).existsSync(".env.local")) process.loadEnvFile(".env.local")
+  if(process.env.DATABASE_URL){
+    const {neon}=await import("@neondatabase/serverless")
+    const sql=neon(process.env.DATABASE_URL)
+    await sql.query("DELETE FROM users WHERE account=$1",[testAccount])
+  }else{
   const db=new DatabaseSync(join(process.env.GITFACES_DATA_DIR||".gitfaces-cache","workspace.sqlite"),{readOnly:false})
   db.exec("PRAGMA foreign_keys=ON")
   db.prepare("DELETE FROM users WHERE account=?").run(testAccount)
   db.close()
+  }
 }

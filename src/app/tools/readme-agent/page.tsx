@@ -15,6 +15,7 @@ export default function ReadmeAgentPage() {
   const [prompt, setPrompt] = useState("A minimal README with my projects and a workflow diagram");
   const [username, setUsername] = useState("");
   useEffect(()=>{try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
+
   const [output, setOutput] = useState("");
   const [copied, setCopied] = useState(false);
 

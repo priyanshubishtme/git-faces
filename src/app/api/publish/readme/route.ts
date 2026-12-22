@@ -1,5 +1,6 @@
 import { requireAccount } from "@/lib/access";
 import { NextRequest, NextResponse } from "next/server";
+import { body as requestBody } from "@/lib/database";
 import { z } from "zod";
 
 const ALLOWED_PATH =
@@ -12,7 +13,7 @@ const PublishSchema = z
     files: z
       .record(z.string().max(180), z.string().max(200_000))
       .optional(),
-    accessToken: z.string().optional(),
+
   })
   .refine((d) => d.markdown || (d.files && Object.keys(d.files).length > 0), {
     message: "Provide markdown or files to publish.",
@@ -59,10 +60,10 @@ function githubError(res: Response, fallback: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const denial = requireAccount(request);
+  const denial = await requireAccount(request);
   if (denial) return denial;
 
-  const body = await request.json().catch(() => null);
+  const body = await requestBody(request, 4_000_000);
   const parsed = PublishSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { username, markdown, files: incomingFiles, accessToken } = parsed.data;
+  const { username, markdown, files: incomingFiles } = parsed.data;
   const entries: Record<string, string> = incomingFiles
     ? { ...incomingFiles }
     : { "README.md": markdown! };
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
   const authHeaderToken = request.headers
     .get("authorization")
     ?.replace(/^Bearer\s+/i, "");
-  const token = (authHeaderToken || accessToken || "").trim();
+  const token = (authHeaderToken || "").trim();
 
   if (!token) {
     return NextResponse.json(

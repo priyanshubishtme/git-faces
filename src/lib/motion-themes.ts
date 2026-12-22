@@ -33,6 +33,8 @@ const sets = [
     "#d5fff7",
     "#84efda",
   ],
+  ["opal-stack","Opal Stack","Floating layers of violet glass with a spotlight for your lead project.","#090c1c","#f3f2ff","#acb6ff"],
+  ["ink-garden","Ink Garden","A rotating paper sculpture with a numbered index of your work.","#f7f5eb","#16291c","#18664c"],
 ];
 export const motionThemes: PortfolioSkinMeta[] = sets.map(
   ([slug, name, description, bgHex, fgHex, accentHex], i) => ({
@@ -41,7 +43,7 @@ export const motionThemes: PortfolioSkinMeta[] = sets.map(
     description,
     kind: "portfolio",
     tier: "free",
-    style: i === 1 ? "3D" : "Creative",
+    style: i === 1 || i===4 ? "3D" : "Creative",
     tags: ["Motion", "Creative"],
     animated: true,
     likes: 0,
@@ -75,6 +77,23 @@ h1{font-size:clamp(44px,6.2vw,84px);letter-spacing:-.065em;line-height:1;max-wid
 }
 `;
 export const artStyles: [string, string][] = [
+  ["opal-stack",shared+`
+  body{background:radial-gradient(ellipse at 85% 8%,#37265e,transparent 34%),var(--bg)}
+  main::before,main::after{top:50px;right:6%;width:29%;aspect-ratio:1;border-radius:19%;border:2px solid #bcf4ffb8;background:linear-gradient(135deg,#76ebff9c,#8069ff24 55%,#e896ff75);box-shadow:0 0 45px #9b65ff80,inset 0 0 45px #bdedff61;transform:perspective(780px) rotateX(56deg) rotateZ(35deg);animation:opalRise 5s ease-in-out alternate infinite}
+  main::after{animation-delay:-2s;translate:0 45px;opacity:.68}
+  @keyframes opalRise{to{transform:perspective(780px) translateY(-30px) rotateX(63deg) rotateZ(64deg)}}
+  .grid:not(.custom) .repo-card:first-child{grid-column:1/-1;padding:32px;background:linear-gradient(130deg,#393254,#181631)}
+  .repo-card{border:1px solid #bdbaff45}.cta{border-radius:40px}
+  `],
+  ["ink-garden",shared+`
+  h1{font:italic 400 clamp(40px,6vw,90px)/.98 Georgia,serif}
+  main:before,main:after{top:0;right:2%;width:34%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#21654b 0deg 4deg,transparent 4deg 10deg);mask:radial-gradient(closest-side,transparent 16%,#000 17%);animation:spin 65s linear infinite}
+  main:after{scale:.64;animation-direction:reverse;background:repeating-conic-gradient(#e87437 0deg 5deg,transparent 5deg 12deg)}
+  .grid:not(.custom){display:block;counter-reset:folio}
+  .grid:not(.custom) .repo-card{counter-increment:folio;border-width:1px 0 0;border-radius:0;padding:21px 0 21px 55px;position:relative}
+  .grid:not(.custom) .repo-card:before{content:counter(folio,decimal-leading-zero);position:absolute;left:0;font:italic 23px Georgia;color:var(--accent)}
+  .repo-head{font-size:22px}
+  `],
   [
     "solar-studio",
     shared +

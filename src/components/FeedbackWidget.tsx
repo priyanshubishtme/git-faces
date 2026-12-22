@@ -9,7 +9,7 @@ export function FeedbackWidget() {
   const [stars, rate] = useState(0);
   const [message, edit] = useState("");
   const [state, set] = useState("idle");
-  if (path === "/builder") return null;
+  if (path === "/builder" || path === "/portfolio/builder") return null;
   async function send(e: React.FormEvent) {
     e.preventDefault();
     set("sending");

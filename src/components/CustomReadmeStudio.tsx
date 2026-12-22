@@ -1,4 +1,5 @@
 "use client";
+import {useEditHistory} from "./EditHistory"
 import {StudioMode,LayoutPicker,ColorPicker,SectionArt} from "./VisualPicker"
 import {DraftButton} from "./Account"
 import {studio} from "@/lib/draft"
@@ -20,7 +21,8 @@ import {
   Download,
   SlidersHorizontal,
 } from "lucide-react";
-import {LiveProfile,syncProfile} from "@/components/LiveProfile";
+import {useAccess} from "./Access"
+import {LiveProfile} from "@/components/LiveProfile";
 import { README_SKINS } from "@/lib/skin-catalog";
 import {
   ACCENT_TOKENS,
@@ -35,9 +37,9 @@ import {cards} from "@/lib/chart-cards"
 import {statsThemes} from "@/lib/stats-themes"
 import {profileLayouts} from "@/lib/profile-layouts"
 import {savedDesign,readDesigns,type Design} from "@/lib/design"
-import { escapeXml,sanitizeUsername } from "@/lib/utils";
+import { escapeXml } from "@/lib/utils";
 
-type BlockId = "insight"|"focus"| "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
+type BlockId = "insight"|"focus"| "cadence"|"reach"|"pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -64,7 +66,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "hero", label: "Profile banner", desc: "Choose any profile illustration", enabled: true },
   {id:"snake",label:"Contribution snake",desc:"An animated sweep through 28 weeks of activity",enabled:false},
   {id:"pulse",label:"Activity pulse",desc:"A moving chart for the last 60 days",enabled:false},
-  ...(["pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
+  ...(["cadence","reach","pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
   {id:"spotlight",label:"Project cards",desc:"Three repositories side by side",enabled:false},
   {id:"imported",label:"Imported Markdown",desc:"Edit a file or public README in Import",enabled:false},
   {id:"note",label:"Personal note",desc:"Write your own section in Text & links",enabled:false},
@@ -86,6 +88,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
 ];
 
 const SKILL_CHOICES = [
+  ...Object.entries({vue:"Vue",angular:"Angular",svelte:"Svelte",vite:"Vite",flutter:"Flutter",kotlin:"Kotlin",swift:"Swift",php:"PHP",cs:"C#",dotnet:".NET",django:"Django",fastapi:"FastAPI",express:"Express",spring:"Spring",mysql:"MySQL",sqlite:"SQLite",firebase:"Firebase",supabase:"Supabase",kubernetes:"Kubernetes",azure:"Azure",gcp:"Google Cloud",bash:"Bash",githubactions:"GitHub Actions",pytorch:"PyTorch",tensorflow:"TensorFlow",blender:"Blender",threejs:"Three.js"}).map(([id,label])=>({id,label})),
   { id: "ts", label: "TypeScript" },
   { id: "js", label: "JavaScript" },
   { id: "py", label: "Python" },
@@ -114,24 +117,23 @@ const SKILL_CHOICES = [
 
 type Props={ initialOptions?:{format?:string;projects?:string;sections?:string;palette?:string;accent?:string;layout?:string;widget?:string;theme?:string;repo?:string;phrase?:string}; initialUsername?: string;initialSkin?:string;initialPane?:string;savedName?:string }
 export function CustomReadmeStudio(props:Props){
-return <LiveProfile username={props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
+const {session}=useAccess()
+return <LiveProfile username={session?.login||props.initialUsername}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
-function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName,initialOptions={} }: Props & {data:ProfileData}) {
+function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: Props & {data:ProfileData}) {
   const {layout,widget,theme,repo,phrase}=initialOptions
   const [cardColor,recolor]=useState(theme&&Object.hasOwn(statsThemes,theme)?theme:"")
   const [pinName,pin]=useState(repo||"")
-  const [usernameInput, setUsernameInput] = useState(initialUsername||data.login);
-  const [profile, setProfile] = useState<ProfileData>(data);
-  const [loading, setLoading] = useState(false);
-
+  const profile=data
   const [palette, setPalette] = useState<PaletteId>(Object.keys(PALETTE_LABELS).find(k=>k===initialOptions.palette) as PaletteId||README_SKINS.find(s=>s.slug===initialSkin)?.previewTheme||"dark");
   const [accent, setAccent] = useState<AccentId>(ACCENT_TOKENS.find(t=>t.id===initialOptions.accent)?.id||recipe(initialSkin||"afterglow").accent);
   const [autoDarkLight, setAutoDarkLight] = useState(false);
   const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"afterglow");
   const [blocks, setBlocks] = useState<BlockConfig[]>(()=>{
-    const ids=["hero","about","insight","repos","skills"]
+    const ids=[...recipe(heroSlug).sections,"skills"]
     return DEFAULT_BLOCKS.map(b=>({...b,enabled:ids.includes(b.id)})).sort((a,b)=>(a.enabled?ids.indexOf(a.id):100)-(b.enabled?ids.indexOf(b.id):100))
   });
+  const [skillQuery,filterSkills]=useState("")
   const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
 
   // Editable custom text fields
@@ -240,41 +242,6 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
 
   const [copied, setCopied] = useState(false);
-  const [failure,setFailure]=useState("")
-  async function loadUser(raw: string) {
-    const clean = sanitizeUsername(raw);
-    if (!clean) {
-      setFailure("Enter a valid GitHub username.");
-      return;
-    }
-    setFailure("");setLoading(true);
-    try {
-      const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw Error(
-          data?.error ||
-            "Could not load this GitHub account. Check the username and try again.",
-        );
-      }
-      setProfile(data as ProfileData);
-      syncProfile(data.login);
-      setSelected([]);
-      setSelectedSkills((data as ProfileData).languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
-      setEmail("");setTwitter("");setLinkedin("");setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"");
-    } catch (err) {
-      setFailure(
-        err instanceof Error && err.message
-          ? err.message
-          : "Could not load this GitHub account. Check the username and try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-
-
   function toggleBlock(id: BlockId) {
     if(id==="imported"&&!imported){pickPanel("import");return}
     if(id==="note"&&!note){pickPanel("content");return}
@@ -306,7 +273,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     for (const block of blocks) {
       if (!block.enabled) continue;
       switch (block.id) {
-        case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
+        case "cadence":case "reach":case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
           parts.push(`<p align="center">\n  ${makeImgTag(`/api/widget/${block.id}/${encodeURIComponent(profile.login)}.svg`,block.label)}\n</p>`)
           break
         case "imported":parts.push(imported);break
@@ -416,7 +383,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
   const code=exportCode(markdown,baseUrl)
-  const isLocalOrigin = baseUrl.startsWith("http://")
+
   async function copyMd() {
     try {
       await navigator.clipboard.writeText(code)
@@ -425,11 +392,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       return
     }
     setCopied(true)
-    setNotice(
-      isLocalOrigin
-        ? "Copied Markdown. Use Download for GitHub so the gitfaces/ images live in your repo."
-        : "Copied Markdown. Warning: Copy depends on this server — use Download for GitHub so images live in your repo.",
-    )
+    setNotice("Live Markdown ready. Paste into your GitHub profile README.")
     setTimeout(() => setCopied(false), 1600)
   }
 
@@ -441,11 +404,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     a.download = "README.md";
     a.click();
     URL.revokeObjectURL(url);
-    setNotice(
-      isLocalOrigin
-        ? "Downloaded README.md only. Use Download for GitHub to include gitfaces/ images."
-        : "Downloaded README.md. Warning: image links depend on this server — use Download for GitHub instead.",
-    )
+    setNotice("Live Markdown ready. Paste into your GitHub profile README.")
   }
 
   useEffect(()=>{if(!notice)return
@@ -453,11 +412,19 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     return ()=>clearTimeout(timer)
   },[notice])
   const active=blocks.filter(b=>b.enabled)
+  const snapshot={bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}
+  function restoreDraft(content:Record<string,unknown>,fromHistory=false){
+          const d=studio.parse(content)
+          setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
+          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);if(!fromHistory||d.imported!==imported)setRaw(d.imported)
+          setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
+  }
+  const historyControls=useEditHistory(profile.login,snapshot,(value)=>restoreDraft(value,true))
   const chosen=active.find(b=>b.id===selectedBlock)||active[0]
   const position=active.indexOf(chosen)
   const enabledCount=active.length
   const controls=[
-    {id:"layouts",name:"Layouts",icon:PanelsTopLeft},{id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
+    {id:"layouts",name:"Templates",icon:PanelsTopLeft},{id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
     {id:"content",name:"Text & links",icon:Type},{id:"stack",name:"Skills",icon:Boxes},
     {id:"projects",name:"Projects",icon:FolderGit2},
     {id:"import",name:"Import",icon:Import}
@@ -474,33 +441,11 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
        <select aria-label="Canvas zoom" value={zoom} onChange={e=>scale(+e.target.value)}>{[60,80,100,120,150].map(n=><option value={n} key={n}>{n}%</option>)}</select>
        <button aria-label={expanded?"Back to editing":"Full preview"} onClick={()=>expand(!expanded)}>{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            loadUser(usernameInput);
-          }}
-          className="flex items-stretch border border-[var(--ink)] rounded-[3px] overflow-hidden bg-white/85 w-full lg:w-[340px]"
-        >
-          <span className="inline-flex items-center pl-3 pr-1 font-mono text-[13px] text-[var(--ink-mute)]">@</span>
-          <input
-            value={usernameInput}
-            onChange={(e) => setUsernameInput(e.target.value)}
-            aria-label="GitHub username" placeholder="github-username"
-            className="flex-1 min-w-0 py-2 pr-2 font-mono text-[13px] bg-transparent focus:outline-none"
-          />
-          <button type="submit" disabled={loading} className="bg-[var(--ink)] text-white px-4 text-[13px] font-medium cursor-pointer">
-            {loading ? "Loading…" : "Load"}
-          </button>
-        </form>
-        <DraftButton kind="studio" login={profile.login} content={{bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}} restore={content=>{
-          const d=studio.parse(content)
-          setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
-          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);setRaw(d.imported)
-          setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
-        }}/>
+        <Link href="/signin" className="studioIdentity" title="Manage profile and saved drafts">@{profile.login}</Link>
+        <DraftButton kind="studio" login={profile.login} content={snapshot} restore={restoreDraft}/>
         <PublishReadme username={profile.login} markdown={markdown}/>
       </div>
-      {failure&&<p role="alert">{failure}</p>}
+
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
       <div className="editor">
         <nav className="toolRail" aria-label="Studio tools">
@@ -510,6 +455,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
         </nav>
         <section id="choices" ref={rail}>
           <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
+                {historyControls}
           {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={designName}/>}
           {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>searchBanners(e.target.value)} placeholder="Find a banner…"/>
           {!README_SKINS.some(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase()))&&<p>No matching banners.</p>}
@@ -584,7 +530,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           {editorPane === "content" && (
             <div className="grid gap-3">
               <label className="designer">About me<textarea value={bio} rows={4} maxLength={4000} placeholder="Write a short introduction" onChange={e=>{setBio(e.target.value);enable("about")}}/></label>
-              <label className="designer">Personal note<textarea rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
+              <label className="designer">Personal note<textarea maxLength={5000} rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
               {[
                 { label: "Role / headline", val: customRole, set: setCustomRole },
                 { label: "Animated typing phrase", val: typingLine, set: setTypingLine },
@@ -598,6 +544,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
                 <label key={f.label} className="grid gap-1">
                   <span className="micro-label text-[var(--ink-mute)]">{f.label}</span>
                   <input
+                    maxLength={f.set===setTypingLine?100:5000}
                     value={f.val}
                     onChange={(e) => {f.set(e.target.value);enable(f.set===setTypingLine?"typing":[setWebsite,setTwitter,setLinkedin,setEmail].includes(f.set)?"social":f.set===setMantra?"faq":"about")}}
                     placeholder={f.ph || ""}
@@ -610,11 +557,12 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
           {editorPane === "stack" && (
             <div className="grid gap-3">
+              <input className="field" aria-label="Search skills" placeholder="Search skills" type="search" value={skillQuery} onChange={e=>filterSkills(e.target.value)}/>
               <p className="text-[12px] text-[var(--ink-soft)]">
-                Select the technologies you actually use today ({selectedSkills.length} selected):
+                {selectedSkills.length} skills selected
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {SKILL_CHOICES.map((sk) => {
+                {SKILL_CHOICES.filter(sk=>sk.label.toLowerCase().includes(skillQuery.trim().toLowerCase())).map((sk) => {
                   const active = selectedSkills.includes(sk.id);
                   return (
                     <button
@@ -644,27 +592,16 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
         <section id="preview">
           <div className="canvasBar">
-            <strong>README.md</strong>
+            <strong>{copied?"Copied ✓":"README.md"}</strong>
             <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button>
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
             <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
             <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
-            <button aria-label="Copy Markdown" title="Copy Markdown (depends on server or ZIP images)" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
+            <button aria-label="Copy Markdown" title="Copy live README for GitHub" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
           </div>
-          {tab !== "preview" && (
-            <div className="codeBanner" role="note">
-              <span>
-                {isLocalOrigin
-                  ? "This Markdown uses local gitfaces/ paths. Use Download for GitHub to get the image files and daily workflow."
-                  : "Warning: Copy depends on this server being online. Use Download for GitHub so images live in your own repo."}
-              </span>
-              <button type="button" onClick={copyMd}>
-                {copied ? "Copied ✓" : "Copy Markdown"}
-              </button>
-            </div>
-          )}
+
           <div className="thin-scroll stageScroll" key={heroSlug}>
             <div className={tab==="both"?"paper sideCode":"paper"} style={{maxWidth:phone?375:tab==="both"?1450:950,zoom:zoom/100}}>
               {tab !== "code" && <ReadmePreview markdown={markdown}/>}{tab !== "preview" && (

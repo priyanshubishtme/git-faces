@@ -75,7 +75,8 @@ export function Access({ children }: { children: ReactNode }) {
       const a = (e.target as Element)?.closest?.("a");
       if (
         !a ||
-        session?.account ||
+        !session ||
+        session.account ||
         e.defaultPrevented ||
         e.metaKey ||
         e.ctrlKey
@@ -99,7 +100,7 @@ export function Access({ children }: { children: ReactNode }) {
     }
     document.addEventListener("click", intercept, true);
     return () => document.removeEventListener("click", intercept, true);
-  }, [session?.account, router]);
+  }, [session, router]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -277,10 +278,7 @@ export function Access({ children }: { children: ReactNode }) {
           <LockKeyhole size={14} />
           Use a separate GitFaces password. Never enter your GitHub password.
         </small>
-        <small className="authStorageNote">
-          Accounts and drafts use a local SQLite file. On ephemeral free hosting
-          (like Render&rsquo;s free plan), data resets on restart or sleep.
-        </small>
+        <small className="authStorageNote">Find saved drafts in My profile. Bookmarks stay in this browser.</small>
       </dialog>
     </Context.Provider>
   );

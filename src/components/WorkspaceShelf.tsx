@@ -37,12 +37,7 @@ export function WorkspaceShelf() {
   );
   return (
     <section className="library hairline-card">
-      <h2>Your library</h2>
-      <p>
-        {login
-          ? `Reopen a saved Studio layout or bookmarked design for @${decodeURIComponent(login)}. Stored in this browser.`
-          : "Reopen saved Studio layouts and bookmarked designs stored in this browser."}
-      </p>
+      <h2>Your library</h2><p>Bookmarks and layouts saved in this browser.</p>
       {layouts.map((d) => (
         <div key={d.name}>
           <Link target="_blank" rel="noopener"

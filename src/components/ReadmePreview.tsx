@@ -1,4 +1,5 @@
 "use client"
+import {exportCode,svgOrigin} from "@/lib/portable"
 import {workflowDiagram} from "@/lib/projects"
 import MarkdownIt from "markdown-it"
 import sanitize from "sanitize-html"
@@ -11,7 +12,7 @@ function preview(markdown:string){
  function validImage(src=""){
    try{
      const u=new URL(src)
-     return (u.origin===origin&&/^\/api\/(widget|skin)\/[\w-]+\/[\w-]+\.svg$/.test(u.pathname))||
+     return ((u.origin===origin||u.origin===svgOrigin)&&/^\/api\/(widget|skin)\/[\w-]+\/[\w-]+\.svg$/.test(u.pathname))||
      (u.protocol==="https:"&&["skillicons.dev","img.shields.io"].includes(u.hostname))
    }catch{return false}
  }
@@ -32,6 +33,6 @@ function preview(markdown:string){
 }
 export function ReadmePreview({markdown}:{markdown:string}){
  const text=useDeferredValue(markdown)
- const html=useMemo(()=>typeof window==="undefined"?"":preview(text),[text])
+ const html=useMemo(()=>typeof window==="undefined"?"":preview(exportCode(text,location.origin)),[text])
  return <article className="markdown-body" dangerouslySetInnerHTML={{__html:html}}/>
 }

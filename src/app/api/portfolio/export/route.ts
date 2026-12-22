@@ -2,13 +2,18 @@ import {requireAccount} from "@/lib/access"
 import { NextRequest, NextResponse } from "next/server";
 import JSZip from "jszip";
 import { z } from "zod";
-import { getGithubProfile, GithubApiError } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/web-profile";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
 const ExportBodySchema = z.object({
   font:z.enum(["original","serif","mono","sans"]).optional(),
   accentColor:z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
   motion:z.boolean().optional(),
+  displayName:z.string().max(90).optional(),
+  buttonText:z.string().max(60).optional(),
+  projectTitle:z.string().max(80).optional(),
+  centered:z.boolean().optional(),
+  hideArt:z.boolean().optional(),
   projectLayout:z.enum(["original","grid","rows","spotlight"]).optional(),
   descriptions:z.record(z.string().max(100),z.string().max(320)).optional(),
   contact:z.string().max(160).optional(),
@@ -28,7 +33,7 @@ const ExportBodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const denial=requireAccount(request)
+  const denial=await requireAccount(request)
   if(denial)return denial
 
   try {

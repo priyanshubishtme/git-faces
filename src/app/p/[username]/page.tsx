@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getGithubProfile, GithubApiError } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/web-profile";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 import { getPortfolioSkin } from "@/lib/skin-catalog";
 import type { Goal, Tone } from "@/lib/types";

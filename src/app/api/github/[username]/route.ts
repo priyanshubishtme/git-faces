@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGithubProfile, GithubApiError } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/web-profile";
 
 export async function GET(
   request: NextRequest,

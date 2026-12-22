@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { db } from "./database";
 
-export function requireAccount(request: NextRequest) {
+export async function requireAccount(request: NextRequest) {
   const token = request.cookies.get("gf_session")?.value;
   if (token) {
     try {
       const digest = createHash("sha256").update(token).digest("hex");
       if (
-        db()
+        await db()
           .prepare("SELECT 1 FROM sessions WHERE token=? AND expires>?")
           .get(digest, Date.now())
       )
