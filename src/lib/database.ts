@@ -45,6 +45,39 @@ export function db(){
    }
  }}
 }
+// Batch login operations on each side of the password check. Never hold a
+// database transaction open during the memory-intensive password verification.
+export async function loginAttempt(account: string) {
+  if (!remote) {
+    const allowed = await limit("account:" + account, 15) && await limit("authentication", 120);
+    return {allowed, row: await db().prepare("SELECT * FROM users WHERE account=?").get(account)};
+  }
+  const now = Date.now();
+  const [, counts, users] = await remote.transaction([
+    remote`DELETE FROM limits WHERE expires < ${now}`,
+    remote`INSERT INTO limits (bucket, tries, expires)
+         VALUES ('authentication',1,${now + 600000}),(${"account:" + account},1,${now + 600000})
+         ON CONFLICT(bucket) DO UPDATE SET tries=limits.tries+1 RETURNING bucket,tries`,
+    remote`SELECT * FROM users WHERE account=${account}`,
+  ]);
+  const allowed = counts.length === 2 && counts.every(r => Number(r.tries) <= (r.bucket === "authentication" ? 120 : 15));
+  return {allowed, row: users[0] as Row | undefined};
+}
+
+export async function replaceSession(old: string, token: string, id: number) {
+  const now = Date.now();
+  const expires = now + 604800000;
+  if (remote) {
+    await remote.transaction([
+      remote`DELETE FROM sessions WHERE expires<=${now} OR token=${old}`,
+      remote`INSERT INTO sessions(token,"user",expires) VALUES(${token},${id},${expires})`,
+    ]);
+  } else {
+    await db().prepare("DELETE FROM sessions WHERE expires<=? OR token=?").run(now, old);
+    await db().prepare("INSERT INTO sessions VALUES(?,?,?)").run(token, id, expires);
+  }
+}
+
 export async function limit(key: string, max: number) {
   const now = Date.now();
   await db().prepare("DELETE FROM limits WHERE expires<?").run(now);

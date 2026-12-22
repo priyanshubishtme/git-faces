@@ -1,5 +1,5 @@
 import { studio, portfolio } from "@/lib/draft";
-import { body, db, limit } from "@/lib/database";
+import { body, db, limit, loginAttempt, replaceSession } from "@/lib/database";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -133,12 +133,8 @@ export async function POST(req: NextRequest) {
       );
     const { account, password, login, goal, action } = input.data;
     if (active >= 2) return error("Try again shortly.", 429);
-    const [personal, globalLimit, row] = await Promise.all([
-      limit("account:" + account, 15),
-      limit("authentication", 120),
-      db().prepare("SELECT * FROM users WHERE account=?").get(account),
-    ]);
-    if (!personal || !globalLimit || active >= 2)
+    const {allowed, row} = await loginAttempt(account);
+    if (!allowed || active >= 2)
       return error("Too many requests. Try again later.", 429);
     const salt = String(row?.salt || randomBytes(16).toString("hex"));
     let id = row?.id;
@@ -162,12 +158,7 @@ export async function POST(req: NextRequest) {
     )
       return error("Check your GitFaces account name and password.", 401);
     const token = randomBytes(32).toString("hex");
-    await db()
-      .prepare("DELETE FROM sessions WHERE expires<=? OR token=?")
-      .run(Date.now(), cookie(req));
-    await db()
-      .prepare("INSERT INTO sessions VALUES(?,?,?)")
-      .run(digest(token), id, Date.now() + 604800000);
+    await replaceSession(cookie(req), digest(token), Number(id));
     const response = reply({
       account,
       login: row?.login || login,
