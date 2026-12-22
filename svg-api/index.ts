@@ -45,6 +45,16 @@ async function profileFor(login:string):Promise<ProfileData>{
 export default {
  async fetch(req:Request){
   const url=new URL(req.url), q=url.searchParams
+  const handle=url.pathname.match(/^\/api\/github\/([a-z\d-]{1,39})$/i)?.[1]
+  if(handle&&req.method==="GET"){
+   try{
+    const profile=await profileFor(handle.toLowerCase())
+    // Only public GitHub fields. Never return account, draft or session data.
+    return Response.json({...profile,currentReadme:undefined,source:"cache"},{
+      headers:{"Cache-Control":"public, max-age=300, stale-while-revalidate=1800","X-Content-Type-Options":"nosniff"}
+    })
+   }catch{return new Response("Profile unavailable",{status:503,headers:{"Cache-Control":"no-store"}})}
+  }
   const match=url.pathname.match(/^\/api\/(skin|widget)\/([\w-]+)\/([\w-]{1,39})\.svg$/)
   if(!match||url.search.length>1200||!["HEAD","GET"].includes(req.method))return new Response("Not found",{status:404})
   const [,kind,id,user]=match

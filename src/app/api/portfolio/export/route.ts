@@ -2,7 +2,7 @@ import {requireAccount} from "@/lib/access"
 import { NextRequest, NextResponse } from "next/server";
 import JSZip from "jszip";
 import { z } from "zod";
-import { getGithubProfile } from "@/lib/github";
+import { getGithubProfile } from "@/lib/web-profile";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
 const ExportBodySchema = z.object({

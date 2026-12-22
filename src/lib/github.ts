@@ -229,7 +229,7 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
       const remaining = userRes.headers.get("x-ratelimit-remaining");
       if (remaining === "0" || userRes.status === 429) {
         throw new GithubApiError(
-          "GitHub rate limit reached. Add GITHUB_TOKEN in .env for 5,000 requests/hour, or try again shortly.",
+          "GitHub is limiting profile requests right now. Please try again later.",
           429,
           "RATE_LIMIT",
         );

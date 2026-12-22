@@ -1,6 +1,6 @@
 # Local development and deployment
 
-GitFaces has two independently released services. The Next.js application serves the editors and private API routes. The public Neon function serves images embedded by GitHub. A Git push does not by itself redeploy either service.
+GitFaces has two independently released services. The Next.js application serves the editors and private API routes. The public Neon function serves images embedded by GitHub. The Render website can deploy from main when auto-deploy is enabled. The Neon function is released separately.
 
 | Setting | Development | Deployed application |
 |---|---|---|
@@ -12,6 +12,17 @@ GitFaces has two independently released services. The Next.js application serves
 | Transport | HTTP on localhost or 127.0.0.1 | HTTPS with original host forwarded |
 | Secrets | Ignored .env.local | Hosting provider's server-side environment |
 | Publishing | Manual preview or ZIP | Users decide what to commit or host |
+
+## Existing Render service
+
+Use [git-faces.onrender.com](https://git-faces.onrender.com/) for the website. Keep this service connected to the main branch of priyanshubishtme/git-faces. Do not create a duplicate service for routine releases.
+
+1. Before redeploying, download any drafts stored only on an ephemeral SQLite instance. A new database connection does not transfer local data.
+2. In the [Render dashboard](https://dashboard.render.com/), select **git-faces → Environment**. Set DATABASE_URL to the pooled GitFaces connection from Neon. Copy only the value, including the complete query string. Do not put it in a public variable, Git commit, build command, issue or chat.
+3. Use a Node web service with Node 24, build command `npm ci && npm run build` and start command `npm start`. Next reads Render's PORT. Keep the default public SVG origin unless you have deployed a different renderer.
+4. Save and deploy. Follow Events until the latest revision is Live. Check [service health](https://git-faces.onrender.com/api/health). Look for ok true, storage postgres and the matching short revision. SQLite indicates missing configuration. A 503 indicates that storage could not be queried.
+5. Verify that a draft is still present after a fresh sign-in. Use a dedicated test account. The status route only confirms database access. It does not test writes, GitHub or AI.
+6. If GitHub rate-limits the Render host, profile loaders retry through the public renderer cache. Missing users are never replaced with demo data. README import uses GitHub directly and can still be rate limited. Local file import remains available.
 
 ## Configuration reference
 
