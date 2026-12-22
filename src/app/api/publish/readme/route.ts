@@ -46,6 +46,12 @@ export async function POST(request: NextRequest) {
     const repoRes = await fetch(`https://api.github.com/repos/${username}/${username}`, {
       headers,
     });
+    if (repoRes.status === 403 || repoRes.status === 429) {
+      return NextResponse.json(
+        { error: "GitHub limit reached, try later." },
+        { status: 429 },
+      );
+    }
     if (repoRes.status === 404) {
       return NextResponse.json(
         {

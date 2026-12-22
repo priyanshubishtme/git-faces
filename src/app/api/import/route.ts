@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     );
     if (response.status === 403 || response.status === 429)
       return error(
-        "GitHub rate limit reached. Open a local file instead.",
+        "GitHub limit reached, try later. You can open a local file instead.",
         429,
       );
     if (!response.ok || !response.body)

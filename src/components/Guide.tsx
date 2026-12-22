@@ -5,7 +5,7 @@ import {ArrowRight,ArrowLeft} from "lucide-react"
 const readme=[
  ["design","Choose your banner","Open Templates and enter a public GitHub username. Search for a design or filter by style. Choose a banner to see your own profile and repositories. Select Use template and sign in or create a free account to customize it.","/templates","Open templates"],
  ["edit","Customize the README","In Custom Studio, open Skills. Checked chips appear in your README. Use Text & links for your introduction, then drag the section cards in Page order. Switch to Code to inspect the Markdown.","/builder","Open Custom Studio"],
- ["export","Keep the stats current","Choose Export README with daily updates on. Extract the ZIP and review README.md, gitfaces and .github/workflows/gitfaces.yml. Add all three to the default branch of your public username/username repository. Allow Actions to write contents. Run Refresh GitFaces once to check the setup.","/tools/stats","Explore components"]
+ ["export","Keep the stats current","Choose Download for GitHub with daily updates on. Extract the ZIP and review README.md, gitfaces/, and the hidden .github/workflows/gitfaces.yml file (keep any existing README lines such as a custom snake). Upload all three to the default branch of your public username/username repository. Confirm .github/workflows/gitfaces.yml exists on GitHub, allow Actions to write contents, then run Refresh GitFaces once from the Actions tab.","/tools/stats","Explore components"]
 ]
 const portfolio=[
  ["site","See the full website","Choose a portfolio design and select Full website. Scroll through its projects and language sections. Close the preview and select Use template. Sign in to customize it.","/portfolio","Browse portfolios"],
@@ -27,6 +27,6 @@ export function Guide({site=false}:{site?:boolean}){
  <button className="btn-primary" onClick={()=>set((step+1)%3)}>{step===2?"Restart":"Next"}<ArrowRight size={15}/></button></div></div>
  </section>
  <details><summary>{site?"What can I publish?":"How do image links, updates and API keys work?"}</summary>
- <p>{site?"The HTML and inline artwork can be hosted on a static site. Keep profile.json private if you want to limit the public details. Export again to change a static site.":"The ZIP keeps SVG images in gitfaces/ beside README.md. Keep this folder with the Markdown so the images load. On an HTTPS deployment, copied links point to the hosted API. A key is only needed for optional AI design and never goes into your export."}</p></details>
+ <p>{site?"The HTML and inline artwork can be hosted on a static site. Keep profile.json private if you want to limit the public details. Export again to change a static site.":"Download for GitHub puts every SVG inside gitfaces/ beside README.md so images live directly in your repo with free GitHub Actions daily updates. On an HTTPS deployment, Copy uses hosted API links that depend on your server being online. A key is only needed for optional AI design and never goes into your export."}</p></details>
  </div>
 }

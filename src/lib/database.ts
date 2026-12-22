@@ -36,11 +36,15 @@ export async function body(request: Request, limit: number) {
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host || "");
+  const contentType = (request.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
   if (
     !origin ||
     origin !==
       (local ? new URL(request.url).protocol : "https:") + "//" + host ||
-    request.headers.get("content-type") !== "application/json"
+    contentType !== "application/json"
   )
     return null;
   const reader = request.body?.getReader();

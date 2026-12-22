@@ -12,16 +12,27 @@ function Report({data}:{data:ProfileData}){
   const [profile, setProfile] = useState<ProfileData>(data);
   const [loading, setLoading] = useState(false);
 
-  const [error,setError]=useState(false)
+  const [error, setError] = useState("");
   async function load(e: React.FormEvent) {
     e.preventDefault();
     const clean = sanitizeUsername(input);
     if (!clean) return;
-    setError(false);setLoading(true);
+    setError("");
+    setLoading(true);
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      if(!res.ok)throw Error();setProfile(await res.json())
-    }catch{setError(true)
+      const body = await res.json().catch(() => null);
+      if (!res.ok)
+        throw Error(
+          body?.error || "Could not load your account. Check the username and try again.",
+        );
+      setProfile(body);
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not load your account. Check the username and try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -59,7 +70,7 @@ function Report({data}:{data:ProfileData}){
         </div>
         <img src={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`} className="w-full rounded-xl" alt="Animated contribution calendar"/>
       </section>
-      {error&&<p role="alert">Could not load your account. Check the username and try again.</p>}
+      {error && <p role="alert">{error}</p>}
       
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">

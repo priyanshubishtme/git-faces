@@ -40,17 +40,25 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
     fail("");
     fetch("/api/github/" + requested, { signal: controller.signal })
       .then(async (r) => {
-        if (!r.ok) throw Error();
+        if (!r.ok) {
+          const body = await r.json().catch(() => null);
+          throw Error(
+            body?.error ||
+              "Could not load that GitHub profile. The previous preview is still shown.",
+          );
+        }
         const data = await r.json();
         if (!controller.signal.aborted) {
           set(data);syncProfile(data.login);
           pin("");
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!controller.signal.aborted) {
           fail(
-            "Could not load that GitHub profile. The previous preview is still shown.",
+            err instanceof Error && err.message
+              ? err.message
+              : "Could not load that GitHub profile. The previous preview is still shown.",
           );
           loading(false);load("");
         }
@@ -154,8 +162,9 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             <p>{cards[id][1]}</p>
           </div>
           <div className="labActions">
+            <PublishReadme username={user} markdown={md} label="Download for GitHub" />
             {broken !== url && (
-              <a className="btn-primary" download={id + ".svg"} href={url}>
+              <a className="btn-secondary" download={id + ".svg"} href={url}>
                 <Download size={16} />
                 Download SVG
               </a>
@@ -165,13 +174,16 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
               {copied === local ? "Copied" : "Copy Markdown"}
             </button>
             <button className="btn-secondary" onClick={inspectSvg}>{copied&&copied===svgCode?"Copied":"Copy SVG code"}</button>
-            <PublishReadme username={user} markdown={md} label="Export ZIP" />
           </div>
+          <p className="text-xs text-[var(--ink-mute)] -mt-2 mb-3">
+            Use <strong>Download for GitHub</strong> so images live inside your repo. Copy Markdown needs <code>{id}.svg</code> beside your README (and Copy URL depends on this server staying online).
+          </p>
           <div className="workflowHelp">
-           <strong>Keep this card up to date</strong>
-           <p>Choose Export ZIP with daily updates to get this card, its renderer and the GitHub Actions workflow. Add all folders to your profile repository once.</p>
+           <strong>Keep this card up to date automatically</strong>
+           <p>Choose <b>Download for GitHub</b> with daily updates checked to get this card, its renderer, and <code>.github/workflows/gitfaces.yml</code>. Upload all folders to your profile repository root once.</p>
+           <p>Because <code>.github</code> is a hidden folder, confirm <code>.github/workflows/gitfaces.yml</code> exists on GitHub, allow Actions write permission, then run <b>Refresh GitFaces</b> once from the Actions tab. GitHub Actions is free for public repos.</p>
            <a onClick={e=>{if(!session?.account){e.preventDefault();ask("login",()=>{location.assign("/api/refresh-kit?file=workflow")})}}} href="/api/refresh-kit?file=workflow" download="gitfaces.yml">Download workflow (.yml) ↓</a>
-           <small>Requires the matching gitfaces folder from the ZIP. Put the file in .github/workflows/.</small>
+           <small>Requires the matching gitfaces folder from the ZIP. Put the file in .github/workflows/gitfaces.yml.</small>
           </div>
           <div className="labCode">
             <b>README.md</b>

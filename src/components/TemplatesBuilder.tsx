@@ -284,7 +284,7 @@ function Workbench({
                 " · " +
                 profile.publicRepos +
                 " repositories · " +
-                profile.totalStars +
+                profile.totalStars.toLocaleString() +
                 " stars"}
           </p>
         </div>
@@ -423,8 +423,24 @@ function Workbench({
             </button>
           </div>
           <div className="roomActions">
+            {demo ? (
+              <button
+                className="btn-green"
+                onClick={() =>
+                  ask("login", () =>
+                    report(
+                      "Your design is ready. Review your profile, then download for GitHub.",
+                    ),
+                  )
+                }
+              >
+                <Download size={16} /> Download for GitHub
+              </button>
+            ) : (
+              <PublishReadme username={profile.login} markdown={md} />
+            )}
             <a
-              className="btn-primary"
+              className="btn-secondary"
               href={studio}
               target="_blank"
               rel="noopener"
@@ -438,7 +454,6 @@ function Workbench({
               <SlidersHorizontal size={16} />
               Customize <ChevronDown size={14} />
             </button>
-            {demo?<button className="btn-green" onClick={()=>ask("login",()=>report("Your design is ready. Review your profile, then export."))}>Export README</button>:<PublishReadme username={profile.login} markdown={md}/> }
             <a href="#catalog" className="backWall">
               <LayoutGrid size={15} />
               Designs
@@ -575,7 +590,9 @@ function Workbench({
                   try {
                     await navigator.clipboard.writeText(code);
                     report(
-                      "Markdown copied. Include the image files from the ZIP.",
+                      origin.startsWith("http://")
+                        ? "Markdown copied. Include the gitfaces/ folder from Download for GitHub so images load."
+                        : "Markdown copied. Warning: Copy depends on this server being online — use Download for GitHub so images live in your repo.",
                     );
                   } catch {
                     window.prompt("Copy README", code);
@@ -583,10 +600,10 @@ function Workbench({
                 })
               }
             >
-              <Copy size={15} /> Copy README
+              <Copy size={15} /> Copy Markdown
             </button>
             <button onClick={() => guard(download)}>
-              <Download size={15} /> Markdown
+              <Download size={15} /> Markdown only
             </button>
             {sections.includes("hero") && (
               <button
@@ -614,8 +631,8 @@ function Workbench({
           </div>
           <p className="roomHelp">
             {session?.account
-              ? "Export README includes all image files and a daily GitHub Actions workflow. Markdown alone needs its image files."
-              : "Preview freely. Sign in to use a design or export the complete README."}
+              ? "Use Download for GitHub so images live in your repo with a daily GitHub Actions workflow. Copy depends on your server (or needs the ZIP's gitfaces/ folder)."
+              : "Preview freely. Sign in to customize or download for GitHub."}
           </p>
         </section>
       </div>

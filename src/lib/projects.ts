@@ -20,7 +20,9 @@ export function projectSection(
   const start = `<!-- gitfaces:projects ${layout} ${clean.join(",") || "*"} -->`;
   const lines = [start, "", "### Featured repositories", ""];
   const text = (value: string) =>
-    escapeXml(value.replace(/[\r\n]+/g, " ")).replaceAll("|", "&#124;");
+    escapeXml(value.replace(/[\r\n]+/g, " "))
+      .replaceAll("&apos;", "'")
+      .replaceAll("|", "&#124;");
   const cell = (value: string) => text(value).replace(/([[\]_*~`\\])/g, "\\$1");
   if (!repos.length)
     lines.push(

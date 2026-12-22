@@ -26,6 +26,21 @@ const memoryCache =
   globalCache.__gitfacesProfileCache ?? new Map<string, CacheEntry>();
 globalCache.__gitfacesProfileCache = memoryCache;
 
+function checkRateLimit(res: Response) {
+  if (
+    res.status === 429 ||
+    (res.status === 403 &&
+      (res.headers.get("x-ratelimit-remaining") === "0" ||
+        Boolean(res.headers.get("retry-after"))))
+  ) {
+    throw new GithubApiError(
+      "GitHub limit reached, try later.",
+      429,
+      "RATE_LIMIT",
+    );
+  }
+}
+
 export class GithubApiError extends Error {
   status: number;
   code: "NOT_FOUND" | "RATE_LIMIT" | "INVALID_USERNAME" | "UPSTREAM";
@@ -217,6 +232,9 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
       ),
     ]);
 
+    checkRateLimit(userRes);
+    checkRateLimit(reposRes);
+
     if (userRes.status === 404) {
       throw new GithubApiError(
         `We couldn't find GitHub user "@${login}". Check the spelling and try again.`,
@@ -225,15 +243,12 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
       );
     }
 
-    if (userRes.status === 403 || userRes.status === 429) {
-      const remaining = userRes.headers.get("x-ratelimit-remaining");
-      if (remaining === "0" || userRes.status === 429) {
-        throw new GithubApiError(
-          "GitHub rate limit reached. Add GITHUB_TOKEN in .env for 5,000 requests/hour, or try again shortly.",
-          429,
-          "RATE_LIMIT",
-        );
-      }
+    if (userRes.status === 403) {
+      throw new GithubApiError(
+        "GitHub limit reached, try later.",
+        429,
+        "RATE_LIMIT",
+      );
     }
 
     if (!userRes.ok) {
@@ -245,6 +260,13 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
     }
 
     const userJson = (await userRes.json()) as Record<string, unknown>;
+    if (reposRes.status === 403) {
+      throw new GithubApiError(
+        "GitHub limit reached, try later.",
+        429,
+        "RATE_LIMIT",
+      );
+    }
     if (!reposRes.ok) throw Error("Repository data unavailable");
     const reposJson = (await reposRes.json()) as Record<string, unknown>[];
     for (
@@ -259,6 +281,14 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
           page,
         { headers, next: { revalidate: 3600 } },
       );
+      checkRateLimit(response);
+      if (response.status === 403) {
+        throw new GithubApiError(
+          "GitHub limit reached, try later.",
+          429,
+          "RATE_LIMIT",
+        );
+      }
       if (!response.ok) throw Error("Incomplete repository list");
       const batch = await response.json();
       if (!batch.length) throw Error("Repository count changed");
@@ -344,6 +374,17 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
     return profile;
   } catch (err) {
     if (err instanceof GithubApiError) throw err;
+    if (
+      err instanceof Error &&
+      ((err as Error & { status?: number }).status === 429 ||
+        /limit reached|rate limit/i.test(err.message))
+    ) {
+      throw new GithubApiError(
+        "GitHub limit reached, try later.",
+        429,
+        "RATE_LIMIT",
+      );
+    }
 
     throw new GithubApiError(
       "Could not reach GitHub right now. Check your connection and try again.",

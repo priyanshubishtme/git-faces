@@ -52,3 +52,18 @@ test("Currently building follows the top repository while keeping nearby text",(
   const latest={...profile,repos:[{...profile.repos[0],name:"next-project"}]}
   assert.equal(refreshProjects("Intro\n"+focusSection(profile)+"\nOutro",latest),"Intro\n"+focusSection(latest)+"\nOutro")
 })
+test("Repository descriptions keep readable apostrophes while still escaping HTML", () => {
+  const sample = {
+    ...profile,
+    repos: [
+      {
+        ...profile.repos[0],
+        description: "Developer's tool with <b>bold</b>",
+      },
+    ],
+  };
+  const table = projectSection(sample, "table");
+  assert.match(table, /Developer's tool/);
+  assert.doesNotMatch(table, /&apos;/);
+  assert.doesNotMatch(table, /<b>/);
+});

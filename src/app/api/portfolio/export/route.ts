@@ -2,7 +2,7 @@ import {requireAccount} from "@/lib/access"
 import { NextRequest, NextResponse } from "next/server";
 import JSZip from "jszip";
 import { z } from "zod";
-import { getGithubProfile } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/github";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
 const ExportBodySchema = z.object({
@@ -65,7 +65,13 @@ export async function POST(request: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof GithubApiError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: err.status },
+      );
+    }
     return NextResponse.json(
       { error: "Could not build portfolio ZIP right now." },
       { status: 500 },

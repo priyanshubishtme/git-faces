@@ -9,7 +9,11 @@ export function rewriteCopyByToneAndGoal(
   tone: Tone,
   goal: Goal,
 ): { headline: string; intro: string; ctaLabel: string } {
-  const firstName = profile.name.split(" ")[0] || profile.login;
+  const words = profile.name.trim().split(/\s+/).filter(Boolean);
+  const firstName =
+    words.length > 1 && words[0].toLowerCase() === "the"
+      ? profile.name.trim()
+      : words[0] || profile.login;
   const topLang = profile.languages[0]?.name || "modern software";
 
   const goalPhrase: Record<Goal, { label: string; cta: string }> = {

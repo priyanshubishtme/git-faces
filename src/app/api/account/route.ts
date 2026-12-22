@@ -43,13 +43,16 @@ function error(error: string, status = 400) {
   return reply({ error }, status);
 }
 function key(password: string, salt: string) {
+  // New accounts use a "v2$" salt prefix with N=16384 (~16 MB RAM) so free-tier
+  // hosts (512 MB total) do not OOM; legacy salts verify with N=131072.
+  const isV2 = salt.startsWith("v2$");
+  const rawSalt = isV2 ? salt.slice(3) : salt;
+  const params = isV2
+    ? { N: 16384, r: 8, p: 1, maxmem: 48 * 1024 * 1024 }
+    : { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 };
   return new Promise<Buffer>((resolve, reject) =>
-    scrypt(
-      password,
-      salt,
-      64,
-      { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 },
-      (err, value) => (err ? reject(err) : resolve(value)),
+    scrypt(password, rawSalt, 64, params, (err, value) =>
+      err ? reject(err) : resolve(value),
     ),
   );
 }
@@ -138,7 +141,9 @@ export async function POST(req: NextRequest) {
     const row = db()
       .prepare("SELECT * FROM users WHERE account=?")
       .get(account);
-    const salt = String(row?.salt || randomBytes(16).toString("hex"));
+    const salt = String(
+      row?.salt || "v2$" + randomBytes(16).toString("hex"),
+    );
     active++;
     let hash: Buffer;
     try {

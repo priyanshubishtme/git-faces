@@ -29,12 +29,18 @@ export default function ReadmeAgentPage() {
     setStatus("Loading GitHub profile…")
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      if(!res.ok)throw Error()
-      profile=await res.json()
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw Error(data?.error || "Could not load this GitHub account.");
+      profile = data;
       setLogin(profile.login)
       setStatus("")
-    } catch {
-      setStatus("Could not load this GitHub account. Check the username and try again.");return
+    } catch (err) {
+      setStatus(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not load this GitHub account. Check the username and try again.",
+      );
+      return;
     }
 
     const lower = prompt.toLowerCase();
@@ -127,7 +133,14 @@ export default function ReadmeAgentPage() {
       </form>
 
       {status&&<p role="status">{status}</p>}
-      {output&&<div><PublishReadme username={login} markdown={output}/></div>}
+      {output && (
+        <div className="flex flex-wrap items-center gap-3">
+          <PublishReadme username={login} markdown={output} />
+          <span className="text-[12px] text-[var(--ink-mute)]">
+            Images live in your own repo. Copying Markdown alone depends on this server (or needs the ZIP&rsquo;s <code>gitfaces/</code> folder).
+          </span>
+        </div>
+      )}
       {output && (<>
         <div id="preview" className="min-w-0 overflow-auto"><ReadmePreview markdown={output}/></div>
         <details className="min-w-0"><summary className="cursor-pointer py-3">View Markdown</summary>

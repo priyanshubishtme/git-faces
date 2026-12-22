@@ -92,10 +92,19 @@ function Workbench({data,customize,
     setFailure("");setLoadingProfile(true);
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      if (!res.ok) throw Error()
-      const next=await res.json();setProfile(next);selectProjects([]);describe({});email("");setCustomHeadline("");setCustomIntro("");syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
-    } catch {
-      setFailure("Could not load that GitHub profile. Check the name and try again.")
+      const next = await res.json().catch(() => null);
+      if (!res.ok)
+        throw Error(
+          next?.error ||
+            "Could not load that GitHub profile. Check the name and try again.",
+        );
+      setProfile(next);selectProjects([]);describe({});email("");setCustomHeadline("");setCustomIntro("");syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
+    } catch (err) {
+      setFailure(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not load that GitHub profile. Check the name and try again.",
+      );
     } finally {
       setLoadingProfile(false);
     }
@@ -118,7 +127,10 @@ function Workbench({data,customize,
           goal,
         }),
       });
-      if (!res.ok) throw Error();
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw Error(body?.error || "Export failed. Try loading your profile again.");
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -126,7 +138,13 @@ function Workbench({data,customize,
       a.download = `${profile.login}-portfolio.zip`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch {setFailure("Export failed. Try loading your profile again.")} finally {
+    } catch (err) {
+      setFailure(
+        err instanceof Error && err.message
+          ? err.message
+          : "Export failed. Try loading your profile again.",
+      );
+    } finally {
       setExporting(false);
     }
   }
@@ -150,32 +168,34 @@ function Workbench({data,customize,
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
-        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
-          const d=portfolio.parse(content)
-          setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
-        }}/>
-        <ol className="steps flex items-center gap-2 overflow-x-auto">
-          {STEPS.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                aria-current={step===s.id?"step":undefined} data-done={step>s.id}
-                onClick={() => setStep(s.id)}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border text-[12px] font-mono uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap ${
-                  step === s.id
-                    ? "bg-[var(--ink)] text-white border-[var(--ink)]"
-                    : step > s.id
-                    ? "border-[var(--git-add)] text-[#216B39]"
-                    : "border-[var(--hairline)] text-[var(--ink-mute)]"
-                }`}
-              >
-                <span className="hidden sm:inline">0{s.id}</span>
-                <span>{s.label}</span>
-                {step > s.id && <Check className="hidden sm:block w-3 h-3" />}
-              </button>
-            </li>
-          ))}
-        </ol>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
+            const d=portfolio.parse(content)
+            setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
+          }}/>
+          <ol className="steps flex items-center gap-2 overflow-x-auto">
+            {STEPS.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  aria-current={step===s.id?"step":undefined} data-done={step>s.id}
+                  onClick={() => setStep(s.id)}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border text-[12px] font-mono uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap ${
+                    step === s.id
+                      ? "bg-[var(--ink)] text-white border-[var(--ink)]"
+                      : step > s.id
+                      ? "border-[var(--git-add)] text-[#216B39]"
+                      : "border-[var(--hairline)] text-[var(--ink-mute)]"
+                  }`}
+                >
+                  <span className="hidden sm:inline">0{s.id}</span>
+                  <span>{s.label}</span>
+                  {step > s.id && <Check className="hidden sm:block w-3 h-3" />}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
 
       {/* Main split */}

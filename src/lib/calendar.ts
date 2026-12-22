@@ -43,6 +43,13 @@ export async function publicCalendar(login: string) {
       signal: AbortSignal.timeout(15000),
     },
   );
+  if (res.status === 403 || res.status === 429) {
+    const err = new Error("GitHub limit reached, try later.") as Error & {
+      status?: number;
+    };
+    err.status = 429;
+    throw err;
+  }
   if (!res.ok) throw Error("GitHub calendar unavailable");
   return parseCalendar(await res.text());
 }

@@ -6,11 +6,11 @@ const readme = [
   ],
   [
     "Where do I put the downloaded files?",
-    "Create a public repository named exactly like your GitHub username. Extract the ZIP. Include README.md, gitfaces and the hidden .github folder at the repository root. Review the files on a branch before merging.",
+    "Create a public repository named exactly like your GitHub username. Extract the ZIP and review README.md first (keep any existing lines, like a custom snake, if you want to preserve them). Upload README.md, gitfaces/, and the hidden .github folder to the root. Confirm .github/workflows/gitfaces.yml exists on GitHub, allow Actions write permission, and run Refresh GitFaces once from the Actions tab.",
   ],
   [
-    "Should I use SVG files or live links?",
-    "Choose daily updates in Export README. The included GitHub Actions workflow refreshes your cards and generated stats on the default branch. It needs permission to write repository contents. Disable daily updates to keep a snapshot.",
+    "Should I use Download for GitHub (ZIP) or Copy?",
+    "Use Download for GitHub so your SVG images live directly inside your own repo and update daily with GitHub Actions (free for public repos, no extra hosting needed). Copying Markdown alone either depends on your GitFaces server being online or needs the ZIP's gitfaces/ folder beside README.md.",
   ],
   [
     "What does the snake do?",
@@ -42,7 +42,7 @@ const home = [
   ],
   [
     "Can I try a template before signing in?",
-    "Yes. Browse designs or type any public GitHub username. Sign in to apply a design, save drafts or export a complete project.",
+    "Yes. Browse designs or type any public GitHub username. Sign in to apply a design, save drafts or download for GitHub.",
   ],
   readme[0],
   readme[2],

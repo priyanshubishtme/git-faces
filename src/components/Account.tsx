@@ -33,15 +33,18 @@ export async function account(data?: unknown): Promise<Session> {
 }
 export function Account() {
   const [session, update] = useState<Session>({ account: null });
+  const [loadingAccount, setLoadingAccount] = useState(true);
+  const [heatmapFailed, setHeatmapFailed] = useState(false);
   const [name, edit] = useState("");
   const [goal, select] = useState("open-source");
   const [profile, set] = useState<ProfileData>();
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
+  const [savedNotice, setSavedNotice] = useState("");
   async function load(login: string) {
     const res = await fetch("/api/github/" + encodeURIComponent(login));
-    const p = await res.json();
-    if (!res.ok) throw Error(p.error || "Profile unavailable");
+    const p = await res.json().catch(() => null);
+    if (!res.ok) throw Error(p?.error || "Profile unavailable");
     return p as ProfileData;
   }
   useEffect(() => {
@@ -54,14 +57,25 @@ export function Account() {
         select(s.goal || localStorage.getItem("gf_goal") || "open-source");
         if (user) {
           edit(user);
-          const p = await load(user);
-          if (current) {
-            set(p);
-            remember(p.login);
+          try {
+            const p = await load(user);
+            if (current) {
+              setHeatmapFailed(false);
+              set(p);
+              remember(p.login);
+            }
+          } catch (e) {
+            if (current)
+              fail(e instanceof Error ? e.message : "Profile unavailable");
           }
         }
       })
-      .catch((e) => fail(e.message));
+      .catch((e) => {
+        if (current) fail(e.message);
+      })
+      .finally(() => {
+        if (current) setLoadingAccount(false);
+      });
     return () => {
       current = false;
     };
@@ -70,13 +84,16 @@ export function Account() {
     e.preventDefault();
     wait(true);
     fail("");
+    setSavedNotice("");
     try {
       const p=await load(name)
       await account({action:"profile",login:p.login,goal})
       remember(p.login)
       edit(p.login)
+      setHeatmapFailed(false)
       set(p)
       localStorage.setItem("gf_goal",goal)
+      setSavedNotice("Changes saved.")
       window.dispatchEvent(new Event("accesschange"))
     } catch (e) {
       fail(e instanceof Error ? e.message : "Unable to load profile.");
@@ -114,7 +131,15 @@ export function Account() {
           </div>
         )}
         <div className="accessCard">
-          <p>Signed in as <b>{session.account}</b>. Choose the public profile for new designs.</p>
+          {loadingAccount ? (
+            <p role="status">Loading your account…</p>
+          ) : session.account ? (
+            <p>
+              Signed in as <b>{session.account}</b>. Choose the public profile for new designs.
+            </p>
+          ) : (
+            <p>Sign in to manage your public GitHub profile and saved drafts.</p>
+          )}
           <form onSubmit={submit}>
                 <label>
                   Public GitHub username
@@ -122,7 +147,7 @@ export function Account() {
                     required
                     value={name}
                     maxLength={39}
-                    pattern="[a-zA-Z0-9\\-]+"
+                    pattern="[a-zA-Z0-9\-]+"
                     onChange={(e) => edit(e.target.value.replace(/^@/, ""))}
                     placeholder="GitHub username"
                   />
@@ -136,15 +161,21 @@ export function Account() {
                   </select>
                 </label>
             {error && <p role="alert">{error}</p>}
-            <button className="btn-primary" disabled={busy}>
+            {savedNotice && <p role="status">{savedNotice}</p>}
+            <button className="btn-primary" disabled={busy || loadingAccount}>
               {busy?"Saving…":"Save changes"}
             </button>
           </form>
           {(profile || session.account) && (
-            <button onClick={leave}>
+            <button type="button" className="btn-secondary w-full" onClick={leave}>
               Sign out
             </button>
           )}
+          <p className="storageNotice">
+            Storage note: accounts and drafts are saved in a local SQLite file (
+            <code>workspace.sqlite</code>). On Render&rsquo;s free plan, that file resets on
+            restart or sleep. Use <b>Download for GitHub</b> to keep your README in your repo.
+          </p>
         </div>
       </div>
       <div>
@@ -153,9 +184,9 @@ export function Account() {
             <h2>GitHub activity</h2>
             <div className="accountStats">
               {[
-                [profile.publicRepos, "Repositories"],
-                [profile.totalStars, "Stars"],
-                [profile.contributions.total, "Contributions"],
+                [profile.publicRepos.toLocaleString(), "Repositories"],
+                [profile.totalStars.toLocaleString(), "Stars"],
+                [profile.contributions.total.toLocaleString(), "Contributions"],
               ].map(([n, l]) => (
                 <div key={l}>
                   <strong>{n}</strong>
@@ -163,12 +194,22 @@ export function Account() {
                 </div>
               ))}
             </div>
-            <img
-              alt="Contribution heatmap"
-              src={
-                "/api/widget/heatmap/" + profile.login + ".svg?theme=tokyonight"
-              }
-            />
+            {heatmapFailed ? (
+              <p className="text-sm text-[var(--ink-mute)]">
+                Heatmap preview is temporarily unavailable.
+              </p>
+            ) : (
+              <img
+                alt="Contribution heatmap"
+                className="w-full h-auto rounded-lg"
+                onError={() => setHeatmapFailed(true)}
+                src={
+                  "/api/widget/heatmap/" +
+                  encodeURIComponent(profile.login) +
+                  ".svg?theme=tokyonight"
+                }
+              />
+            )}
             <div className="accessLinks">
               {[
                 ["README designs", "/templates"],
@@ -237,7 +278,9 @@ export function DraftButton({
         show(true);
         if (new URLSearchParams(location.search).get("resume") === "1") {
           const draft = data.drafts?.find(
-            (d) => d.kind === kind && d.login === login,
+            (d) =>
+              d.kind === kind &&
+              d.login.toLowerCase() === login.toLowerCase(),
           );
           if (draft) {
             initial.current(draft.content);
@@ -262,10 +305,10 @@ export function DraftButton({
         try {
           await account({ action: "save", kind, login, content });
           set("Saved");
-        } catch {
-          set("Save failed");
+        } catch (err) {
+          set(err instanceof Error && err.message ? err.message : "Save failed");
         }
-        setTimeout(() => set(""), 2200);
+        setTimeout(() => set(""), 2600);
       }}
     >
       {notice || "Save draft"}

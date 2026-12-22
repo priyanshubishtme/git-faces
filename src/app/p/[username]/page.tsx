@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getGithubProfile } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/github";
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 import { getPortfolioSkin } from "@/lib/skin-catalog";
 import type { Goal, Tone } from "@/lib/types";
@@ -18,10 +18,53 @@ export default async function LivePortfolioPage({
 }) {
   const { username } = await params;
   const sp = await searchParams;
-  const profile = await getGithubProfile(username).catch(() => null);
-  if (!profile) notFound();
   const skin = getPortfolioSkin(sp.template || "kinetic-editorial");
   if (!skin) notFound();
+
+  let profile;
+  try {
+    profile = await getGithubProfile(username);
+  } catch (err) {
+    if (
+      err instanceof GithubApiError &&
+      (err.code === "NOT_FOUND" || err.code === "INVALID_USERNAME")
+    ) {
+      notFound();
+    }
+    const isRateLimit =
+      err instanceof GithubApiError && err.code === "RATE_LIMIT";
+    return (
+      <div className="wrap profileStart" role="alert">
+        <div className="eyebrow">
+          <span />
+          {isRateLimit ? "GitHub limit reached" : "GitHub unavailable"}
+        </div>
+        <h1>
+          {isRateLimit
+            ? "GitHub limit reached, try later"
+            : "Could not load this profile"}
+        </h1>
+        <p>
+          {isRateLimit
+            ? "GitHub temporarily limited public requests from this server. Please wait a few minutes and try again."
+            : err instanceof GithubApiError
+              ? err.message
+              : "Could not reach GitHub right now. Please try again shortly."}
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            className="btn-primary"
+            href={`/p/${encodeURIComponent(username)}?template=${skin.slug}`}
+          >
+            Try again
+          </Link>
+          <Link className="btn-secondary" href="/portfolio">
+            Browse portfolios →
+          </Link>
+        </div>
+      </div>
+    );
+  }
   const tone = (
     ["premium", "technical", "minimal", "playful", "founder"].includes(
       sp.tone || "",

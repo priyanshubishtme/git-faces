@@ -1,6 +1,6 @@
 import {stillSvg} from "@/lib/still"
 import { NextRequest, NextResponse } from "next/server";
-import { getGithubProfile } from "@/lib/github";
+import { getGithubProfile, GithubApiError } from "@/lib/github";
 import { renderReadmeSkinSvg } from "@/lib/svg-skins";
 import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
@@ -20,7 +20,13 @@ export async function GET(
   {
     try {
       profile = await getGithubProfile(username);
-    } catch {
+    } catch (err) {
+      if (err instanceof GithubApiError) {
+        return NextResponse.json(
+          { error: err.message, code: err.code },
+          { status: err.status, headers: { "Cache-Control": "no-store" } },
+        );
+      }
       return NextResponse.json({error:"Profile unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});
     }
   }

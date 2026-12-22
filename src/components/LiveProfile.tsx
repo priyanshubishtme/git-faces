@@ -43,8 +43,19 @@ export function LiveProfile({
   const [requested, request] = useState("");
   const [returnTo,route]=useState("/templates")
   useEffect(()=>route(location.pathname+location.search),[])
+  const [resolved, setResolved] = useState(false);
   useEffect(() => {
-    if (!username && !mini && stored) request(stored);
+    if (username || mini) {
+      setResolved(true);
+      return;
+    }
+    if (stored) {
+      request(stored);
+      setResolved(true);
+      return;
+    }
+    const timer = setTimeout(() => setResolved(true), 600);
+    return () => clearTimeout(timer);
   }, [username, mini, stored]);
   const login = sanitizeUsername(requested || username || "");
   const [name, input] = useState("");
@@ -72,6 +83,13 @@ export function LiveProfile({
       active = false;
     };
   }, [login, attempt, requested]);
+  if (!mini && !login && !resolved) {
+    return (
+      <div className="wrap py-24" role="status">
+        Loading your workspace…
+      </div>
+    );
+  }
   if (!mini && (!login || error))
     return (
       <div className="profileStart wrap">

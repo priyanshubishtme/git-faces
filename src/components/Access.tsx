@@ -27,6 +27,8 @@ export function Access({ children }: { children: ReactNode }) {
   const [mode, change] = useState<Mode>("login");
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
+  const [accountName, setAccountName] = useState("");
+  const [githubLogin, setGithubLogin] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const after = useRef<(() => void) | undefined>(undefined);
   function ask(m: Mode = "login", done?: () => void) {
@@ -36,6 +38,7 @@ export function Access({ children }: { children: ReactNode }) {
     }
     change(m);
     fail("");
+    setGithubLogin((prev) => prev || remembered());
     after.current = done;
     dialog.current?.showModal();
   }
@@ -103,22 +106,23 @@ export function Access({ children }: { children: ReactNode }) {
     wait(true);
     fail("");
     try {
-      const login = String(f.get("login") || "unused")
+      const login = (mode === "register" ? githubLogin : "unused")
         .trim()
         .replace(/^@/, "");
       if (mode === "register") {
         const response = await fetch(
           "/api/github/" + encodeURIComponent(login),
         );
-        if (!response.ok)
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
           throw Error(
-            (await response.json()).error ||
-              "Check your public GitHub username.",
+            body?.error || "Check your public GitHub username.",
           );
+        }
       }
       const result = await account({
         action: mode,
-        account: f.get("account"),
+        account: accountName.trim(),
         password: f.get("password"),
         login,
         goal: "open-source",
@@ -180,7 +184,10 @@ export function Access({ children }: { children: ReactNode }) {
           if (busy) e.preventDefault();
         }}
         onClose={() => {
-          dialog.current?.querySelector("form")?.reset();
+          const pw = dialog.current?.querySelector(
+            'input[type="password"]',
+          ) as HTMLInputElement | null;
+          if (pw) pw.value = "";
         }}
       >
         <header>
@@ -215,11 +222,13 @@ export function Access({ children }: { children: ReactNode }) {
             </button>
           ))}
         </div>
-        <form key={mode} onSubmit={submit}>
+        <form onSubmit={submit}>
           <label>
             GitFaces username
             <input
               name="account"
+              value={accountName}
+              onChange={(e) => setAccountName(e.target.value)}
               required
               minLength={3}
               maxLength={40}
@@ -233,9 +242,11 @@ export function Access({ children }: { children: ReactNode }) {
               Public GitHub username
               <input
                 name="login"
+                value={githubLogin}
+                onChange={(e) => setGithubLogin(e.target.value.replace(/^@/, ""))}
                 required
                 maxLength={39}
-                defaultValue={typeof window !== "undefined" ? remembered() : ""}
+                pattern="[A-Za-z0-9\-]+"
                 placeholder="e.g. octocat"
               />
             </label>
@@ -265,6 +276,10 @@ export function Access({ children }: { children: ReactNode }) {
         <small>
           <LockKeyhole size={14} />
           Use a separate GitFaces password. Never enter your GitHub password.
+        </small>
+        <small className="authStorageNote">
+          Accounts and drafts use a local SQLite file. On ephemeral free hosting
+          (like Render&rsquo;s free plan), data resets on restart or sleep.
         </small>
       </dialog>
     </Context.Provider>

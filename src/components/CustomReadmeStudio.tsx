@@ -152,6 +152,14 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [floating,popout]=useState(false)
   const [aiOpen,openAi]=useState(initialPane==="ai")
   const [mobileAi,setMobileAi]=useState(initialPane==="ai")
+  const [isNarrow, setIsNarrow] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 949px)")
+    const sync = () => setIsNarrow(mq.matches)
+    sync()
+    mq.addEventListener("change", sync)
+    return () => mq.removeEventListener("change", sync)
+  }, [])
   function toggleChat(){
     const next=!aiOpen
     openAi(next);setMobileAi(next)
@@ -166,7 +174,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
   function pickPanel(panel:"layouts"|"components"|"content"|"stack"|"import"|"themes"|"projects"){
-    setEditorPane(panel);setFilter("");activeOnly(false);setMobileAi(false);if(window.innerWidth<950)openAi(false);setShowPreview(false);expand(false)
+    setEditorPane(panel);setFilter("");activeOnly(false);setMobileAi(false);if(isNarrow)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
   function shift(id:BlockId,to:number){
@@ -203,7 +211,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       const active=layout.blocks.map(id=>({...DEFAULT_BLOCKS.find(b=>b.id===id)!,enabled:true}))
       return [...active,...prev.filter(b=>!active.some(a=>a.id===b.id)).map(b=>({...b,enabled:["note","imported"].includes(b.id)&&b.enabled}))]
     })
-    setNotice("Applied "+layout.name);setMobileAi(false);if(window.innerWidth<950)openAi(false);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
+    setNotice("Applied "+layout.name);setMobileAi(false);if(isNarrow)openAi(false);setAutoDarkLight(false);setShowPreview(true);document.querySelector("#preview .thin-scroll")?.scrollTo(0,0)
   }
   useEffect(()=>{
     const list=readDesigns()
@@ -235,17 +243,32 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [failure,setFailure]=useState("")
   async function loadUser(raw: string) {
     const clean = sanitizeUsername(raw);
-    if (!clean) return;
+    if (!clean) {
+      setFailure("Enter a valid GitHub username.");
+      return;
+    }
     setFailure("");setLoading(true);
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
-      if(!res.ok) throw Error()
-      if (res.ok) {
-        const data = (await res.json()) as ProfileData;
-        setProfile(data);syncProfile(data.login);setSelected([]);setSelectedSkills(data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
-        setEmail("");setTwitter("");setLinkedin("");setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"")
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw Error(
+          data?.error ||
+            "Could not load this GitHub account. Check the username and try again.",
+        );
       }
-    } catch {setFailure("Could not load this GitHub account. Check the username and try again.")} finally {
+      setProfile(data as ProfileData);
+      syncProfile(data.login);
+      setSelected([]);
+      setSelectedSkills((data as ProfileData).languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
+      setEmail("");setTwitter("");setLinkedin("");setWebsite(data.blog||"");pin("");setBio(data.bio||"");setWorkingOn(data.repos[0]?.name||"");
+    } catch (err) {
+      setFailure(
+        err instanceof Error && err.message
+          ? err.message
+          : "Could not load this GitHub account. Check the username and try again.",
+      );
+    } finally {
       setLoading(false);
     }
   }
@@ -268,9 +291,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
 
   const widgetQ=(path:string)=>(cardColor&&!autoDarkLight?"&theme="+encodeURIComponent(cardColor):"")+(path.includes("/pin/")&&profile.repos.some(r=>r.name===pinName)?"&repo="+encodeURIComponent(pinName):"")
-  const makeImgTag = (path: string, alt: string) => {
+  const makeImgTag = (path: string, alt: string, extraQuery = "") => {
     const width=path.startsWith("/api/widget/")?' width="820"':' width="100%"'
-    const extra=path.startsWith("/api/widget/")?widgetQ(path):""
+    const extra=(path.startsWith("/api/widget/")?widgetQ(path):"")+extraQuery
     if (!autoDarkLight) {
       return `<img${width} src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" alt="${alt}" />`;
     }
@@ -288,7 +311,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           break
         case "imported":parts.push(imported);break
         case "note":parts.push(note);break
-        case "insight":parts.push('<p align="center">\n  '+makeImgTag("/api/skin/insight-"+recipe(heroSlug).type+"/"+profile.login+".svg","GitHub activity")+'\n</p>');break
+        case "insight":parts.push('<p align="center">\n  '+makeImgTag("/api/skin/insight-"+recipe(heroSlug).type+"/"+encodeURIComponent(profile.login)+".svg","GitHub activity")+'\n</p>');break
         case "hero":
           parts.push(
             `<p align="center">\n  ${makeImgTag(`/api/skin/${heroSlug}/${encodeURIComponent(profile.login)}.svg`, `${escapeXml(profile.name)} banner`)}\n</p>`,
@@ -296,7 +319,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
           break;
         case "typing":
           parts.push(
-            `<p align="center">\n  <img width="820" src="${baseUrl}/api/widget/typing/${encodeURIComponent(profile.login)}.svg?palette=${palette}&accent=${accent}&text=${encodeURIComponent(typingLine)}${widgetQ("typing")}" alt="${escapeXml(typingLine)}" />\n</p>`,
+            `<p align="center">\n  ${makeImgTag(`/api/widget/typing/${encodeURIComponent(profile.login)}.svg`, escapeXml(typingLine), `&text=${encodeURIComponent(typingLine)}`)}\n</p>`,
           );
           break;
         case "about":
@@ -393,10 +416,21 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
   const code=exportCode(markdown,baseUrl)
+  const isLocalOrigin = baseUrl.startsWith("http://")
   async function copyMd() {
-    try {await navigator.clipboard.writeText(code)} catch {window.prompt("Copy your Markdown",code); return}
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(code)
+    } catch {
+      window.prompt("Copy your Markdown", code)
+      return
+    }
+    setCopied(true)
+    setNotice(
+      isLocalOrigin
+        ? "Copied Markdown. Use Download for GitHub so the gitfaces/ images live in your repo."
+        : "Copied Markdown. Warning: Copy depends on this server — use Download for GitHub so images live in your repo.",
+    )
+    setTimeout(() => setCopied(false), 1600)
   }
 
   function downloadMd() {
@@ -407,6 +441,11 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     a.download = "README.md";
     a.click();
     URL.revokeObjectURL(url);
+    setNotice(
+      isLocalOrigin
+        ? "Downloaded README.md only. Use Download for GitHub to include gitfaces/ images."
+        : "Downloaded README.md. Warning: image links depend on this server — use Download for GitHub instead.",
+    )
   }
 
   useEffect(()=>{if(!notice)return
@@ -465,9 +504,9 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
       <div className="editor">
         <nav className="toolRail" aria-label="Studio tools">
-          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&(!mobileAi||window.innerWidth>=950)&&(!showPreview||window.innerWidth>=950)} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
-          <button aria-label="Design with AI" aria-pressed={aiOpen} onClick={toggleChat}><Sparkles size={20}/>AI</button>
-          <button className="switchView" onClick={()=>{setMobileAi(false);openAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
+          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
+          <button aria-label="Design with AI" aria-pressed={isNarrow?mobileAi:aiOpen} onClick={toggleChat}><Sparkles size={20}/>AI</button>
+          <button className="switchView" aria-pressed={showPreview} onClick={()=>{setMobileAi(false);openAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
         </nav>
         <section id="choices" ref={rail}>
           <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
@@ -610,14 +649,26 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
             <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
             <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
-            <button aria-label="Copy Markdown" title="Copy Markdown" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
+            <button aria-label="Copy Markdown" title="Copy Markdown (depends on server or ZIP images)" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
           </div>
+          {tab !== "preview" && (
+            <div className="codeBanner" role="note">
+              <span>
+                {isLocalOrigin
+                  ? "This Markdown uses local gitfaces/ paths. Use Download for GitHub to get the image files and daily workflow."
+                  : "Warning: Copy depends on this server being online. Use Download for GitHub so images live in your own repo."}
+              </span>
+              <button type="button" onClick={copyMd}>
+                {copied ? "Copied ✓" : "Copy Markdown"}
+              </button>
+            </div>
+          )}
           <div className="thin-scroll stageScroll" key={heroSlug}>
             <div className={tab==="both"?"paper sideCode":"paper"} style={{maxWidth:phone?375:tab==="both"?1450:950,zoom:zoom/100}}>
               {tab !== "code" && <ReadmePreview markdown={markdown}/>}{tab !== "preview" && (
-                <pre className="font-mono text-[12px] leading-[1.6] text-[#C9D1D9] whitespace-pre-wrap break-words">
+                <pre className="codeOutput font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words">
                   {code}
                 </pre>
               )}

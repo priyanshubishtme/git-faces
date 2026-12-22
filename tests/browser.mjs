@@ -85,7 +85,7 @@ try {
   }
   await button("Customize").click()
   assert.equal((await page.request.get("/api/refresh-kit")).status(),401)
-  await button("Export README").click()
+  await button("Download for GitHub").click()
   const modal=page.locator("dialog.authSheet[open]")
   await modal.getByRole("button",{name:"Sign up"}).click()
   await modal.locator("[name=account]").fill(testAccount)
@@ -93,7 +93,7 @@ try {
   await modal.locator("[name=password]").fill(password)
   await modal.locator("form button").click()
   await modal.waitFor({state:"hidden"})
-  const zip = await download("Download ZIP");
+  const zip = await download("Download ZIP for GitHub");
   assert.ok(zip.file(".github/workflows/gitfaces.yml"))
   assert.ok(zip.file("gitfaces/refresh.mjs"))
   assert.match(
@@ -114,8 +114,8 @@ try {
   await button("Move selected section right").click()
   await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
   await button("Move selected section left").click()
-  await button("Export README").click();
-  const custom = await download("Download ZIP");
+  await button("Download for GitHub").click();
+  const custom = await download("Download ZIP for GitHub");
   assert.ok(
     Object.keys(custom.files).filter((path) => path.endsWith(".svg")).length >
       1,
@@ -176,8 +176,8 @@ try {
       fake,
     )),
   );
-  await button("Export README").click();
-  const art = await download("Download ZIP");
+  await button("Download for GitHub").click();
+  const art = await download("Download ZIP for GitHub");
   const readme = await art.file("README.md").async("string");
   assert.match(readme, /Local import check/);
   assert.doesNotMatch(readme, /localhost|127\.0\.0\.1|placeholder-not-a-real/);
@@ -234,8 +234,8 @@ try {
   const svg = await readFile(await svgFile.path(), "utf8");
   assert.match(svg, /Language wheel/);
   assert.match(svg, /#282a36/);
-  await button("Export ZIP").click();
-  const bundle = await download("Download ZIP");
+  await button("Download for GitHub").click();
+  const bundle = await download("Download ZIP for GitHub");
   assert.equal(await bundle.file("gitfaces/card-1.svg").async("string"), svg);
   assert.match(
     await bundle.file("README.md").async("string"),

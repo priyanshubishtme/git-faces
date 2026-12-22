@@ -21,6 +21,10 @@ export function ImportPanel({
     setBusy(true);setError("")
     try{
       const response=await fetch("https://api.github.com/repos/"+owner+"/"+name+"/branches?per_page=100",{credentials:"omit",referrerPolicy:"no-referrer"})
+      if (response.status === 403 || response.status === 429) {
+        setError("GitHub limit reached, try later. You can still enter a branch name.");
+        return;
+      }
       if(!response.ok)throw Error()
       const values=await response.json()
       options(values.map((v:{name:string})=>v.name))

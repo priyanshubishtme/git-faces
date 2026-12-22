@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {computeContributionStats} from "../src/lib/profile-metrics.ts"
+import { rewriteCopyByToneAndGoal } from "../src/lib/portfolio-generator.ts";
 import { buildSampleProfile } from "./profile-fixture.ts";
 import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
 import { renderWidgetSvg, type WidgetType } from "../src/lib/svg-widgets.ts";
@@ -67,4 +68,12 @@ test("renderWidgetSvg renders valid XSS-safe SVG for every widget type", () => {
     assert.equal(svg.includes("<script"), false, `${t} must not contain raw <script>`);
     assert.equal(svg.includes("<img"), false, `${t} must not contain raw <img>`);
   }
+});
+
+test("rewriteCopyByToneAndGoal preserves full name when name starts with 'The '", () => {
+  const profile = buildSampleProfile("octocat");
+  profile.name = "The Octocat";
+  profile.bio = undefined;
+  const copy = rewriteCopyByToneAndGoal(profile, "premium", "open-source");
+  assert.ok(copy.intro.startsWith("The Octocat turns"), `Unexpected intro: ${copy.intro}`);
 });
