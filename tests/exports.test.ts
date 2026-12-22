@@ -93,8 +93,8 @@ test("Static SVG exports disable CSS and remove both forms of SMIL", () => {
   assert.match(svg, /animation:none/);
 });
 
-import {exportCode} from "../src/lib/portable.ts";
-test("Copy from localhost works without the ZIP and HTTPS preserves original designs",()=>{
+import {exportCode,svgOrigin} from "../src/lib/portable.ts";
+test("Copy always points to the hosted renderer with the original design and metrics",()=>{
   const origin="http://localhost:3150";
   const combos=new Set<string>();
   for(const {slug} of README_SKINS){
@@ -102,11 +102,11 @@ test("Copy from localhost works without the ZIP and HTTPS preserves original des
     const md=buildReadmeMarkdown({profile,baseUrl:origin,slug,sections,layout,palette:"dark",accent:"purple"});
     combos.add(sections.join(","));
     assert.equal(md.match(/\/api\/widget\//g)?.length,2);
-    const code=exportCode(md,origin,profile);
+    const code=exportCode(md,origin);
     assert.doesNotMatch(code,/localhost|gitfaces\/card-/);
-    assert.ok(code.includes("https://capsule-render.vercel.app/api?"));
+    assert.equal(code,md.replaceAll(origin,svgOrigin));
     const hosted=md.replaceAll(origin,"https://example.org");
-    assert.equal(exportCode(hosted,"https://example.org",profile),hosted);
+    assert.equal(exportCode(hosted,"https://example.org"),code);
   }
   assert.ok(combos.size>=12);
 });
@@ -114,7 +114,7 @@ test("Copy converts dark and light source sets together",()=>{
   const origin="https://localhost:3000";
   const img=origin+"/api/skin/orbit-lab/octocat.svg";
   const md='<p align="center"><picture><source srcset="'+img+'?palette=dark" /><img src="'+img+'"/></picture></p>';
-  const code=exportCode(md,origin,profile);
-  assert.doesNotMatch(code,/localhost|source|picture/);
-  assert.match(code,/text=octocat/);
+  const code=exportCode(md,origin);
+  assert.doesNotMatch(code,/localhost/);
+  assert.equal(code,md.replaceAll(origin,svgOrigin));
 });

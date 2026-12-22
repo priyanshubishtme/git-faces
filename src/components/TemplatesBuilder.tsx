@@ -29,7 +29,7 @@ import {
   computeMatchScore,
 } from "@/lib/skin-catalog";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
-import { exportCode, needsFallback } from "@/lib/portable";
+import { exportCode } from "@/lib/portable";
 import {
   ACCENT_TOKENS,
   PALETTE_LABELS,
@@ -122,6 +122,7 @@ function Workbench({
   const [search, find] = useState("");
   const [filter, narrow] = useState("All");
   const [sort, order] = useState("Featured");
+  const [page,pageTo]=useState(0)
   const [tab, view] = useState("Preview");
   const [settings, configure] = useState(false);
   const [playing, animate] = useState(true);
@@ -142,7 +143,7 @@ function Workbench({
     layout,
     selected,
   });
-  const code = exportCode(md, origin, profile);
+  const code = exportCode(md, origin);
   const studio =
     "/builder?" +
     new URLSearchParams({
@@ -212,7 +213,7 @@ function Workbench({
     url.searchParams.set("skin", id);
     history.replaceState(null, "", url);
     preview.current?.scrollTo(0, 0);
-    if (innerWidth <= 960)
+    if (innerWidth <= 960 || (document.getElementById("preview")?.getBoundingClientRect().top??0)<0)
       document.getElementById("preview")?.scrollIntoView({ block: "start" });
   }
   function bookmark() {
@@ -323,7 +324,7 @@ function Workbench({
             <select
               aria-label="Sort templates"
               value={sort}
-              onChange={(e) => order(e.target.value)}
+              onChange={(e) => {order(e.target.value);pageTo(0)}}
             >
               {["Featured", "A–Z", "Best match"].map((s) => (
                 <option key={s}>{s}</option>
@@ -336,7 +337,7 @@ function Workbench({
               type="search"
               placeholder="Search designs"
               value={search}
-              onChange={(e) => find(e.target.value)}
+              onChange={(e) => {find(e.target.value);pageTo(0)}}
             />
           </label>
           <div className="roomFilters">
@@ -345,7 +346,7 @@ function Workbench({
                 key={f}
                 aria-pressed={filter === f}
                 onClick={() => {
-                  narrow(f);
+                  narrow(f);pageTo(0);
                   gallery.current?.scrollTo(0, 0);
                 }}
               >
@@ -363,7 +364,7 @@ function Workbench({
             </button>
           </div>
           <div className="designWall">
-            {skins.map((s) => (
+            {skins.slice(page*6,page*6+6).map((s) => (
               <button
                 key={s.slug}
                 aria-pressed={s.slug === slug}
@@ -395,6 +396,11 @@ function Workbench({
               </button>
             ))}
           </div>
+          {skins.length>6&&<nav className="pageTurns" aria-label="Design pages">
+            <button disabled={!page} onClick={()=>pageTo(page-1)}>← Previous</button>
+            <span aria-live="polite">{page+1} / {Math.ceil(skins.length/6)}</span>
+            <button disabled={(page+1)*6>=skins.length} onClick={()=>pageTo(page+1)}>Next →</button>
+          </nav>}
           {!skins.length && (
             <button
               className="emptyRoom"
@@ -504,11 +510,7 @@ function Workbench({
                       ).find((e) =>
                         e.textContent?.includes("Featured repositories"),
                       );
-                      if (h && preview.current)
-                        preview.current.scrollTop +=
-                          h.getBoundingClientRect().top -
-                          preview.current.getBoundingClientRect().top -
-                          12;
+                      h?.scrollIntoView({block:"center"});
                     }, 100);
                   }}
                   selected={selected}
@@ -571,7 +573,7 @@ function Workbench({
               {tab !== "Preview" && <pre>{code}</pre>}
             </div>
           </div>
-          {needsFallback(origin)&&<p className="text-xs px-3 py-1">Copy uses a Capsule Render banner and a stats snapshot. For this exact design and daily updates, export the ZIP.</p>}
+
           <div className="roomBottom">
             <button
               onClick={() =>
@@ -579,7 +581,7 @@ function Workbench({
                   try {
                     await navigator.clipboard.writeText(code);
                     report(
-                      needsFallback(origin) ? "Copied a hosted banner and metric snapshot. Export ZIP for original artwork and daily updates." : "Copied Markdown with live SVG links.",
+                      "Copied with live SVG links. Paste into README.md.",
                     );
                   } catch {
                     window.prompt("Copy README", code);
@@ -614,11 +616,11 @@ function Workbench({
                 <Download size={15} /> Banner SVG
               </button>
             )}
-            <Link href="/learn/readme-tutorial">Setup guide ↗</Link>
+            <Link href="/learn/readme-tutorial">README guide ↗</Link>
           </div>
           <p className="roomHelp">
             {session?.account
-              ? "Export README includes all image files and a daily GitHub Actions workflow. Markdown alone needs its image files."
+              ? "Paste Markdown once for live graphics. The optional ZIP also refreshes project text with GitHub Actions."
               : "Preview freely. Sign in to use a design or export the complete README."}
           </p>
         </section>

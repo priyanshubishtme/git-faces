@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMMUNITY } from "@/lib/community";
 export const dynamic = "force-dynamic";
-export function GET(request:NextRequest) {
-  const denial=requireAccount(request)
+export async function GET(request:NextRequest) {
+  const denial=await requireAccount(request)
   if(denial)return denial
 
   const files: Record<string, string> = {};

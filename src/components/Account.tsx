@@ -36,6 +36,7 @@ export function Account() {
   const [name, edit] = useState("");
   const [goal, select] = useState("open-source");
   const [profile, set] = useState<ProfileData>();
+  const [saved,confirmSave]=useState(false)
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
   async function load(login: string) {
@@ -76,6 +77,7 @@ export function Account() {
       remember(p.login)
       edit(p.login)
       set(p)
+      confirmSave(true)
       localStorage.setItem("gf_goal",goal)
       window.dispatchEvent(new Event("accesschange"))
     } catch (e) {
@@ -101,21 +103,20 @@ export function Account() {
   }
   return (
     <div className="wrap accountPage">
-      <div>
-        <div className="eyebrow">My profile</div>
-        <h1>{profile ? profile.name : "My profile"}</h1>
-        {profile && (
-          <div className="bioCard">
-            <img src={profile.avatarUrl} alt="" />
-            <div>
-              <b>@{profile.login}</b>
-              <p>{profile.bio}</p>
-            </div>
-          </div>
-        )}
-        <div className="accessCard">
-          <p>Signed in as <b>{session.account}</b>. Choose the public profile for new designs.</p>
-          <form onSubmit={submit}>
+      <header className="identityBar">
+        {profile&&<img src={profile.avatarUrl} alt="" width="72" height="72"/>}
+        <div>
+          <div className="eyebrow">My profile</div>
+          <h1>{profile?.name||session.login||"My profile"}</h1>
+          {session.account&&<p>@{profile?.login||session.login} · Signed in as <b>{session.account}</b></p>}
+        </div>
+        {session.account&&<button className="btn-secondary" onClick={leave}>Sign out</button>}
+      </header>
+      {error && <p role="alert">{error}</p>}
+      <div className="profilePreferences">
+        <section className="accessCard">
+          <div><h2>Profile settings</h2><p>Choose the GitHub profile and goal for new designs.</p></div>
+          <form onSubmit={submit} onChange={()=>confirmSave(false)}>
                 <label>
                   Public GitHub username
                   <input
@@ -135,19 +136,16 @@ export function Account() {
                     <option value="win-clients">Win clients</option>
                   </select>
                 </label>
-            {error && <p role="alert">{error}</p>}
+
             <button className="btn-primary" disabled={busy}>
               {busy?"Saving…":"Save changes"}
             </button>
           </form>
-          {(profile || session.account) && (
-            <button onClick={leave}>
-              Sign out
-            </button>
-          )}
-        </div>
+          {saved&&<p role="status">Settings saved</p>}
+        </section>
+        <WorkspaceShelf />
       </div>
-      <div>
+      <div className="profileWork">
         {profile && (
           <section className="accessCard">
             <h2>GitHub activity</h2>
@@ -189,10 +187,10 @@ export function Account() {
           </section>
         )}
         {session.account && (
-          <section className="accessCard">
-            <h2>Account drafts</h2>
+          <section className="accessCard savedWork">
+            <h2>Saved drafts</h2>
             {!session.drafts?.length && (
-              <p>Choose Save draft in either editor to keep a copy here.</p>
+              <p>Choose Save draft in either studio to reopen your work on any device with this account.</p>
             )}
             {session.drafts?.map((d) => (
               <Link
@@ -210,7 +208,6 @@ export function Account() {
             ))}
           </section>
         )}
-        <WorkspaceShelf />
       </div>
     </div>
   );

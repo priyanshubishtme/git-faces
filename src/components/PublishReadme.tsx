@@ -1,6 +1,6 @@
 "use client";
 import {useAccess} from "./Access"
-import { portable } from "@/lib/portable";
+import { portable,exportCode } from "@/lib/portable";
 import { useRef, useState } from "react";
 import { Github, Download, X } from "lucide-react";
 
@@ -15,6 +15,7 @@ export function PublishReadme({
   label?:string;
 }) {
   const {session,ask}=useAccess()
+  const [copied,markCopied]=useState(false)
   const dialog = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState({
     count: 0,
@@ -26,6 +27,7 @@ export function PublishReadme({
     reviewExport()
   }
   function reviewExport(){
+    markCopied(false)
     const preview = portable(markdown, location.origin);
     setReview({
       count: preview.files.size,
@@ -89,6 +91,15 @@ export function PublishReadme({
             <X size={20} />
           </button>
         </div>
+        <section className="liveCopy">
+          <b>Live images on GitHub</b>
+          <p>Paste once into README.md. The graphics refresh from public GitHub data when viewed. Text stays as copied.</p>
+          <button className="btn-primary" type="button" onClick={async()=>{
+            const code=exportCode(markdown,location.origin)
+            try{await navigator.clipboard.writeText(code);markCopied(true)}catch{window.prompt("Copy Markdown",code)}
+          }}>{copied?"Copied ✓":"Copy live README"}</button>
+        </section>
+        <details className="zipSteps"><summary>Optional ZIP setup and files</summary>
         <label className="daily"><input type="checkbox" checked={daily} onChange={e=>auto(e.target.checked)}/><span><strong>Update daily with GitHub Actions</strong><br/>Refresh GitFaces artwork and generated statistics in your repository. No personal key or GitFaces hosting required.</span></label>
         <div className="mt-4 text-sm">
           <strong>Review your export</strong>
@@ -112,6 +123,7 @@ export function PublishReadme({
         <li>When ready, add the contents to the root of <b>{username}/{username}</b> on the default branch. {daily&&"Include the hidden .github folder."}</li>
         <li>{daily?"Allow Actions to write repository contents. The workflow checks daily at 04:17 UTC and commits changed files. Run Refresh GitFaces manually for an immediate check.":"This export is a snapshot. Export again to refresh it."}</li>
         </ol>
+        </details>
         {error && (
           <p role="alert">
             Could not download artwork. Check your connection and try again.

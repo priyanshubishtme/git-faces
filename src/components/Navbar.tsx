@@ -17,7 +17,7 @@ const items = [
   ["GitHub Wrapped", "/tools/github-wrapped"],
   ["Developer avatars", "/tools/avatars"],
   ["README agent", "/tools/readme-agent"],
-  ["README guide", "/learn/readme-tutorial"],["Portfolio guide","/learn/portfolio-tutorial"],
+
 ];
 export function Brand() {
   return (
@@ -97,7 +97,7 @@ export function Navbar() {
           <nav className={menu ? "links expanded" : "links"}>
             <div className="tools templateMenu">
               <button aria-label="Template options" aria-expanded={templates} onClick={()=>{setTools(false);setTemplates(!templates)}}>Templates <ChevronDown size={15}/></button>
-              {templates&&<div className="dropdown"><Link href={destination("/templates")}>README designs</Link><Link href={destination("/inspiration")}>Inspiration ↗</Link></div>}
+              {templates&&<div className="dropdown"><Link href={destination("/templates")}>README designs</Link><Link href={destination("/inspiration")}>Inspiration ↗</Link><Link href="/learn/readme-tutorial">README guide</Link></div>}
             </div>
             {links.slice(1,3)}
             <Link className="profileLink" href="/signin">

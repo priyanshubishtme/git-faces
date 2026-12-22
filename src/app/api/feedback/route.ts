@@ -11,10 +11,10 @@ export async function POST(req: Request) {
   if (!result.success)
     return Response.json({ error: "Invalid feedback" }, { status: 400 });
   try {
-    if (!limit("feedback", 100))
+    if (!await limit("feedback", 100))
       return Response.json({ error: "Try again later" }, { status: 429 });
     const id = randomUUID();
-    db()
+    await db()
       .prepare("INSERT INTO feedback VALUES(?,?,?,?)")
       .run(id, result.data.message, result.data.page || "/", Date.now());
     return Response.json({ ok: true, id });

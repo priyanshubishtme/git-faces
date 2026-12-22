@@ -26,13 +26,13 @@ The development server defaults to http://localhost:3000. For production preview
 
 Open /inspiration to search 58 references. Each of the 12 developer profile examples opens an editable GitFaces composition. External portfolios link to related GitFaces designs. The references are credited separately from the artwork. No third-party profile text is imported by those links.
 
-Open /tools/stats to choose a username, a card and a palette. On a public HTTPS installation, copied Markdown loads the original images from that installation. Local copies use a Capsule Render banner with the public username and a snapshot of the selected metrics. For the exact artwork and daily updates, extract the ZIP and commit README.md, gitfaces/ and .github/workflows/ together. To try the API locally, request `/api/widget/overview/priyanshubishtme.svg?theme=tokyonight`. Use `repo` on a pin to select a repository returned in the profile or `text` for a typing card. Invalid widget names or themes return 400, a missing pin returns 404 and an unavailable profile returns 503. Stars sum all public repositories. Language share counts repositories with a primary language, including forks. It does not measure bytes of code. Cards show up to six languages.
+Open /tools/stats to choose a username, a card and a palette. Copied Markdown uses the public GitFaces SVG service. The same template and widget renderers power the preview and live artwork. GitHub may cache images. Markdown text stays as copied. For the exact artwork and daily updates, extract the ZIP and commit README.md, gitfaces/ and .github/workflows/ together. To try the API locally, request `/api/widget/overview/priyanshubishtme.svg?theme=tokyonight`. Use `repo` on a pin to select a repository returned in the profile or `text` for a typing card. Invalid widget names or themes return 400, a missing pin returns 404 and an unavailable profile returns 503. Stars sum all public repositories. Language share counts repositories with a primary language, including forks. It does not measure bytes of code. Cards show up to six languages.
 
 The 74 solid and transparent palettes are adapted from [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats/blob/d650a91e4535387e8d9c67a90e8dbaa557d29ed4/themes/index.js) under its [MIT license](LICENSE-stats.txt). GitFaces generates the cards locally without sending requests to the hosted stats service.
 
 ## Data and deployment
 
-Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Feedback and voluntary ratings are stored in SQLite across restarts. The app requires a Node.js server for the API routes. The exported portfolio is static.
+Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Accounts, sessions, drafts and feedback use Postgres when DATABASE_URL is configured. Otherwise they use local SQLite. Switching stores does not migrate existing data. Bookmarks and saved layout presets stay in the browser. The app requires a Node.js server for the API routes. The exported portfolio is static.
 
 ## Preview and sign in
 
@@ -87,3 +87,9 @@ npm run test:browser
 ```
 
 Start the production preview before the browser test. Set GITFACES_URL to test a different local address. The browser suite reads public GitHub data and mocks the paid AI call and downloads files without changing any GitHub repository.
+
+## Live images and database setup
+
+Set a pooled Neon connection string as DATABASE_URL in .env.local and run `node --env-file=.env.local db/setup.mjs` once. Keep credentials out of client variables. The app uses its own account authentication.
+
+Build with `node svg-api/build.mjs`, then deploy the public image function with `neon functions deploy svg --project-id YOUR_PROJECT_ID --src .gitfaces-cache/svg --no-bundle` on a project with the schema installed. Set NEXT_PUBLIC_SVG_ORIGIN before building Next.js to change the renderer host. Copied URLs include the public username, design choices and any custom typing text. No account credentials are needed to view images. The service caches profiles for an hour and can reuse the last successful snapshot on a GitHub outage. Free-tier quotas apply.

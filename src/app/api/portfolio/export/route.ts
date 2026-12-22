@@ -33,7 +33,7 @@ const ExportBodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const denial=requireAccount(request)
+  const denial=await requireAccount(request)
   if(denial)return denial
 
   try {

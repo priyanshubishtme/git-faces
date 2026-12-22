@@ -1,5 +1,5 @@
 "use client";
-import {exportCode,needsFallback} from "@/lib/portable"
+import {exportCode,svgOrigin} from "@/lib/portable"
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, Download, ArrowUpRight } from "lucide-react";
@@ -72,7 +72,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   }
   const url = endpoint(id);
   const md = `<img src="${origin + url}" alt="${cards[id][0]} for @${user}" />`;
-  const local = exportCode('<p align="center">'+md+"</p>",origin,profile);
+  const local = exportCode('<p align="center">'+md+"</p>",origin);
   async function inspectSvg(){
     try{
       const res=await fetch(url)
@@ -161,9 +161,10 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
                 Download SVG
               </a>
             )}
+            <button className="btn-primary" onClick={() => copy(svgOrigin+url)}>{copied===svgOrigin+url?"Link copied":"Share live image"}</button>
             <button className="btn-secondary" onClick={() => copy(local)}>
               <Copy size={16} />
-              {copied === local ? "Copied" : "Copy Markdown"}
+              {copied === local ? "Copied" : "Add to README"}
             </button>
             <button className="btn-secondary" onClick={inspectSvg}>{copied&&copied===svgCode?"Copied":"Copy SVG code"}</button>
             <PublishReadme username={user} markdown={md} label="Export ZIP" />
@@ -178,21 +179,21 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             <b>README.md</b>
             <code>{local}</code>
             <p>
-              {needsFallback(origin)?"Copy gives a text snapshot. Export ZIP for the original graphic and daily refresh.":"The image updates from this site. Export ZIP to host it yourself."}
+              Paste into README.md for automatic updates. You can also share the image directly.
             </p>
             <details>
               <summary>Inspect SVG API</summary>
-              <code>GET {origin + url}</code>
+              <code>GET {svgOrigin + url}</code>
               <div className="flex gap-4">
                 <a href={url} target="_blank" rel="noreferrer">
                   View SVG ↗
                 </a>
-                <button onClick={() => copy(origin + url)}>
-                  {copied === origin + url ? "Copied" : "Copy URL"}
+                <button onClick={() => copy(svgOrigin + url)}>
+                  {copied === svgOrigin + url ? "Copied" : "Copy URL"}
                 </button>
               </div>
               <p>
-                Returns image/svg+xml. Local URLs only work on this machine.
+                Returns image/svg+xml. Share this HTTPS address to embed the live image.
                 GitHub data is cached for an hour. Languages count public repositories by primary language. Activity comes from GitHub’s calendar.
               </p>
             </details>

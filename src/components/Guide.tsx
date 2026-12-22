@@ -5,7 +5,7 @@ import {ArrowRight,ArrowLeft} from "lucide-react"
 const readme=[
  ["design","Choose your banner","Open Templates and enter a public GitHub username. Search for a design or filter by style. Choose a banner to see your own profile and repositories. Select Use template and sign in or create a free account to customize it.","/templates","Open templates"],
  ["edit","Customize the README","In Custom Studio, open Skills. Checked chips appear in your README. Use Text & links for your introduction, then drag the section cards in Page order. Switch to Code to inspect the Markdown.","/builder","Open Custom Studio"],
- ["export","Keep the stats current","Choose Export README with daily updates on. Extract the ZIP and review README.md, gitfaces and .github/workflows/gitfaces.yml. Add all three to the default branch of your public username/username repository. Allow Actions to write contents. Run Refresh GitFaces once to check the setup.","/tools/stats","Explore components"]
+ ["export","Keep the stats current","Choose Export README, then Copy live README. Paste into README.md in your public username/username repository. The images refresh automatically. For changing project text or self-hosted artwork, use the optional ZIP and GitHub Actions.","/tools/stats","Explore components"]
 ]
 const portfolio=[
  ["site","See the full website","Choose a portfolio design and select Full website. Scroll through its projects and language sections. Close the preview and select Use template. Sign in to customize it.","/portfolio","Browse portfolios"],

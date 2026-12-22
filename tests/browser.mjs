@@ -93,6 +93,11 @@ try {
   await modal.locator("[name=password]").fill(password)
   await modal.locator("form button").click()
   await modal.waitFor({state:"hidden"})
+  await page.setViewportSize({width:320,height:640})
+  const setup=page.locator("dialog.publish[open] summary")
+  await setup.click()
+  await setup.click()
+  await page.setViewportSize({width:1440,height:950})
   const zip = await download("Download ZIP");
   assert.ok(zip.file(".github/workflows/gitfaces.yml"))
   assert.ok(zip.file("gitfaces/refresh.mjs"))
@@ -199,7 +204,10 @@ try {
   await page.getByLabel("Headline style").selectOption("mono")
   await page.getByLabel("Motion",{exact:true}).uncheck()
   await page.locator(".styleKit div input").first().check()
-  await page.getByLabel("Project layout").selectOption("spotlight")
+  await page.locator(".quickLooks").getByRole("button",{name:"List"}).click()
+  const layoutPicker = page.getByRole("combobox",{name:/Project layout/})
+  assert.equal(await layoutPicker.inputValue(),"rows")
+  await layoutPicker.selectOption("spotlight")
   await page.getByLabel("Display name").fill("Studio <Build>")
   await page.getByLabel("GitHub button text").fill("Browse my code")
   await page.getByLabel("Projects heading").fill("Recent experiments")
@@ -305,8 +313,15 @@ try {
   );
 } finally {
   await browser.close();
+  if((await import("node:fs")).existsSync(".env.local")) process.loadEnvFile(".env.local")
+  if(process.env.DATABASE_URL){
+    const {neon}=await import("@neondatabase/serverless")
+    const sql=neon(process.env.DATABASE_URL)
+    await sql.query("DELETE FROM users WHERE account=$1",[testAccount])
+  }else{
   const db=new DatabaseSync(join(process.env.GITFACES_DATA_DIR||".gitfaces-cache","workspace.sqlite"),{readOnly:false})
   db.exec("PRAGMA foreign_keys=ON")
   db.prepare("DELETE FROM users WHERE account=?").run(testAccount)
   db.close()
+  }
 }

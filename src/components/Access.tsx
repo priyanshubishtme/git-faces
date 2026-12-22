@@ -72,7 +72,8 @@ export function Access({ children }: { children: ReactNode }) {
       const a = (e.target as Element)?.closest?.("a");
       if (
         !a ||
-        session?.account ||
+        !session ||
+        session.account ||
         e.defaultPrevented ||
         e.metaKey ||
         e.ctrlKey
@@ -96,7 +97,7 @@ export function Access({ children }: { children: ReactNode }) {
     }
     document.addEventListener("click", intercept, true);
     return () => document.removeEventListener("click", intercept, true);
-  }, [session?.account, router]);
+  }, [session, router]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);

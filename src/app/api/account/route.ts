@@ -26,10 +26,10 @@ const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 function cookie(req: NextRequest) {
   return digest(req.cookies.get("gf_session")?.value || "");
 }
-function user(req: NextRequest) {
-  return db()
+async function user(req: NextRequest) {
+  return await db()
     .prepare(
-      "SELECT users.id,account,login,goal FROM users JOIN sessions ON users.id=sessions.user WHERE token=? AND expires>?",
+      "SELECT users.id,account,login,goal FROM users JOIN sessions ON users.id=sessions.\"user\" WHERE token=? AND expires>?",
     )
     .get(cookie(req), Date.now());
 }
@@ -55,14 +55,14 @@ function key(password: string, salt: string) {
 }
 export async function GET(req: NextRequest) {
   try {
-    const current = user(req);
+    const current = await user(req);
     if (!current) return reply({ account: null });
-    const drafts = db()
+    const drafts = (await db()
       .prepare(
-        "SELECT kind,login,content,modified FROM drafts WHERE user=? ORDER BY modified DESC",
+        "SELECT kind,login,content,modified FROM drafts WHERE \"user\"=? ORDER BY modified DESC",
       )
-      .all(current.id)
-      .map((r) => ({ ...r, content: JSON.parse(String(r.content)) }));
+      .all(current.id))
+      .map((r) => ({ ...r, modified:Number(r.modified), content: JSON.parse(String(r.content)) }));
     return reply({
       account: current.account,
       login: current.login,
@@ -86,18 +86,18 @@ export async function POST(req: NextRequest) {
       path: "/",
     };
     if (data.action === "logout") {
-      db().prepare("DELETE FROM sessions WHERE token=?").run(cookie(req));
+      await db().prepare("DELETE FROM sessions WHERE token=?").run(cookie(req));
       const response = reply({ ok: true });
       response.cookies.set("gf_session", "", { ...options, maxAge: 0 });
       return response;
     }
     if (data.action === "save" || data.action === "profile") {
-      const current = user(req);
+      const current = await user(req);
       if (!current)
         return error("Sign in to save changes to this account.", 401);
       if (data.action === "profile") {
         const settings = profile.parse(data);
-        db()
+        await db()
           .prepare("UPDATE users SET login=?,goal=? WHERE id=?")
           .run(settings.login, settings.goal, current.id);
       } else {
@@ -109,10 +109,10 @@ export async function POST(req: NextRequest) {
           )
         )
           return error("Remove credentials from drafts.");
-        if (!limit("draft:" + current.id, 100))
+        if (!await limit("draft:" + current.id, 100))
           return error("Save limit reached. Try later.", 429);
-        db()
-          .prepare("INSERT OR REPLACE INTO drafts VALUES(?,?,?,?,?)")
+        await db()
+          .prepare("INSERT INTO drafts VALUES(?,?,?,?,?) ON CONFLICT(\"user\",kind,login) DO UPDATE SET content=excluded.content,modified=excluded.modified")
           .run(
             current.id,
             d.kind,
@@ -131,11 +131,11 @@ export async function POST(req: NextRequest) {
     const { account, password, login, goal, action } = input.data;
     if (
       active >= 2 ||
-      !limit("account:" + account, 15) ||
-      !limit("authentication", 120)
+      !await limit("account:" + account, 15) ||
+      !await limit("authentication", 120)
     )
       return error("Too many requests. Try again later.", 429);
-    const row = db()
+    const row = await db()
       .prepare("SELECT * FROM users WHERE account=?")
       .get(account);
     const salt = String(row?.salt || randomBytes(16).toString("hex"));
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
     }
     if (action === "register") {
       if (row) return error("That account name is unavailable.", 409);
-      db()
+      await db()
         .prepare(
           "INSERT INTO users(account,salt,hash,login,goal) VALUES(?,?,?,?,?)",
         )
@@ -158,14 +158,14 @@ export async function POST(req: NextRequest) {
       !timingSafeEqual(hash, Buffer.from(String(row.hash), "hex"))
     )
       return error("Check your GitFaces account name and password.", 401);
-    const id = db()
+    const id = (await db()
       .prepare("SELECT id FROM users WHERE account=?")
-      .get(account)!.id;
+      .get(account)).id;
     const token = randomBytes(32).toString("hex");
-    db()
+    await db()
       .prepare("DELETE FROM sessions WHERE expires<=? OR token=?")
       .run(Date.now(), cookie(req));
-    db()
+    await db()
       .prepare("INSERT INTO sessions VALUES(?,?,?)")
       .run(digest(token), id, Date.now() + 604800000);
     const response = reply({

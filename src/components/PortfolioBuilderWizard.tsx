@@ -13,7 +13,7 @@ import {
   Tablet,
 } from "lucide-react";
 import { buildStaticPortfolioHtml,rewriteCopyByToneAndGoal } from "@/lib/portfolio-generator";
-import {FullSite} from "./PortfolioView"
+import {FullSite,SiteFrame} from "./PortfolioView"
 import {StudioMode,PortfolioPicker} from "./VisualPicker"
 import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { getPortfolioSkin, PORTFOLIO_SKINS } from "@/lib/skin-catalog";
@@ -72,6 +72,8 @@ function Workbench({data,customize,
   const [centered,setCentered]=useState(false)
   const [hideArt,setHideArt]=useState(false)
   const [contact,email]=useState("")
+  const [projectFilter,filterProjects]=useState("")
+  const [visibleCount,showCount]=useState(5)
   const [projects,selectProjects]=useState<string[]>([])
   const [goal, setGoal] = useState<Goal>(()=>{try{const g=localStorage.getItem("gf_goal");if(g==="open-source"||g==="win-clients")return g}catch{}return "get-hired"});
   const [tone, setTone] = useState<Tone>("premium");
@@ -98,7 +100,7 @@ function Workbench({data,customize,
     try {
       const res = await fetch(`/api/github/${encodeURIComponent(clean)}`);
       if (!res.ok) throw Error()
-      const next=await res.json();setProfile(next);selectProjects([]);describe({});email("");setCustomHeadline("");setCustomIntro("");syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
+      const next=await res.json();setProfile(next);selectProjects([]);describe({});email("");filterProjects("");showCount(5);setDisplayName("");setButtonText("");setProjectTitle("");setCentered(false);setHideArt(false);setCustomHeadline("");setCustomIntro("");syncProfile(next.login);setAvailability(next.location||"Developer Portfolio")
     } catch {
       setFailure("Could not load that GitHub profile. Check the name and try again.")
     } finally {
@@ -143,6 +145,7 @@ function Workbench({data,customize,
       ? "max-w-[680px]"
       : "max-w-full";
 
+  const matchingRepos=profile.repos.filter(r=>r.name.toLowerCase().includes(projectFilter.trim().toLowerCase()))
   const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects})
   return (
     <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
@@ -247,6 +250,7 @@ function Workbench({data,customize,
               </div>
 
               <div className="grid gap-2">
+                <div className="quickLooks" aria-label="Project layout">{(["grid","rows","spotlight"] as const).map((v,i)=><button type="button" key={v} aria-pressed={projectLayout===v} onClick={()=>{arrange(v);setShowRepos(true)}}><span data-mode={v}><i/><i/><i/><i/></span>{["Cards","List","Spotlight"][i]}</button>)}</div>
                 <details className="styleKit"><summary>Appearance & projects</summary>
                 <label>Display name<input maxLength={90} value={displayName} placeholder={profile.login} onChange={e=>setDisplayName(e.target.value)}/></label>
                 <label>GitHub button text<input maxLength={60} value={buttonText} placeholder={copy.ctaLabel} onChange={e=>setButtonText(e.target.value)}/></label>
@@ -262,9 +266,12 @@ function Workbench({data,customize,
                 <details className="projectCopy"><summary>Edit project descriptions</summary>
                 {(projects.length?projects.map(n=>profile.repos.find(r=>r.name===n)):profile.repos.slice(0,12)).map(r=>r&&<label key={r.name}>{r.name}<textarea rows={3} maxLength={320} placeholder={r.description||"Describe your project"} value={Object.hasOwn(descriptions,r.name)?descriptions[r.name]:""} onChange={e=>describe({...descriptions,[r.name]:e.target.value})}/></label>)}</details>
                 <label>Motion<input type="checkbox" checked={motion} onChange={e=>animate(e.target.checked)}/></label>
-                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([]);arrange("original");describe({});email("")}}>Reset appearance & projects</button>
+                <button type="button" onClick={()=>{setFont("original");animate(true);tint(undefined);selectProjects([]);arrange("original");describe({});email("");filterProjects("");showCount(5);setDisplayName("");setButtonText("");setProjectTitle("");setCentered(false);setHideArt(false)}}>Reset appearance & projects</button>
                 <p>Choose up to 12 projects in order. Leave empty for your top 12.</p>
-                <div>{profile.repos.map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===12&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
+                <input type="search" placeholder="Find a repository" aria-label="Find a repository" value={projectFilter} onChange={e=>{filterProjects(e.target.value);showCount(5)}}/>
+                <div>{matchingRepos.slice(0,visibleCount).map(r=><label key={r.name}>{r.name}<input type="checkbox" checked={projects.includes(r.name)} disabled={projects.length===12&&!projects.includes(r.name)} onChange={e=>{setShowRepos(true);selectProjects(e.target.checked?[...projects,r.name]:projects.filter(n=>n!==r.name))}}/></label>)}</div>
+                {!matchingRepos.length&&<p>No matching repositories</p>}
+                {matchingRepos.length>5&&<button type="button" onClick={()=>showCount(visibleCount>=matchingRepos.length?5:visibleCount+5)}>{visibleCount>=matchingRepos.length?"Show fewer":"Show more repositories"}</button>}
                 </details>
                 <span className="micro-label text-[var(--ink-mute)]">Writing tone</span>
                 <div className="flex flex-wrap gap-1.5">
@@ -424,11 +431,10 @@ function Workbench({data,customize,
           </div>
 
           <div className="flex justify-center bg-black/5 border border-[var(--hairline)] rounded-[4px] p-4 sm:p-6">
-            <iframe
-             sandbox="allow-popups allow-popups-to-escape-sandbox"
+            <SiteFrame
              title="Portfolio preview"
              className={`w-full ${widthClass} h-[680px] border border-hairline rounded-xl`}
-             key={templateSlug} srcDoc={html}
+             key={templateSlug} html={html}
             />
           </div>
         </section>
