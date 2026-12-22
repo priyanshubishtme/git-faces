@@ -79,6 +79,7 @@ function Workbench({data,customize,
   const [projects,selectProjects]=useState<string[]>([])
   const [goal, setGoal] = useState<Goal>(()=>{try{const g=localStorage.getItem("gf_goal");if(g==="open-source"||g==="win-clients")return g}catch{}return "get-hired"});
   const [tone, setTone] = useState<Tone>("premium");
+  const [previewOnly, preview] = useState(false);
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "phone">("desktop");
   const [customHeadline, setCustomHeadline] = useState("");
   const [customIntro, setCustomIntro] = useState("");
@@ -148,10 +149,10 @@ function Workbench({data,customize,
   const matchingRepos=profile.repos.filter(r=>r.name.toLowerCase().includes(projectFilter.trim().toLowerCase()))
   const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects})
   return (
-    <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
+    <div data-preview={previewOnly} className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
       {failure&&<p role="alert">{failure}</p>}
       
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
+      <div className="portfolioHeader flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--hairline)]">
         <div>
           <div className="portfolioBar">
             <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
@@ -162,15 +163,18 @@ function Workbench({data,customize,
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="portfolioActions flex flex-wrap items-center gap-2 sm:gap-3">
         <DraftButton kind="portfolio" login={profile.login} content={snapshot} restore={restoreDraft}/>
+        <button className="previewSwitch" type="button" aria-pressed={previewOnly} onClick={() => preview(!previewOnly)}>
+          <Monitor size={16}/>{previewOnly ? "Edit portfolio" : "Preview"}
+        </button>
         <ol className="steps flex items-center gap-2 overflow-x-auto">
           {STEPS.map((s) => (
             <li key={s.id}>
               <button
                 type="button"
                 aria-current={step===s.id?"step":undefined} data-done={step>s.id}
-                onClick={() => setStep(s.id)}
+                onClick={() => {preview(false);setStep(s.id)}}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] border text-[12px] font-mono uppercase tracking-[0.05em] cursor-pointer whitespace-nowrap ${
                   step === s.id
                     ? "bg-[var(--ink)] text-white border-[var(--ink)]"
@@ -190,7 +194,7 @@ function Workbench({data,customize,
       </div>
 
       {/* Main split */}
-      <div className="grid lg:grid-cols-[360px_1fr] gap-6 pt-6 items-start">
+      <div className="portfolioWorkspace grid lg:grid-cols-[360px_1fr] gap-6 pt-6 items-start">
         {/* Left control column */}
         <aside className="hairline-card p-5 grid gap-5">
           {step === 1 && (
@@ -398,7 +402,7 @@ function Workbench({data,customize,
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => setViewport(v.id)}
+                  aria-pressed={viewport===v.id} onClick={() => setViewport(v.id)}
                   aria-label={`${v.label} preview`}
                   className={`p-1.5 cursor-pointer ${
                     viewport === v.id ? "bg-[var(--ink)] text-white" : "text-[var(--ink-mute)] hover:text-[var(--ink)]"

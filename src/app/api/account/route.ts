@@ -60,6 +60,8 @@ export async function GET(req: NextRequest) {
   try {
     const current = await user(req);
     if (!current) return reply({ account: null });
+    if (req.nextUrl.searchParams.get("view") === "identity")
+      return reply({account:current.account,login:current.login,goal:current.goal});
     const drafts = (await db()
       .prepare(
         "SELECT kind,login,content,modified FROM drafts WHERE \"user\"=? ORDER BY modified DESC",

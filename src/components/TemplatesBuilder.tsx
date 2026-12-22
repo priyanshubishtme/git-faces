@@ -83,6 +83,7 @@ export function TemplatesBuilder({
   const remembered=useProfileName()
   const [profile,set]=useState<ProfileData>()
   const [entered,change]=useState("")
+  const [attempt,retry]=useState(0)
   const [error,fail]=useState("")
   const {session:viewer}=useAccess()
   const name=viewer?.login||entered||initialUsername||remembered
@@ -96,8 +97,8 @@ export function TemplatesBuilder({
       if(!abort.signal.aborted)set(data)
     }).catch(e=>{if(!abort.signal.aborted)fail(e.message)})
     return ()=>abort.abort()
-  },[name])
-  if(error)return <div className="accessLanding wrap"><p role="alert">{error}</p><button className="btn-primary" onClick={()=>change("octocat")}>Open demo</button><a href="/">Try another username</a></div>
+  },[name,attempt])
+  if(error)return <div className="accessLanding wrap"><p role="alert">{error}</p><button className="btn-primary" onClick={()=>retry(n=>n+1)}>Retry</button>{viewer?.account?<a href="/signin">Check your linked profile</a>:<button className="btn-secondary" onClick={()=>{change("octocat");retry(n=>n+1)}}>Open demo</button>}</div>
   if(!profile)return <div className="accessLanding wrap" role="status">Loading public GitHub projects…</div>
   return <Workbench key={slug} profile={profile} demo={!name||profile.login.toLowerCase()!==name.toLowerCase()} load={change} initial={slug}/>
 }

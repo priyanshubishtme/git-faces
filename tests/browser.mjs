@@ -300,12 +300,19 @@ try {
   ]) {
     const res = await page.goto(url);
     assert.ok(res.ok(), url);
-    if (url.startsWith("/portfolio/builder"))
+    if (url.startsWith("/portfolio/builder")) {
+      const toggle = page.locator(".previewSwitch");
+      await toggle.click();
+      await page.locator(".siteStage").waitFor();
+      assert.equal(await page.locator(".portfolioWorkspace>aside").isVisible(),false);
+      await toggle.click();
+      await page.locator(".portfolioWorkspace>aside").waitFor();
       assert.ok(
         await page
           .locator(".steps")
           .evaluate((e) => e.scrollWidth <= e.clientWidth),
       );
+    }
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -76,10 +76,13 @@ export function ImportPanel({
             onChange={(e) => {setRepo(e.target.value);options([]);ref("")}}
           />
         </label>
+        <details className="branchOptions">
+        <summary>{branch ? "Branch · " + branch : "Use a different branch or tag"}</summary>
         <button type="button" className="btn-secondary" disabled={busy||!repo.trim()} onClick={listBranches}>Fetch branches</button>
         {branches.length>0&&<label>Public branches<select value={branches.includes(branch)?branch:""} onChange={e=>ref(e.target.value)}><option value="">Default branch</option>{branches.map(b=><option key={b}>{b}</option>)}</select></label>}
         <label>Branch or tag (optional)<input placeholder="Default branch" value={branch} onChange={e=>ref(e.target.value)}/></label>
-        <button className="btn-secondary" disabled={busy}>
+        </details>
+        <button className="btn-primary" disabled={busy}>
           {busy ? "Loading…" : "Load README"}
         </button>
       </form>

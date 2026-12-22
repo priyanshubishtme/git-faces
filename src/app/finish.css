@@ -412,3 +412,35 @@ body:has(.portfolioDesk) .topbar,body:has(.portfolioDesk)>footer{display:none}
 .portfolioDesk h1{font-size:16px;margin-top:10px}
 .portfolioDesk .steps button[aria-current=step],.desk .editor .rail button[aria-pressed=true]{background:#225ccd;color:white;border-color:#225ccd}
 @media(max-width:540px){.portfolioDesk .portfolioBar{gap:7px}.portfolioDesk .portfolioBar .brand{font-size:0;gap:0}}
+
+.authSpinner{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.authSpinner{animation:loginSpin .7s linear infinite}}
+@keyframes loginSpin{to{transform:rotate(360deg)}}
+.branchOptions summary{cursor:pointer;font-size:13px;padding-block:8px}
+.branchOptions[open]{display:grid;gap:10px}
+.portfolioDesk .previewSwitch{display:none}
+.portfolioDesk .siteStage button[aria-pressed=true]{background:#235dcc;color:white}
+@media(max-width:1023px){
+ body .portfolioDesk{padding:12px}
+ .portfolioDesk>.flex{align-items:stretch;flex-direction:column;gap:12px;padding-bottom:12px}
+ .portfolioDesk .portfolioBar{gap:12px}
+ .portfolioDesk .portfolioBar>:last-child{margin-left:auto}
+ .portfolioDesk .portfolioActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .portfolioDesk .portfolioActions :is(.saveRemote,.previewSwitch){display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:10px;font-size:13px;gap:6px}
+ .portfolioDesk .previewSwitch{background:#225ccd;color:white}
+ .portfolioDesk .portfolioActions .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-column:1/-1;width:100%;gap:4px}
+ .portfolioDesk .portfolioActions .steps button{width:100%;padding:6px 2px;font:500 clamp(11px,3.1vw,14px) var(--font-sans,sans-serif);text-transform:none;letter-spacing:0;justify-content:center}
+ .portfolioDesk .portfolioWorkspace{padding-top:12px}
+ .portfolioDesk[data-preview=false] .siteStage,.portfolioDesk[data-preview=true] .portfolioWorkspace>aside{display:none}
+ .portfolioDesk .siteStage>div:last-child{padding:0}
+ .portfolioDesk .portfolioWorkspace>aside{padding:14px}
+}
+
+@media(max-width:1023px){
+ .portfolioDesk[data-preview=true] .portfolioHeader{position:sticky;top:0;z-index:3;background:var(--panel-bg);padding:10px;border-radius:12px}
+ .portfolioDesk[data-preview=true] .portfolioHeader>div:first-child,.portfolioDesk[data-preview=true] .portfolioActions .steps{display:none}
+}
+@media(max-width:710px){
+ .portfolioDesk .siteStage>div:first-child>div:last-child:has(button[aria-label="Desktop preview"]){display:none}
+}
+@media(max-width:760px){.desk .deskHead .studioIdentity{display:block;min-height:0;line-height:38px;font-size:clamp(11px,3.5vw,14px);letter-spacing:-.02em}}

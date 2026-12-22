@@ -16,9 +16,9 @@ type Session = {
   goal?: string;
   drafts?: Draft[];
 };
-export async function account(data?: unknown): Promise<Session> {
+export async function account(data?: unknown, identityOnly = false): Promise<Session> {
   const r = await fetch(
-    "/api/account",
+    identityOnly && !data ? "/api/account?view=identity" : "/api/account",
     data
       ? {
           method: "POST",
@@ -255,11 +255,12 @@ export function DraftButton({
   const initial = useRef(restore);
   useEffect(() => {
     let alive = true;
-    account()
+    const resume = new URLSearchParams(location.search).get("resume") === "1";
+    account(undefined, !resume)
       .then((data) => {
         if (!alive || !data.account) return;
         show(true);
-        if (new URLSearchParams(location.search).get("resume") === "1") {
+        if (resume) {
           const draft = data.drafts?.find(
             (d) =>
               d.kind === kind &&
@@ -278,6 +279,7 @@ export function DraftButton({
       alive = false;
     };
   }, [kind, login]);
+  const [saving, setSaving] = useState(false);
   const save = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!active) return;
@@ -293,19 +295,21 @@ export function DraftButton({
   return (
     <button
       type="button"
-      className="saveRemote" ref={save} aria-keyshortcuts="Control+s Meta+s"
+      className="saveRemote" disabled={saving} ref={save} aria-keyshortcuts="Control+s Meta+s"
       title="Ctrl/⌘ + S · Save to My profile → Drafts. Replaces the previous draft for this username."
       onClick={async () => {
         try {
+          setSaving(true);
           await account({ action: "save", kind, login, content });
           set("Saved");
         } catch (err) {
           set(err instanceof Error && err.message ? err.message : "Save failed");
         }
+        setSaving(false);
         setTimeout(() => set(""), 2600);
       }}
     >
-      {notice || "Save draft"}
+      {saving ? "Saving…" : notice || "Save draft"}
     </button>
   );
 }

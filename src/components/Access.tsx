@@ -27,6 +27,7 @@ export function Access({ children }: { children: ReactNode }) {
   const [mode, change] = useState<Mode>("login");
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
+  const checks = useRef(0);
   const [accountName, setAccountName] = useState("");
   const [githubLogin, setGithubLogin] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -46,10 +47,11 @@ export function Access({ children }: { children: ReactNode }) {
     let alive = true;
     async function check() {
       try {
-        const info = await account();
-        if (alive) set({ account: info.account, login: info.login });
+        const id = ++checks.current;
+        const info = await account(undefined, true);
+        if (alive && id === checks.current) set({ account: info.account, login: info.login });
       } catch {
-        if (alive) set({ account: null });
+        if (alive) set(previous => previous ?? { account: null });
       }
     }
     check();
@@ -103,6 +105,7 @@ export function Access({ children }: { children: ReactNode }) {
   }, [session, router]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const f = new FormData(e.currentTarget);
     wait(true);
     fail("");
@@ -132,6 +135,7 @@ export function Access({ children }: { children: ReactNode }) {
       try {
         localStorage.setItem("gf_goal", result.goal || "open-source");
       } catch {}
+      ++checks.current;
       set(result);
       dialog.current?.close();
       const follow = after.current;
@@ -223,7 +227,7 @@ export function Access({ children }: { children: ReactNode }) {
             </button>
           ))}
         </div>
-        <form onSubmit={submit}>
+        <form aria-busy={busy} onSubmit={submit}>
           <label>
             GitFaces username
             <input
@@ -267,11 +271,11 @@ export function Access({ children }: { children: ReactNode }) {
           {error && <p role="alert">{error}</p>}
           <button className="btn-primary" disabled={busy}>
             {busy
-              ? "Please wait…"
+              ? register ? "Creating your account…" : "Signing in…"
               : register
                 ? "Create free account"
                 : "Continue"}{" "}
-            <ArrowRight size={16} />
+            {busy ? <span className="authSpinner" aria-hidden="true"/> : <ArrowRight size={16} />}
           </button>
         </form>
         <small>
