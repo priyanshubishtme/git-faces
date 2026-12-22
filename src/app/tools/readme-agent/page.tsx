@@ -15,6 +15,7 @@ export default function ReadmeAgentPage() {
   const [prompt, setPrompt] = useState("A minimal README with my projects and a workflow diagram");
   const [username, setUsername] = useState("");
   useEffect(()=>{try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
+  const [source,setSource]=useState<ProfileData>()
   const [output, setOutput] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -73,10 +74,10 @@ export default function ReadmeAgentPage() {
       layout: recipe(slug).layout,
     });
 
-    setOutput(md);
+    setSource(profile);setOutput(md);
   }
 
-  const code=typeof window==="undefined"?"":exportCode(output,location.origin)
+  const code=typeof window==="undefined"?"":source?exportCode(output,location.origin,source):""
   return (
     <div className="mx-auto max-w-[1040px] px-5 sm:px-8 pt-24 pb-20 grid gap-8">
       <div className="grid gap-2 border-b border-[var(--hairline)] pb-8">

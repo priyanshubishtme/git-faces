@@ -83,14 +83,26 @@ export function recipe(slug: string) {
         : "spectrum";
   const layout =
     type === "index" ? "list" : type === "signal" ? "table" : "cards";
+  // Choose a complementary pair of cards, keeping the gallery, Studio and export in sync.
+  const cards = /orbit|city|garden|alpine|mountain/.test(slug) ? ["heatmap","ring"]
+    : /terminal|grid|carbon/.test(slug) ? ["rhythm","languages"]
+    : /tape|pixel|playable/.test(slug) ? ["snake","streak"]
+    : /recruiter|showcase|signature/.test(slug) ? ["overview","pin"]
+    : /paper|editorial|journal/.test(slug) ? ["languages","pulse"]
+    : /afterglow|galaxy|night/.test(slug) ? ["ring","rhythm"]
+    : /red-shift|swiss/.test(slug) ? ["trophies","heatmap"]
+    : [["stats","pulse"],["ring","streak"],["overview","snake"],["trophies","languages"],
+       ["rhythm","pin"],["heatmap","stats"],["spotlight","ring"],["pulse","streak"]]
+      [Array.from(slug).reduce((n,ch)=>(n*31+ch.charCodeAt(0))%8,0)];
+  const [first,last] = cards;
   const sections =
     type === "city"
-      ? ["hero", "insight", "about", "repos"]
+      ? ["hero", "insight", "about", first, "repos", last]
       : type === "index"
-        ? ["hero", "about", "repos", "insight"]
+        ? ["hero", "about", first, "repos", "insight", last]
         : type === "signal"
-          ? ["hero", "insight", "repos", "languages"]
-          : ["hero", "about", "insight", "repos"];
+          ? ["hero", first, "repos", "insight", last]
+          : ["hero", "about", "insight", first, "repos", last];
   return { type, accent, layout, sections } as const;
 }
 const repeat = (n: number, f: (i: number) => string) =>

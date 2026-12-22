@@ -66,6 +66,11 @@ function Workbench({data,customize,
   const [motion,animate]=useState(true)
   const [projectLayout,arrange]=useState<"original"|"grid"|"rows"|"spotlight">("original")
   const [descriptions,describe]=useState<Record<string,string>>({})
+  const [displayName,setDisplayName]=useState("")
+  const [buttonText,setButtonText]=useState("")
+  const [projectTitle,setProjectTitle]=useState("")
+  const [centered,setCentered]=useState(false)
+  const [hideArt,setHideArt]=useState(false)
   const [contact,email]=useState("")
   const [projects,selectProjects]=useState<string[]>([])
   const [goal, setGoal] = useState<Goal>(()=>{try{const g=localStorage.getItem("gf_goal");if(g==="open-source"||g==="win-clients")return g}catch{}return "get-hired"});
@@ -113,7 +118,7 @@ function Workbench({data,customize,
           username: profile.login,
           slug: templateSlug,
           
-          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projectLayout,descriptions,contact,projects,
+          customHeadline,customIntro,availability,showRepos,showLanguages,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects,
           tone,
           goal,
         }),
@@ -138,7 +143,7 @@ function Workbench({data,customize,
       ? "max-w-[680px]"
       : "max-w-full";
 
-  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,projects})
+  const html=buildStaticPortfolioHtml({profile,slug:templateSlug,goal,tone,customHeadline,customIntro,availability,showLanguages,showRepos,showStats,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects})
   return (
     <div className="portfolioDesk mx-auto max-w-[1440px] px-5 sm:px-8 pt-8 pb-10">
       {failure&&<p role="alert">{failure}</p>}
@@ -150,9 +155,9 @@ function Workbench({data,customize,
             {activeSkin.name} <span className="text-base text-ink-mute tracking-normal inline-block">@{profile.login}</span>
           </h1>
         </div>
-        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
+        <DraftButton kind="portfolio" login={profile.login} content={{templateSlug,font,accentColor,motion,projectLayout,descriptions,contact,displayName,buttonText,projectTitle,centered,hideArt,projects,goal,tone,customHeadline,customIntro,availability,showStats,showRepos,showLanguages}} restore={content=>{
           const d=portfolio.parse(content)
-          setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
+          setDisplayName(d.displayName||"");setButtonText(d.buttonText||"");setProjectTitle(d.projectTitle||"");setCentered(!!d.centered);setHideArt(!!d.hideArt);setTemplateSlug(d.templateSlug);setFont(d.font);tint(d.accentColor);animate(d.motion);selectProjects(d.projects);arrange(d.projectLayout||"original");describe(d.descriptions||{});email(d.contact||"");setGoal(d.goal);setTone(d.tone);setCustomHeadline(d.customHeadline);setCustomIntro(d.customIntro);setAvailability(d.availability);setShowStats(d.showStats);setShowRepos(d.showRepos);setShowLanguages(d.showLanguages);setStep(2)
         }}/>
         <ol className="steps flex items-center gap-2 overflow-x-auto">
           {STEPS.map((s) => (
@@ -243,6 +248,11 @@ function Workbench({data,customize,
 
               <div className="grid gap-2">
                 <details className="styleKit"><summary>Appearance & projects</summary>
+                <label>Display name<input maxLength={90} value={displayName} placeholder={profile.login} onChange={e=>setDisplayName(e.target.value)}/></label>
+                <label>GitHub button text<input maxLength={60} value={buttonText} placeholder={copy.ctaLabel} onChange={e=>setButtonText(e.target.value)}/></label>
+                <label>Projects heading<input maxLength={80} value={projectTitle} placeholder="Selected work" onChange={e=>setProjectTitle(e.target.value)}/></label>
+                <label>Center introduction<input type="checkbox" checked={centered} onChange={e=>setCentered(e.target.checked)}/></label>
+                <label>Show artwork<input type="checkbox" checked={!hideArt} onChange={e=>setHideArt(!e.target.checked)}/></label>
                 <label>Headline style<select value={font} onChange={e=>setFont(e.target.value as typeof font)}>{["original","serif","mono","sans"].map(v=><option key={v}>{v}</option>)}</select></label>
                 <label>Accent color<input type="color" value={accentColor||activeSkin.accentHex} onChange={e=>tint(e.target.value)}/></label>
                 <label>Project layout<select value={projectLayout} onChange={e=>arrange(e.target.value as typeof projectLayout)}>

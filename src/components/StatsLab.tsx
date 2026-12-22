@@ -1,4 +1,5 @@
 "use client";
+import {exportCode,needsFallback} from "@/lib/portable"
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, Download, ArrowUpRight } from "lucide-react";
@@ -71,7 +72,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   }
   const url = endpoint(id);
   const md = `<img src="${origin + url}" alt="${cards[id][0]} for @${user}" />`;
-  const local = "![" + cards[id][0] + "](./" + id + ".svg)";
+  const local = exportCode('<p align="center">'+md+"</p>",origin,profile);
   async function inspectSvg(){
     try{
       const res=await fetch(url)
@@ -177,8 +178,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             <b>README.md</b>
             <code>{local}</code>
             <p>
-              Save <strong>{id}.svg</strong> beside README.md. This snapshot
-              works without a server. Download again to refresh the data.
+              {needsFallback(origin)?"Copy gives a text snapshot. Export ZIP for the original graphic and daily refresh.":"The image updates from this site. Export ZIP to host it yourself."}
             </p>
             <details>
               <summary>Inspect SVG API</summary>

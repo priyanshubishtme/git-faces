@@ -29,7 +29,7 @@ import {
   computeMatchScore,
 } from "@/lib/skin-catalog";
 import { buildReadmeMarkdown } from "@/lib/readme-markdown";
-import { exportCode } from "@/lib/portable";
+import { exportCode, needsFallback } from "@/lib/portable";
 import {
   ACCENT_TOKENS,
   PALETTE_LABELS,
@@ -54,6 +54,9 @@ const labels = {
   hero: "Banner",
   about: "About",
   insight: "Activity panel",
+  stats: "Stats", streak: "Streak", ring: "Language wheel", rhythm: "Weekly activity",
+  overview: "Dashboard", pin: "Repository pin", pulse: "Activity pulse",
+  trophies: "Milestones", spotlight: "Project cards",
   languages: "Languages",
   repos: "Projects",
   focus: "Currently building",
@@ -139,7 +142,7 @@ function Workbench({
     layout,
     selected,
   });
-  const code = exportCode(md, origin);
+  const code = exportCode(md, origin, profile);
   const studio =
     "/builder?" +
     new URLSearchParams({
@@ -568,6 +571,7 @@ function Workbench({
               {tab !== "Preview" && <pre>{code}</pre>}
             </div>
           </div>
+          {needsFallback(origin)&&<p className="text-xs px-3 py-1">Copy uses a Capsule Render banner and a stats snapshot. For this exact design and daily updates, export the ZIP.</p>}
           <div className="roomBottom">
             <button
               onClick={() =>
@@ -575,7 +579,7 @@ function Workbench({
                   try {
                     await navigator.clipboard.writeText(code);
                     report(
-                      "Markdown copied. Include the image files from the ZIP.",
+                      needsFallback(origin) ? "Copied a hosted banner and metric snapshot. Export ZIP for original artwork and daily updates." : "Copied Markdown with live SVG links.",
                     );
                   } catch {
                     window.prompt("Copy README", code);

@@ -6,7 +6,7 @@ import {recipe} from "@/lib/collections"
 import {focusSection,layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
 import {ProjectOptions} from "./ProjectOptions"
 import {ReadmePreview} from "./ReadmePreview"
-import {exportCode} from "@/lib/portable"
+import {exportCode,needsFallback} from "@/lib/portable"
 import { PublishReadme } from "./PublishReadme";
 
 import {ThemeSwitch} from "./ThemeSwitch"
@@ -129,7 +129,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
   const [autoDarkLight, setAutoDarkLight] = useState(false);
   const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"afterglow");
   const [blocks, setBlocks] = useState<BlockConfig[]>(()=>{
-    const ids=["hero","about","insight","repos","skills"]
+    const ids=[...recipe(heroSlug).sections,"skills"]
     return DEFAULT_BLOCKS.map(b=>({...b,enabled:ids.includes(b.id)})).sort((a,b)=>(a.enabled?ids.indexOf(a.id):100)-(b.enabled?ids.indexOf(b.id):100))
   });
   const [selectedSkills, setSelectedSkills] = useState<string[]>(()=>data.languages.map(l=>({JavaScript:"js",TypeScript:"ts",Python:"py"}[l.name]||l.name.toLowerCase())).filter(id=>SKILL_CHOICES.some(x=>x.id===id)));
@@ -392,7 +392,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
-  const code=exportCode(markdown,baseUrl)
+  const code=exportCode(markdown,baseUrl,profile)
   async function copyMd() {
     try {await navigator.clipboard.writeText(code)} catch {window.prompt("Copy your Markdown",code); return}
     setCopied(true);
@@ -610,10 +610,11 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
             <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
             <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
-            <button aria-label="Copy Markdown" title="Copy Markdown" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
+            <button aria-label="Copy Markdown" title={needsFallback(baseUrl)?"Copy hosted banner and stats snapshot. Export ZIP for exact artwork.":"Copy Markdown"} onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
           </div>
+          {copied&&needsFallback(baseUrl)&&<span role="status">Copied a hosted banner and stats snapshot. Export ZIP for the exact artwork.</span>}
           <div className="thin-scroll stageScroll" key={heroSlug}>
             <div className={tab==="both"?"paper sideCode":"paper"} style={{maxWidth:phone?375:tab==="both"?1450:950,zoom:zoom/100}}>
               {tab !== "code" && <ReadmePreview markdown={markdown}/>}{tab !== "preview" && (

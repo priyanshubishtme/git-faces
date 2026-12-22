@@ -40,7 +40,7 @@ export function buildReadmeMarkdown(params: {
   if(params.sections){
     const output:string[]=[]
     for(const section of params.sections){
-      if(section==="hero"||section==="insight"||section==="languages"||section==="snake"||section==="heatmap"||section==="stats"){
+      if(section==="hero"||section==="insight"||["languages","snake","heatmap","stats","ring","rhythm","overview","pin","pulse","streak","trophies","spotlight"].includes(section)){
        const path=section==="hero"?"skin/"+slug:section==="insight"?"skin/insight-"+recipe(slug).type:"widget/"+section
        const url=baseUrl+"/api/"+path+"/"+encodeURIComponent(profile.login)+".svg?palette="+palette+"&accent="+accent
        output.push('<p align="center">\n  <img width="100%" src="'+url+'" alt="'+escapeXml(profile.login+" "+(section==="hero"?"profile":section==="insight"?"GitHub activity":section))+'" />\n</p>')
