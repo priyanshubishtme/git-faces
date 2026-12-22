@@ -48,6 +48,8 @@ const sets: [string, string, string, PaletteId, AccentId, string][] = [
     "red",
     "Creative",
   ],
+  ["prism-steps","Prism Steps","Floating glass tiles, four weeks of activity and a language wheel.","jewel","cyan","Technical"],
+  ["coral-press","Coral Press","A kinetic sunburst, star rankings and a compact project index.","warm","red","Open source"],
 ];
 export const collections: ReadmeSkinMeta[] = sets.map(
   ([slug, name, description, previewTheme, , tag], i) => ({
@@ -78,13 +80,15 @@ export function recipe(slug: string) {
     ? "city"
     : /grid|terminal|tape|pixel|carbon|night/.test(slug)
       ? "signal"
-      : /paper|editorial|red-shift|journal|recruiter|index|swiss/.test(slug)
+      : /coral-press|paper|editorial|red-shift|journal|recruiter|index|swiss/.test(slug)
         ? "index"
         : "spectrum";
   const layout =
     type === "index" ? "list" : type === "signal" ? "table" : "cards";
   // Choose a complementary pair of cards, keeping the gallery, Studio and export in sync.
-  const cards = /orbit|city|garden|alpine|mountain/.test(slug) ? ["heatmap","ring"]
+  const cards = slug==="prism-steps"?["cadence","ring"]
+    : slug==="coral-press"?["reach","rhythm"]
+    : /orbit|city|garden|alpine|mountain/.test(slug) ? ["heatmap","ring"]
     : /terminal|grid|carbon/.test(slug) ? ["rhythm","languages"]
     : /tape|pixel|playable/.test(slug) ? ["snake","streak"]
     : /recruiter|showcase|signature/.test(slug) ? ["overview","pin"]
@@ -231,6 +235,12 @@ export function collectionArt(
   }
   let art = "";
   switch (slug) {
+    case "prism-steps":
+      art='<g class="lift">'+repeat(8,i=>`<path transform="translate(735 ${68+i*25})" d="M-148 0 0 -62 148 0 0 62Z" fill="url(#v)" fill-opacity=".18" stroke="${a}" stroke-width="2"/>`)+'</g>'
+      break
+    case "coral-press":
+      art='<g class="turn">'+repeat(36,i=>`<path transform="rotate(${10*i} 740 156)" d="M740 108 L731 10 747 19Z" fill="${a}"/>`)+'</g>'+text(705,167,"01",36,750)
+      break
     case "afterglow":
       art = repeat(
         72,

@@ -2,11 +2,12 @@
 import {useProfileName} from "./useProfileName"
 import { ArrowRight, Github, ArrowUpRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GitHeroScene } from "./GitHeroScene";
 
 export function LandingHero() {
   const [user, setUser] = useState("");
+  const guide=useRef<HTMLDialogElement>(null)
   const router = useRouter();
   const profile=useProfileName()
   useEffect(()=>{if(profile)setUser(old=>old||profile)},[profile])
@@ -45,6 +46,18 @@ export function LandingHero() {
               Preview <ArrowRight size={18} />
             </button>
           </form>
+          <button type="button" className="tourLaunch" onClick={()=>guide.current?.showModal()}>New here? Take a quick tour →</button>
+          <dialog ref={guide} className="tourSheet" aria-label="Quick tour">
+            <button aria-label="Close tour" onClick={()=>guide.current?.close()}>Close ×</button>
+            <h2>From GitHub to a finished design</h2>
+            <ol>
+              <li><b>Preview your profile</b>Enter a public GitHub username on the homepage. Browse designs before signing in.</li>
+              <li><b>Make it yours</b>Sign in to use a template. In Studio, choose sections, drag them into order and save a draft.</li>
+              <li><b>Share your work</b>Choose Export README → Copy live README and paste into your profile repository. For a portfolio, review your draft and download the website ZIP.</li>
+            </ol>
+            <a className="btn-primary" href={"/templates?u="+encodeURIComponent(username)}>Explore README designs →</a>
+            <a href="/learn/portfolio-tutorial">Portfolio guide ↗</a>
+          </dialog>
           <div className="alternate"><a href="#features">All tools ↓</a><i/>
             <a href="#featured">
               Explore templates <ArrowUpRight size={15} />

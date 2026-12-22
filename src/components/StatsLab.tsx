@@ -11,7 +11,7 @@ import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
 
-const cardIcons={overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
+const cardIcons={cadence:CalendarDays,reach:Trophy,overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
 type Props={ initial: string; card: string }
 export function StatsLab(props:Props){
 return <LiveProfile username={props.initial}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>

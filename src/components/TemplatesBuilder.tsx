@@ -53,6 +53,7 @@ const filters = [
 const labels = {
   hero: "Banner",
   about: "About",
+  cadence:"Four-week pace",reach:"Repository reach",
   insight: "Activity panel",
   stats: "Stats", streak: "Streak", ring: "Language wheel", rhythm: "Weekly activity",
   overview: "Dashboard", pin: "Repository pin", pulse: "Activity pulse",

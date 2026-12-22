@@ -37,7 +37,7 @@ import {profileLayouts} from "@/lib/profile-layouts"
 import {savedDesign,readDesigns,type Design} from "@/lib/design"
 import { escapeXml,sanitizeUsername } from "@/lib/utils";
 
-type BlockId = "insight"|"focus"| "pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
+type BlockId = "insight"|"focus"| "cadence"|"reach"|"pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -64,7 +64,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "hero", label: "Profile banner", desc: "Choose any profile illustration", enabled: true },
   {id:"snake",label:"Contribution snake",desc:"An animated sweep through 28 weeks of activity",enabled:false},
   {id:"pulse",label:"Activity pulse",desc:"A moving chart for the last 60 days",enabled:false},
-  ...(["pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
+  ...(["cadence","reach","pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
   {id:"spotlight",label:"Project cards",desc:"Three repositories side by side",enabled:false},
   {id:"imported",label:"Imported Markdown",desc:"Edit a file or public README in Import",enabled:false},
   {id:"note",label:"Personal note",desc:"Write your own section in Text & links",enabled:false},
@@ -283,7 +283,7 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
     for (const block of blocks) {
       if (!block.enabled) continue;
       switch (block.id) {
-        case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
+        case "cadence":case "reach":case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
           parts.push(`<p align="center">\n  ${makeImgTag(`/api/widget/${block.id}/${encodeURIComponent(profile.login)}.svg`,block.label)}\n</p>`)
           break
         case "imported":parts.push(imported);break
@@ -605,12 +605,12 @@ function Workbench({data, initialUsername = "",initialSkin,initialPane,savedName
 
         <section id="preview">
           <div className="canvasBar">
-            <strong>README.md</strong>
+            <strong>{copied?"Copied ✓":"README.md"}</strong>
             <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button>
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
             <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
             <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
-            <button aria-label="Copy Markdown" title="Copy Markdown with live graphics" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
+            <button aria-label="Copy Markdown" title="Copy live README for GitHub" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
           </div>

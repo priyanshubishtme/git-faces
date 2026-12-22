@@ -307,3 +307,12 @@ dialog.publish[open]{display:block;overflow-x:hidden}
 .portfolioDesk .styleKit input:is(:not([type]),[type=search]){min-width:0;border:1px solid var(--hairline);background:var(--panel-bg);color:var(--ink);padding:9px;border-radius:8px;width:56%}
 .portfolioDesk .styleKit input[type=search]{width:100%;margin-top:10px}
 .portfolioDesk .styleKit button{color:var(--accent-dark)}
+
+.tourLaunch{margin-top:16px;text-decoration:underline;text-underline-offset:4px;font-size:14px;cursor:pointer}
+.tourSheet{margin:auto;width:min(480px,93vw);max-height:88dvh;border:1px solid var(--hairline);border-radius:20px;padding:24px;background:var(--panel-bg);color:var(--ink);text-align:left}
+.tourSheet::backdrop{background:#0008}
+.tourSheet h2{font-size:25px;line-height:1.15;font-weight:600;max-width:78%}
+.tourSheet button{float:right;cursor:pointer;font-size:14px}
+.tourSheet ol{list-style:decimal;padding-left:21px;margin:20px 0}
+.tourSheet li{margin-bottom:16px;font-size:15px;line-height:1.55}
+.tourSheet b{display:block}.tourSheet a{display:block;margin-top:12px;text-align:center}

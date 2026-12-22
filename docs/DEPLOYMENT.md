@@ -1,0 +1,85 @@
+# Local development and deployment
+
+GitFaces has two independently released services. The Next.js application serves the editors and private API routes. The public Neon function serves images embedded by GitHub. A Git push does not by itself redeploy either service.
+
+| Setting | Development | Deployed application |
+|---|---|---|
+| Runtime | Node 24, npm, Next dev server | Node 24 with a [Next.js server deployment](https://nextjs.org/docs/app/getting-started/deploying) |
+| Database | SQLite by default. This workstation has Neon configured | Pooled Neon Postgres connection |
+| Account data | SQLite file or database selected by DATABASE_URL | Shared Postgres users, sessions, drafts, limits and feedback |
+| Preview images | Same-origin /api/skin and /api/widget | Same-origin Next routes |
+| Copied images | Public renderer even from localhost | Public renderer configured at build time |
+| Transport | HTTP on localhost or 127.0.0.1 | HTTPS with original host forwarded |
+| Secrets | Ignored .env.local | Hosting provider's server-side environment |
+| Publishing | Manual preview or ZIP | Users decide what to commit or host |
+
+## Configuration reference
+
+- **DATABASE_URL** selects the Neon driver. Use the pooled connection for web traffic. Without this variable the application opens SQLite under .gitfaces-cache/workspace.sqlite. Avoid that fallback on ephemeral or multi-instance servers. Changing this variable selects a different store. It does not copy old data.
+- **GITFACES_DATA_DIR** changes the SQLite directory only. The process needs write permission.
+- **GITHUB_TOKEN** is optional for server GitHub requests and GraphQL. Keep it scoped to the minimum access needed. The public function runs separately and does not inherit the Next server's environment.
+- **NEXT_PUBLIC_SVG_ORIGIN** overrides the default origin in [portable.ts](../src/lib/portable.ts). Use an HTTPS origin without a trailing slash or /api. This setting is visible to visitors. Rebuild the app after changing it. Existing README links keep their original host.
+- **GITFACES_URL** points the Playwright suite at a local test server. The default is http://127.0.0.1:3150. Do not run account tests against production.
+
+## Provision the data store
+
+1. Create a separate Neon project for each environment. The current GitFaces service uses Singapore. Use a test project or branch for destructive testing.
+2. Put a Neon connection string in the ignored .env.local. Never paste credentials into source files, screenshots or a public issue.
+3. From the repository root run the following commands.
+
+```sh
+npm ci
+node --env-file=.env.local db/setup.mjs
+```
+
+The setup script runs [schema.sql](../db/schema.sql) in a transaction. It creates missing tables for users, sessions, drafts, feedback, request limits and cached profiles. It does not alter existing columns. Back up the database and plan explicit migrations before changing existing tables. Check that the server and image function point to the intended database. Avoid moving private accounts between environments.
+
+## Release the public renderer
+
+Use an authenticated Neon CLI and a project with Functions enabled. The current service is already deployed. Run these commands when changing a renderer or provisioning a new environment. Replace PROJECT_ID with the intended project ID.
+
+```sh
+node svg-api/build.mjs
+neon functions deploy svg --project-id PROJECT_ID --src .gitfaces-cache/svg --no-bundle
+neon functions get svg --project-id PROJECT_ID
+```
+
+The build bundles TypeScript and artwork into index.mjs. Deploy only that output directory. Neon supplies the function database connection. Test both paths on the returned invocation origin before releasing the app.
+
+- [Live Prism Steps banner](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/skin/prism-steps/priyanshubishtme.svg?palette=jewel&accent=cyan)
+- [Live Four-week pace card](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/widget/cadence/priyanshubishtme.svg?palette=jewel&accent=cyan)
+
+Expect HTTP 200 and image/svg+xml. The service shares one cached profile across cards for an hour. It currently budgets 22 fresh profile loads per hour across users, with a short refresh lease per username. A failed refresh can reuse previous data. GitHub's image proxy can cache results independently. Monitor errors and [Neon plan usage](https://neon.com/docs/introduction/plans) before scaling. This is a small deployment with finite capacity.
+
+## Release the Next.js application
+
+1. Configure the production secrets and public image origin before building. Keep the production environment independent of the developer's .env.local.
+2. Run the checks below. Start the server in one terminal and run the browser suite in another. Use an isolated database. Tests create a temporary account and remove it afterward.
+3. Deploy the repository root to a Node-capable host with npm ci, npm run build and npm start. For a managed Next.js host use its Next.js preset. A static file host works only for downloaded portfolio sites.
+4. Preserve the incoming host and HTTPS origin. Account and feedback routes check same-origin JSON requests. Include artwork, refresh scripts and license files in the server package. See [Next configuration](../next.config.ts).
+5. Sign in on the deployed domain, save and reopen both draft types, submit a test feedback entry, export both ZIP types and check a copied README in GitHub Preview. Test a phone viewport and keyboard navigation. Do not commit a test README to a personal profile.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium --only-shell
+npm start -- -H 127.0.0.1 -p 3150
+```
+
+In the second terminal run `npm run test:browser`.
+
+## Troubleshooting and rollback
+
+| Symptom | First check |
+|---|---|
+| Broken banners after pasting | Inspect the image URL. A localhost URL or gitfaces/card-1.svg needs replacement with Copy live README. |
+| Old metrics | Compare the direct SVG, GitHub image proxy and preview after cache expiry. Check GitHub rate limits. |
+| 400 or 404 on new artwork | Confirm the slug and palette. Check that the function bundle includes the current catalog. |
+| 503 on an image | Check the public profile, quota, cache table and function database connection. |
+| Missing accounts or drafts | Verify database selection, session expiry and the exact profile handle. Browser bookmarks are separate. |
+| 403 on sign-in | Check the external HTTPS host, forwarded host and request origin. |
+| ZIP export fails | Verify the signed-in session, refresh-kit endpoint, traced artwork and file permissions. |
+
+For rollback, redeploy the last verified app revision. If the renderer changed, rebuild its bundle from the matching revision and redeploy to the same function URL. Preserve existing slugs so published READMEs keep working. Database changes require a separate migration or restore plan.

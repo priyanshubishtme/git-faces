@@ -51,11 +51,13 @@ export const cards = {
   heatmap: ["Heatmap", "See patterns across your recent contributions."],
   spotlight: ["Project cards", "Three featured projects in a single banner."],
   trophies: ["Milestones", "GitFaces badges based on public profile metrics."],
+  cadence: ["Four-week pace", "Compare four consecutive seven-day periods, ending on the last calendar day."],
+  reach: ["Repository reach", "Stars and forks across your three most-starred public projects."],
   typing: ["Typing line", "An animated introduction for your profile header."],
 };
 export type CardId = keyof typeof cards;
 export function chart(
-  type: "overview" | "ring" | "pin" | "rhythm",
+  type: "cadence" | "reach" | "overview" | "ring" | "pin" | "rhythm",
   p: ProfileData,
   t: ResolvedTheme,
   repo?: string,
@@ -76,6 +78,27 @@ export function chart(
  ${label(25, 36, cards[type][0], 18, t.accent, 700)}
  <text x="574" y="35" text-anchor="end" font-size="13" fill="${t.ink}">@${escapeXml(p.login)}</text>
  ${body}</svg>`;
+  if(type==="cadence"){
+    const days=p.contributions.days.slice(-28)
+    if(days.length<28)return frame(label(25,124,"Four weeks of history unavailable"))
+    const weeks=Array.from({length:4},(_,i)=>days.slice(i*7,i*7+7).reduce((n,d)=>n+d.count,0))
+    return frame(weeks.map((count,i)=>{
+      const x=25+i*140, h=count*94/Math.max(1,...weeks)
+      return `<rect x="${x}" y="68" rx="9" width="126" height="123" fill="${t.ink}" opacity=".08"/>
+      <rect x="${x}" y="${191-h}" rx="8" width="126" height="${h}" fill="${t.accent}" opacity="${.45+.17*i}"/>`+
+      label(x+8,179-h,count,19,t.ink,700)+label(x+8,219,days[i*7].date.slice(5)+" / 7 days",13)
+    }).join(""))
+  }
+  if(type==="reach"){
+    const top=[...p.repos].sort((a,b)=>b.stars-a.stars).slice(0,3)
+    if(!top.length)return frame(label(25,124,"No public repositories"))
+    return frame(top.map((r,i)=>{
+      const y=85+i*57
+      return label(26,y,truncate(r.name,25),16,t.ink,650)+label(312,y,formatCompact(r.stars)+" stars",14)+
+      label(466,y,formatCompact(r.forks)+" forks",14)+
+      `<path d="M26 ${y+15}h548" stroke="${t.border}" stroke-width="5"/><path d="M26 ${y+15}h${548*r.stars/Math.max(1,top[0].stars)}" stroke="${t.accent}" stroke-width="5"/>`
+    }).join(""))
+  }
   if (type === "pin") {
     const r = repo ? p.repos.find((r) => r.name === repo) : p.repos[0];
     if (!r) return frame(label(25, 125, "No matching repository"));
