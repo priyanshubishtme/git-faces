@@ -1,3 +1,4 @@
+import {publicCache} from "../src/lib/public-cache"
 import {neon} from "@neondatabase/serverless"
 import {getGithubProfile} from "../src/lib/github"
 import {getReadmeSkin} from "../src/lib/skin-catalog"
@@ -9,7 +10,8 @@ import {stillSvg} from "../src/lib/still"
 import type {ProfileData,PaletteId,AccentId} from "../src/lib/types"
 
 // One refresh per handle across all banners, widgets and cold starts.
-async function profileFor(login:string):Promise<ProfileData>{
+const profileFor = publicCache(readProfile, 48, 120_000)
+async function readProfile(login:string):Promise<ProfileData>{
  const sql=neon(process.env.DATABASE_URL!)
  const read=async()=> (await sql`SELECT profile, updated > now()-interval '1 hour' fresh FROM svg_cache WHERE login=${login}`)[0]
  const cached=await read()

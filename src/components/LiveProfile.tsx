@@ -1,4 +1,5 @@
 "use client";
+import {publicCache} from "@/lib/public-cache"
 import {useProfileName} from "./useProfileName"
 import { remember } from "./session";
 import { useState, useEffect, type ReactNode } from "react";
@@ -12,21 +13,14 @@ export function syncProfile(login: string) {
   history.replaceState(null, "", url);
   window.dispatchEvent(new Event("gitfaces-profile"));
 }
-const pending = new Map<string, Promise<ProfileData>>();
-function load(login: string) {
-  if (!pending.has(login))
-    pending.set(
-      login,
-      fetch("/api/github/" + encodeURIComponent(login))
-        .then(async (r) => {
-          const data = await r.json();
-          if (!r.ok) throw Error(data.error || "GitHub is unavailable.");
-          return data as ProfileData;
-        })
-        .finally(() => pending.delete(login)),
-    );
-  return pending.get(login)!;
-}
+const loadProfile = publicCache<ProfileData>(async login => {
+  const result = await fetch("/api/github/" + encodeURIComponent(login));
+  const data = await result.json();
+  if (!result.ok) throw Error(data.error || "GitHub is unavailable.");
+  if (data.login?.toLowerCase() !== login) throw Error("Unexpected profile. Try again.");
+  return data;
+}, 8, 60_000);
+
 export function LiveProfile({
   username,
   children,
@@ -64,7 +58,7 @@ export function LiveProfile({
     let active = true;
     fail("");
     if (!login) return;
-    load(login)
+    loadProfile(login.toLowerCase())
       .then((data) => {
         if (active) {
           set(data);

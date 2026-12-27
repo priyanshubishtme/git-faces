@@ -7,11 +7,14 @@ GitFaces has two independently released services. The Next.js application serves
 | Runtime | Node 24, npm, Next dev server | Node 24 with a [Next.js server deployment](https://nextjs.org/docs/app/getting-started/deploying) |
 | Database | SQLite by default. This workstation has Neon configured | Pooled Neon Postgres connection |
 | Account data | SQLite file or database selected by DATABASE_URL | Shared Postgres users, sessions, drafts, limits and feedback |
-| Preview images | Same-origin /api/skin and /api/widget | Same-origin Next routes |
+| Preview images | Studio uses the public renderer with a local fallback. Picker thumbnails use local routes | Studio uses the public renderer with a same-origin fallback |
+| Caching | Short-lived browser and local process caches | Browser and process caches plus shared Neon snapshots for the hosted renderer |
 | Copied images | Public renderer even from localhost | Public renderer configured at build time |
 | Transport | HTTP on localhost or 127.0.0.1 | HTTPS with original host forwarded |
 | Secrets | Ignored .env.local | Hosting provider's server-side environment |
 | Publishing | Manual preview or ZIP | Users decide what to commit or host |
+
+The caches require no additional service or credentials. See the [cache lifetimes](HANDBOOK.md#how-public-requests-stay-fast). Keep private account and export-kit responses out of shared caches. To verify an update, request different card IDs for the same public username and check both cold and warm response times.
 
 ## Existing Render service
 

@@ -58,3 +58,18 @@ The public renderer does not require a session. Anyone with an image URL can rea
 - Toggle a skill and remove About. Confirm that both the code and preview change.
 - Save a portfolio draft, sign out, sign back in and reopen it from My Profile. Compare that behavior to browser bookmarks.
 - Add a widget using Four-week pace as a reference. Test a profile with zero activity and another with a long username. Deploy the renderer before exposing new image URLs.
+
+## How public requests stay fast
+
+The common request path is a gallery of cards for one login. [public-cache.ts](../src/lib/public-cache.ts) shares simultaneous reads by normalized username and retains successful results only. Hits move to the end of the map. A full cache evicts the least recently used entry. The cache is limited to public profiles. It is never used for session, draft, key, or publishing requests.
+
+| Layer | What it keeps | Duration or capacity |
+| --- | --- | --- |
+| LiveProfile | Completed public JSON requests within the browser tab | 8 profiles, 60 seconds |
+| Profile HTTP response | Browser cache for successful profiles | 120 seconds |
+| GitHub client | Public GitHub results per warm process | 64 profiles, one hour |
+| SVG function memory | Shared in-flight reads and recently served public profiles | 48 profiles, 120 seconds |
+| Neon Postgres | Shared SVG snapshots across function instances | Refresh on request after one hour, with a lease and stale fallback |
+| Hosted image | Public response metadata | 30 minutes with stale revalidation, plus downstream caches |
+
+The memory layers disappear on restart. A cold start, upstream throttling or a slow network can still cause a delay. GitFaces does not require Redis or an extra cache credential. Run `node --experimental-strip-types --test tests/public-cache.test.ts` to verify expiry, eviction, concurrent requests and recovery after errors. For laptop-to-service timings compare the same public card URLs, separate the first request from warm requests and record the median. Avoid testing account data in a shared cache.

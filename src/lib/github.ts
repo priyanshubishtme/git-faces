@@ -384,6 +384,9 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
       fetchedAt: new Date().toISOString(),
     };
 
+    if (!memoryCache.has(key) && memoryCache.size >= 64) {
+      memoryCache.delete(memoryCache.keys().next().value!);
+    }
     memoryCache.set(key, {
       data: profile,
       expiresAt: Date.now() + CACHE_TTL_MS,
