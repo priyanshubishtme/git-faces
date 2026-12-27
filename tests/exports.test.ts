@@ -130,3 +130,20 @@ test("Reimported live Markdown bundles its original design without fetching arbi
   const code=await zip.file("README.md")!.async("string")
   assert.ok(code.includes("gitfaces/card-2.svg")&&code.includes("https://example.org"))
 })
+
+test("Both galleries keep 100 distinct routes and every new design renders its own art", () => {
+  for (const catalog of [README_SKINS, PORTFOLIO_SKINS]) {
+    assert.ok(catalog.length >= 100);
+    assert.equal(new Set(catalog.map(item=>item.slug)).size, catalog.length);
+    assert.equal(new Set(catalog.map(item=>item.name)).size, catalog.length);
+  }
+  const artworks=new Set<string>();
+  for (const skin of PORTFOLIO_SKINS) {
+    const site=buildStaticPortfolioHtml({slug:skin.slug,profile});
+    const study=site.match(/<div class="exhibit"[^>]*>([\s\S]*?)<\/div>/);
+    if(study)artworks.add(study[1]);
+  }
+  assert.equal(artworks.size,66);
+  const banners=README_SKINS.map(s=>renderReadmeSkinSvg(s.slug,profile,s.previewTheme,recipe(s.slug).accent));
+  assert.equal(banners.filter(svg=>svg.includes("gf-metal")).length,38);
+});

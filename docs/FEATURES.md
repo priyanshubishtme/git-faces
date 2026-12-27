@@ -2,10 +2,10 @@
 
 ## Workflows
 
-- **Templates** offers 62 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
+- **Templates** offers 100 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Export README** downloads README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. The action refreshes SVGs and the marked repository section daily. It keeps hand-picked repositories in order or selects the top six automatically. Keep both gitfaces:projects comments intact. Review all three before using them. On the local HTTP server, copied Markdown and downloaded .md files use the same relative image paths as the ZIP. On a public HTTPS deployment they use hosted API links. External badges and imported links may still require network access.
-- **Portfolio** provides 34 themes. You can choose up to 12 projects, override descriptions, change the project layout and add a contact address. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
+- **Portfolio** provides 100 themes. You can choose up to 12 projects, override descriptions, change the project layout and add a contact address. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
 
@@ -61,3 +61,11 @@ The job refreshes GitFaces SVGs and recognized generated stat lines. Keep their 
 ## Design credits
 
 Thirty SVG templates are adapted from [Awesome GitHub Profile](https://github.com/beydemirfurkan/awesome-github-profile) under the [MIT license](../src/artwork/LICENSE). The SVG renderer includes the notice in exported artwork. Other references included [GitSkins](https://www.gitskins.com/), [MotionSites](https://motionsites.org/motion), [Superdesign](https://superdesign.dev/), [Motion examples](https://motion.dev/examples) and [Platane's snake](https://github.com/Platane/snk). The GitFaces snake uses its own calendar sweep and requires no scheduled workflow.
+
+## Motion and print collections
+
+The 38 new README presets pair 19 original illustrations with Folio and Monitor compositions. Folio opens with profile text. Monitor includes a public metrics row. Each preset sets a project arrangement, two metric cards and an activity panel. Users can change those defaults. The live service and refresh ZIP both use the same geometric primitives in `src/lib/kinetic-art.ts`.
+
+The 66 motion portfolios combine 11 illustrations with six layouts. Search for Atelier for an editorial index, Observatory for a featured project, Terminal for a compact console, Exhibit for a poster gallery, Studio for layered cards or Journal for a résumé. The artwork and motion are inline SVG and CSS. They work without a third-party runtime. The motion switch and reduced-motion preference disable animations.
+
+The design references were [MotionSites](https://www.motionsites.ai/templates/3d), [Framer](https://www.framer.com/marketplace/templates/categories/portfolio/) and the [GitHub profile README collection](https://github.com/abhisheknaiidu/awesome-github-profile-readme). The new templates use original code and artwork.

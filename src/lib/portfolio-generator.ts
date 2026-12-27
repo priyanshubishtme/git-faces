@@ -1,3 +1,4 @@
+import {motionArt} from "./motion-collection.ts";
 import {editionArt} from "./editions.ts";
 import { portfolioStyles } from "./portfolio-styles.ts";
 import { getPortfolioSkin } from "./skin-catalog.ts";
@@ -201,7 +202,7 @@ export function buildStaticPortfolioHtml(params: {
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
-      ${params.hideArt?"":editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
+      ${params.hideArt?"":motionArt(slug)||editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
       <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
       <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
       <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>

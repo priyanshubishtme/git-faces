@@ -11,7 +11,7 @@ export function useProfileName() {
    window.addEventListener("profilechanged",sync)
    window.addEventListener("storage",sync)
    if(!remembered()){
-     pending??=fetch("/api/account").then(r=>r.ok?r.json():null).then(s=>s?.login||"").catch(()=>"").finally(()=>pending=undefined)
+     pending??=fetch("/api/account?view=identity").then(r=>r.ok?r.json():null).then(s=>s?.login||"").catch(()=>"").finally(()=>pending=undefined)
      pending.then(name=>{if(active&&name&&!remembered())remember(name)})
    }
    return ()=>{active=false;window.removeEventListener("profilechanged",sync);window.removeEventListener("storage",sync)}

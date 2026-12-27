@@ -1,3 +1,5 @@
+import {motionCollection} from "./motion-collection.ts";
+import {prints} from "./print-collection.ts";
 import {collections} from "./collections.ts";
 import {editions} from "./editions.ts";
 import {motionThemes} from "./motion-themes.ts";
@@ -7,6 +9,7 @@ import type { PortfolioSkinMeta, ProfileData, ReadmeSkinMeta } from "./types.ts"
 
 export const README_SKINS: ReadmeSkinMeta[] = [
   ...collections,
+  ...prints,
   ...series,
   ...COMMUNITY,
   {
@@ -264,7 +267,9 @@ export const README_SKINS: ReadmeSkinMeta[] = [
 ];
 
 export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
+  ...motionCollection.slice(0,6),
   ...editions,
+  ...motionCollection.slice(6),
   ...motionThemes,
   {
     slug: "kinetic-editorial",

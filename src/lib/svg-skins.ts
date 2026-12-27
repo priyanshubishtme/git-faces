@@ -1,3 +1,4 @@
+import {printArt} from "./print-collection.ts";
 import {collectionArt} from "./collections.ts";
 import {seriesArt} from "./banner-series.ts";
 import {renderCommunity} from "./community-render.ts";
@@ -106,7 +107,7 @@ export function renderReadmeSkinSvg(
   palette: PaletteId = "dark",
   accent: AccentId = "copper",
 ): string {
-  const artwork=collectionArt(slug,profile,palette,accent)||seriesArt(slug,profile,palette,accent)||renderCommunity(slug,profile);
+  const artwork=printArt(slug,profile,palette,accent)||collectionArt(slug,profile,palette,accent)||seriesArt(slug,profile,palette,accent)||renderCommunity(slug,profile);
   if(artwork)return artwork;
   const t = resolveTheme(palette, accent);
   const name = escapeXml(truncate(profile.name, 26));

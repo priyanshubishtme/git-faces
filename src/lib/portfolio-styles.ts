@@ -1,3 +1,4 @@
+import {motionStyles} from "./motion-collection.ts";
 import {editionStyles} from "./editions.ts";
 import {artStyles} from "./motion-themes.ts";
 // Shared by the preview frame, downloadable site and public profile.
@@ -91,5 +92,5 @@ const themes = new Map([
   ],
 ]);
 export function portfolioStyles(slug: string) {
-  return themes.get(slug) ?? "";
+  return themes.get(slug) ?? motionStyles(slug);
 }

@@ -23,7 +23,7 @@ try {
   const errors = [];
   const blocked = await page.request.post("/api/account",{headers:{Origin:"https://example.org"},data:{action:"logout"}})
   assert.equal(blocked.status(),403)
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(page.url()+" "+e.message));
   const button = (name) => page.getByRole("button", { name }).first();
   async function download(name) {
     const [file] = await Promise.all([
@@ -320,6 +320,16 @@ try {
       url,
     );
   }
+  await page.goto("/portfolio?u=priyanshubishtme")
+  const results=page.locator("#portfolioResults")
+  assert.match(await results.innerText(),/100 designs/)
+  await page.getByRole("navigation",{name:"Portfolio pages"}).getByText(/Next/).click()
+  await page.getByText(/Page 2 of/).waitFor()
+  await page.getByPlaceholder("Search portfolios…").fill("Helix Atelier")
+  await page.locator('a[href*="/portfolio/template/helix-atelier"]').first().click()
+  await page.waitForURL(/portfolio\/template\/helix-atelier/)
+  await page.locator('iframe[title="Website preview"]').waitFor()
+  await page.waitForFunction(()=>document.querySelector('iframe[title="Website preview"]')?.srcdoc.includes('gf-metal'))
   assert.deepEqual(errors, []);
   console.log(
     "Desktop and phone checks passed, including automatic 3D scene, search, previews and ZIP exports.",

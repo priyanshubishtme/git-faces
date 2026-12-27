@@ -270,6 +270,7 @@ export function PortfolioPicker({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, search] = useState("");
+  const [limit,show]=useState(9);
   const items = PORTFOLIO_SKINS.filter((t) =>
     [t.name, t.style, ...t.tags]
       .join(" ")
@@ -298,7 +299,7 @@ export function PortfolioPicker({
             aria-label="Filter portfolios"
             placeholder="Search or try 3D"
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => {show(9);search(e.target.value)}}
           />
           <button
             aria-label="Close designs"
@@ -308,7 +309,7 @@ export function PortfolioPicker({
           </button>
         </header>
         <div>
-          {items.map((t) => (
+          {items.slice(0,limit).map((t) => (
             <button
               key={t.slug}
               aria-pressed={t.slug === slug}
@@ -325,6 +326,7 @@ export function PortfolioPicker({
             </button>
           ))}
         </div>
+        {items.length>limit&&<button type="button" className="btn-secondary" onClick={()=>show(limit+9)}>Show more designs ({items.length-limit} left)</button>}
         {!items.length && <p>No matching designs.</p>}
       </dialog>
     </>

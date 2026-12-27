@@ -25,6 +25,7 @@ export function PortfolioGallery({
 }) {
   const savedLogin=useProfileName()
   const initialUsername=provided||savedLogin
+  const [page,setPage]=useState(0);
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState<string>("All styles");
   const [liked, setLiked] = useState<string[]>([]);
@@ -66,6 +67,12 @@ export function PortfolioGallery({
       return true;
     });
   }, [search, style, onlySaved, saved]);
+  const last=Math.max(0,Math.ceil(items.length/9)-1);
+  const current=Math.min(page,last);
+  const turn=(index:number)=>{
+    setPage(index);
+    document.getElementById("portfolioResults")?.scrollIntoView({block:"start"});
+  };
 
   return (
     <div className="mx-auto max-w-[1380px] px-6 lg:px-10 pt-10 pb-14">
@@ -102,7 +109,7 @@ export function PortfolioGallery({
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {setPage(0);setSearch(e.target.value)}}
               placeholder="Search portfolios…"
               className="w-full bg-white/80 border border-[var(--hairline)] rounded-[4px] py-2.5 pl-9 pr-3 text-[14px] focus:border-[var(--ink)] focus:outline-none"
             />
@@ -114,7 +121,7 @@ export function PortfolioGallery({
           <button
             className="btn-secondary !py-1.5 !px-3 aria-pressed:!bg-black aria-pressed:!text-white"
             aria-pressed={onlySaved}
-            onClick={() => setOnlySaved(!onlySaved)}
+            onClick={() => {setPage(0);setOnlySaved(!onlySaved)}}
           >
             <Bookmark size={14} />
             Saved
@@ -123,7 +130,7 @@ export function PortfolioGallery({
             <button
               key={st}
               type="button"
-              aria-pressed={style===st} onClick={() => setStyle(st)}
+              aria-pressed={style===st} onClick={() => {setPage(0);setStyle(st)}}
               className={`px-3 py-1.5 rounded-[3px] text-[11px] font-mono uppercase tracking-[0.05em] border cursor-pointer ${
                 style === st
                   ? "bg-[var(--ink)] text-white border-[var(--ink)]"
@@ -136,10 +143,10 @@ export function PortfolioGallery({
         </div>
       </div>
 
-      {/* Spacious 3-column grid of REAL miniature websites */}
-      {!items.length&&<button className="emptyRoom" onClick={()=>{setSearch("");setOnlySaved(false);setStyle("All styles")}}>No portfolios found · Clear filters</button>}
+      <p id="portfolioResults" className="scroll-mt-24 pt-5 text-sm" role="status">{items.length} designs {last>0&&"· Page "+(current+1)+" of "+(last+1)}</p>
+      {!items.length&&<button className="emptyRoom" onClick={()=>{setPage(0);setSearch("");setOnlySaved(false);setStyle("All styles")}}>No portfolios found · Clear filters</button>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
-        {items.map((tpl) => {
+        {items.slice(current*9,current*9+9).map((tpl) => {
           const isLiked = liked.includes(tpl.slug);
           const isSaved = saved.includes(tpl.slug);
           const href = initialUsername
@@ -230,6 +237,11 @@ export function PortfolioGallery({
           );
         })}
       </div>
+      {last>0&&<nav className="pageTurns" aria-label="Portfolio pages">
+        <button disabled={!current} onClick={()=>turn(current-1)}>← Previous</button>
+        <span>{current+1} / {last+1}</span>
+        <button disabled={current===last} onClick={()=>turn(current+1)}>Next →</button>
+      </nav>}
     </div>
   );
 }
