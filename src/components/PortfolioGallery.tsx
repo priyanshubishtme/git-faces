@@ -237,10 +237,10 @@ export function PortfolioGallery({
           );
         })}
       </div>
-      {last>0&&<nav className="pageTurns" aria-label="Portfolio pages">
-        <button disabled={!current} onClick={()=>turn(current-1)}>← Previous</button>
+      {last>0&&<nav className="pageTurns" aria-label="Portfolio pages" aria-busy={!ready}>
+        <button disabled={!ready||!current} onClick={()=>turn(current-1)}>← Previous</button>
         <span>{current+1} / {last+1}</span>
-        <button disabled={current===last} onClick={()=>turn(current+1)}>Next →</button>
+        <button disabled={!ready||current===last} onClick={()=>turn(current+1)}>Next →</button>
       </nav>}
     </div>
   );
