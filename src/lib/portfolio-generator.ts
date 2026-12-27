@@ -1,3 +1,4 @@
+import {roomCopy,roomPage} from "./rooms.ts";
 import {exhibitionPage} from "./exhibitions.ts";
 import {motionArt} from "./motion-collection.ts";
 import {editionArt} from "./editions.ts";
@@ -76,7 +77,7 @@ export function rewriteCopyByToneAndGoal(
     scoreboard:[name+" on court","Project ladder"],
     storyboard:["A reel by "+name,"Frame index"],
   };
-  const edition=Object.hasOwn(editions,slug)?editions[slug]:null;
+  const edition=Object.hasOwn(editions,slug)?editions[slug]:roomCopy(slug,name);
   const useEdition=edition && tone==="premium";
   return {
     projectsTitle:edition?.[1]||"Selected work",
@@ -181,7 +182,7 @@ export function buildStaticPortfolioHtml(params: {
         </div>
       </section>`;
   const selected={...profile,repos:params.showRepos===false?[]:chosen};
-  const exhibition=exhibitionPage(slug,selected,`<div class="intro">${intro}</div>`,stats,work,languages,!!params.hideArt);
+  const exhibition=roomPage(slug,selected,intro,stats,work,languages,!!params.hideArt)??exhibitionPage(slug,selected,`<div class="intro">${intro}</div>`,stats,work,languages,!!params.hideArt);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

@@ -8,7 +8,7 @@ import {PortfolioMiniPreview} from "@/components/PortfolioMiniPreview";
 import {storiesMeta,storyRecipe} from "@/lib/data-stories";
 import {exhibitions} from "@/lib/exhibitions";
 import {svgOrigin} from "@/lib/portable";
-const catalog=[...exhibitions,...storiesMeta];
+const catalog=[...exhibitions.slice(16),...storiesMeta.slice(16),...exhibitions.slice(0,16),...storiesMeta.slice(0,16)];
 const scenes=[exhibitions[4],storiesMeta[4],exhibitions[5],exhibitions[6],storiesMeta[9],exhibitions[12]];
 const href=(item:typeof catalog[number],user:string)=>item.kind==="readme"?"/templates?skin="+item.slug+"&u="+user:"/portfolio/template/"+item.slug+"?u="+user;
 function retryImage(image:HTMLImageElement|null){
@@ -82,7 +82,7 @@ export function Showcase({initial,savedOnly}:{initial:string;savedOnly:boolean})
  <div className="gfChoices"><button onClick={()=>browse("Portfolio")}>Explore portfolios ↘</button><button onClick={()=>browse("README")}>Explore READMEs ↘</button></div>
  </div></div>
  <section className="gfGallery" ref={gallery}>
- <div className="gfShelf"><div><small>Previewing @{user}</small><h2>Design library</h2></div>
+ <div className="gfShelf"><div><small>@{user} · {results.length} {results.length===1?"design":"designs"}</small><h2>Design library</h2></div>
  <div className="gfTabs">{["Portfolio","README","Saved"].map(k=><button key={k} onClick={()=>browse(k)} aria-pressed={tab===k}>{k}</button>)}</div>
  <label><Search size={17}/><input type="search" placeholder="Find a design" aria-label="Search designs" value={query} onChange={e=>{search(e.target.value);show(6)}}/></label></div>
  {message&&<p role="alert">{message} <button onClick={()=>{report("");refresh(n=>n+1)}}>Retry</button></p>}
@@ -92,7 +92,7 @@ export function Showcase({initial,savedOnly}:{initial:string;savedOnly:boolean})
  <div className="gfTitle"><Link href={href(t,user)} prefetch={false}>{t.name}</Link><button title={ready?"Save to your shortlist":"Sign in to save"} aria-label={"Save "+t.name} aria-pressed={ready&&list.includes(t.slug)} disabled={!!pending||!!session?.account&&!ready} onClick={()=>toggle(t)}><Bookmark size={18} fill={ready&&list.includes(t.slug)?"currentColor":"none"}/></button></div>
  <p>{t.description}</p>
  </article>)}</div>
- {results.length>limit&&<button className="gfMore" onClick={()=>show(limit+6)}>Show more designs ↓</button>}
+ {results.length>limit&&<button className="gfMore" onClick={()=>show(limit+6)}>Show more · {results.length-limit} left ↓</button>}
  <Link className="gfAll" href={(tab==="README"?"/templates":"/portfolio")+"?u="+user}>Browse the full {tab==="README"?"README":"portfolio"} collection ↗</Link>
  </section></div>
 }

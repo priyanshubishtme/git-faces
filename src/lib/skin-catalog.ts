@@ -270,7 +270,8 @@ export const README_SKINS: ReadmeSkinMeta[] = [
 ];
 
 export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
-  ...exhibitions,
+  ...exhibitions.slice(16),
+  ...exhibitions.slice(0,16),
   ...motionCollection.slice(0,6),
   ...editions,
   ...motionCollection.slice(6),

@@ -1,3 +1,4 @@
+import {rooms,roomStyles} from "./rooms.ts";
 import type {PortfolioSkinMeta,ProfileData} from "./types.ts";
 import {escapeXml as esc,truncate} from "./utils.ts";
 
@@ -20,11 +21,11 @@ const index:Entry[]=[
  ["scoreboard","Match Point","Product","073c2c","f4ffe9","d9fc4e","An animated tennis court, score tiles and a project ladder."],
  ["storyboard","Frame Advance","Editorial","151413","f6f1df","fc8a62","A moving contact sheet with individual repository frames and film credits."]
 ];
-export const exhibitions:PortfolioSkinMeta[]=index.map(([slug,name,style,bg,fg,accent,description])=>({
+export const exhibitions:PortfolioSkinMeta[]=index.map<PortfolioSkinMeta>(([slug,name,style,bg,fg,accent,description])=>({
  slug,name,style,bgHex:"#"+bg,fgHex:"#"+fg,accentHex:"#"+accent,description,
  kind:"portfolio",tier:"free",animated:true,tags:["Motion",style,"Showcase"],likes:0,saves:0,
  author:{name:"GitFaces",handle:"gitfaces",url:"https://github.com/priyanshubishtme/git-faces"}
-}));
+})).concat(rooms);
 const repeat=(n:number,fn:(i:number)=>string)=>Array.from({length:n},(_,i)=>fn(i)).join("");
 const common=`
 :root{--line:color-mix(in srgb,var(--fg) 23%,var(--bg));--mute:color-mix(in srgb,var(--fg) 78%,var(--bg));--tint:color-mix(in srgb,var(--accent) 14%,var(--bg))}
@@ -158,7 +159,7 @@ const styles:Record<string,string>={
  .grid:not(.custom) .repo-card:before{content:"SC. " counter(number,decimal-leading-zero)}`
 };
 export function exhibitionStyles(slug:string){
- return Object.hasOwn(styles,slug)?common+styles[slug]:"";
+ return Object.hasOwn(styles,slug)?common+styles[slug]:roomStyles(slug);
 }
 
 export function landscape(){
