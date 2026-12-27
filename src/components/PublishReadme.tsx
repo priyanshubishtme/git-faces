@@ -22,8 +22,10 @@ export function PublishReadme({
     external: false,
     local: false,
   });
+  const [checking, setChecking] = useState(false);
   function open() {
     if (!session?.account) {
+      if(!session)setChecking(true);
       ask("login", reviewExport);
       return;
     }
@@ -144,9 +146,9 @@ export function PublishReadme({
   const repoUrl = `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(username)}`;
   return (
     <>
-      <button type="button" onClick={open} className="btn-green">
+      <button type="button" onClick={open} className="btn-green" aria-label={label} disabled={checking&&!session}>
         <Download size={16} />
-        {label}
+        {checking&&!session?"Checking account…":label}
       </button>
       <dialog
         className="publish"

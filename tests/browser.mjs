@@ -272,7 +272,16 @@ try {
     await site.file("index.html").async("string"),
     /A custom portfolio headline/,
   );
-  await page.goto("/tools/stats?u=priyanshubishtme");
+  // Force the card to finish before the account check. One click must still
+  // open the ZIP dialog without a second login.
+  let releaseIdentity;
+  const identityGate=new Promise(resolve=>{releaseIdentity=resolve});
+  const identityRoute="**/api/account?view=identity";
+  await page.route(identityRoute,async route=>{
+    await identityGate;
+    await route.continue();
+  });
+  await page.goto("/tools/stats?u=priyanshubishtme",{waitUntil:"domcontentloaded"});
   await page.locator(".componentBar").getByText("Heatmap").click()
   await page.locator(".labStage b").getByText("Heatmap").waitFor()
   await page.getByRole("combobox", { name: "Component" }).selectOption("ring");
@@ -281,6 +290,10 @@ try {
   assert.match(svg, /Language wheel/);
   assert.match(svg, /#282a36/);
   await button("Download for GitHub").click();
+  await page.getByText("Checking account…").waitFor();
+  assert.equal(await page.locator(".authSheet[open]").count(),0);
+  releaseIdentity();
+  await page.unroute(identityRoute);
   const bundle = await download("Download ZIP for GitHub");
   assert.equal(await bundle.file("gitfaces-components/ring/gitfaces/card-1.svg").async("string"), svg);
   assert.ok(bundle.file(".github/workflows/gitfaces-ring.yml"));

@@ -32,8 +32,14 @@ export function Access({ children }: { children: ReactNode }) {
   const [githubLogin, setGithubLogin] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const after = useRef<(() => void) | undefined>(undefined);
+  const waiting = useRef<{path:string; mode:Mode; done?:()=>void} | null>(null);
   function ask(m: Mode = "login", done?: () => void) {
-    if (session?.account) {
+    if (!session) {
+      // Public previews may load before the private session request returns.
+      waiting.current = {path, mode:m, done};
+      return;
+    }
+    if (session.account) {
       done?.();
       return;
     }
@@ -46,12 +52,12 @@ export function Access({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     async function check() {
+      const id = ++checks.current;
       try {
-        const id = ++checks.current;
         const info = await account(undefined, true);
         if (alive && id === checks.current) set({ account: info.account, login: info.login });
       } catch {
-        if (alive) set(previous => previous ?? { account: null });
+        if (alive && id === checks.current) set(previous => previous ?? { account: null });
       }
     }
     check();
@@ -63,6 +69,12 @@ export function Access({ children }: { children: ReactNode }) {
       window.removeEventListener("accesschange", check);
     };
   }, [path]);
+  useEffect(() => {
+    const request = waiting.current;
+    if (!session || !request) return;
+    waiting.current = null;
+    if (request.path === path) ask(request.mode, request.done);
+  }, [path, session]);
   const locked = gated(path) && !session?.account;
   useEffect(() => {
     if (session && !session.account && (gated(path) || path === "/signin"))
