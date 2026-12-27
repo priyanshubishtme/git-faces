@@ -157,6 +157,7 @@ function Workbench({data,customize,
           <div className="portfolioBar">
             <Link className="brand" href="/"><img width="32" height="32" src="/face.svg" alt=""/>GitFaces</Link>
             <StudioMode portfolio login={profile.login}/>
+            <Link className="portfolioHelp" href="/learn/portfolio-tutorial" target="_blank" rel="noopener">Guide ↗</Link>
             <ThemeSwitch/>
           </div>
           <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] mt-1">
@@ -207,7 +208,7 @@ function Workbench({data,customize,
                   <button
                     key={g.id}
                     type="button"
-                    onClick={() => setGoal(g.id)}
+                    aria-pressed={goal===g.id} onClick={() => setGoal(g.id)}
                     className={`p-3 rounded-[3px] border text-left transition-colors cursor-pointer ${
                       goal === g.id
                         ? "border-[var(--ink)] bg-black/5"

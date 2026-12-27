@@ -86,10 +86,7 @@ export function ReferenceLibrary({ initial,user }: { initial: string;user?:strin
           <h1>
             Inspiration<span>.</span>
           </h1><p>{username?"Previews use @"+username+".":"Artwork previews use @octocat until you choose a profile."} Open a source for the original or customize a layout in GitFaces.</p>
-          <p>
-            Browse the originals or start with a GitFaces layout inspired by
-            them.
-          </p>
+
         </div>
         <input
           className="refSearch"
@@ -120,7 +117,7 @@ export function ReferenceLibrary({ initial,user }: { initial: string;user?:strin
       <div className="refGrid">
         {shown.map(
           ({ group, title, summary, url, by, href, action, image, blocks,skin }) => (
-            <article className="refCard" key={url}>
+            <article className="refCard" key={group+url+title}>
               {skin&&<Link className="refSite" aria-label={action} target={href.startsWith("/builder")?"_blank":undefined} rel="noopener" href={withUser(href)}><PortfolioMiniPreview username={username||undefined} skin={skin}/></Link>}
               {image && (
                 <Link

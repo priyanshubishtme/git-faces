@@ -20,13 +20,13 @@ function preview(markdown:string){
  const visual='<div class="shipFlow"><span>Branch</span> → <span>Commit</span> → <span>Pull request</span> → <span>Review</span> → <span>Merge</span></div>'
  return sanitize(parser.render(markdown.replaceAll(diagram,visual)),{
  allowedTags:[...sanitize.defaults.allowedTags,"img","picture","source","details","summary","del","kbd"],
- allowedAttributes:{a:["href","target","rel"],img:["src","alt","width","height"],source:["srcset","media"],p:["align"],div:["align","class"],th:["align"],td:["align","width","colspan"],code:["class"]},
+ allowedAttributes:{a:["href","target","rel"],img:["src","alt","width","height","decoding","loading"],source:["srcset","media"],p:["align"],div:["align","class"],th:["align"],td:["align","width","colspan"],code:["class"]},
  allowProtocolRelative:false,
  allowedClasses:{div:["shipFlow"]},
  allowedSchemes:["http","https","mailto"],
  transformTags:{
  a:(_,attrs)=>({tagName:"a",attribs:{href:/^(?:https?:\/\/|mailto:)/.test(attrs.href||"")?attrs.href:"",target:"_blank",rel:"noreferrer"}}),
- img:(_,attrs)=>validImage(attrs.src)?{tagName:"img",attribs:attrs}:{tagName:"em",attribs:{},text:attrs.alt||"External image"},
+ img:(_,attrs)=>validImage(attrs.src)?{tagName:"img",attribs:{...attrs,decoding:"async"}}:{tagName:"em",attribs:{},text:attrs.alt||"External image"},
  source:(_,attrs)=>validImage(attrs.srcset)&&!/[\s,]/.test(attrs.srcset)?{tagName:"source",attribs:attrs}:{tagName:"span",attribs:{}}
  }
  })

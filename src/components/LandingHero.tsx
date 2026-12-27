@@ -53,7 +53,7 @@ export function LandingHero() {
             <ol>
               <li><b>Preview your profile</b>Enter a public GitHub username on the homepage. Browse designs before signing in.</li>
               <li><b>Make it yours</b>Sign in to use a template. In Studio, choose sections, drag them into order and save a draft.</li>
-              <li><b>Share your work</b>Choose Export README → Copy live README and paste into your profile repository. For a portfolio, review your draft and download the website ZIP.</li>
+              <li><b>Share your work</b>Choose Copy live in Studio and paste into your profile repository. For a portfolio, review your draft and download the website ZIP.</li>
             </ol>
             <a className="btn-primary" href={"/templates?u="+encodeURIComponent(username)}>Explore README designs →</a>
             <a href="/learn/portfolio-tutorial">Portfolio guide ↗</a>

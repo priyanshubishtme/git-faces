@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
 import { design, type Design } from "@/lib/design";
-import { Sparkles } from "lucide-react";
+import { Sparkles, ArrowUp, RotateCcw, KeyRound, ArrowUpRight } from "lucide-react";
 
 export function DesignChat({ apply,username }: {username:string; apply: (d: Design) => void }) {
   const last=useRef<HTMLDivElement>(null)
@@ -43,9 +43,7 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
       <h3>
         <Sparkles size={18} /> Design with AI
       </h3>
-      <p>
-        Describe the look you want, then review and apply the proposed layout. OpenAI charges your account for requests.
-      </p>
+
       <form
         autoComplete="off"
         onSubmit={async (e) => {
@@ -91,7 +89,10 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
           }
         }}
       >
-        <button type="button" className="btn-secondary" onClick={()=>modal.current?.showModal()}>{connected?"Manage API key":"Connect OpenAI"}</button>
+        <div className="chatAccount">
+          <button type="button" className="btn-secondary" onClick={()=>modal.current?.showModal()}><KeyRound size={15}/>{connected?"Manage API key":"Connect OpenAI"}</button>
+          <button aria-label="Clear key and chat" title="Clear key and chat" type="button" onClick={clear}><RotateCcw size={16}/></button>
+        </div>
         {connected&&<small role="status">{verified?"OpenAI responded successfully.":"Key in memory · Generate a design to check access."}</small>}
         <dialog ref={modal} className="keyDialog" aria-label="Connect OpenAI" onClose={()=>{if(!connected&&key.current)key.current.value=""}}>
         <h3>Connect OpenAI</h3>
@@ -116,6 +117,8 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
         <div className="flex gap-2"><button className="btn-primary" type="button" onClick={()=>{if(key.current?.value.trim()){connect(true);modal.current?.close()}else key.current?.focus()}}>Use key</button>
         <button type="button" className="btn-secondary" onClick={()=>modal.current?.close()}>Close</button></div>
         </dialog>
+        <div className="chatLog" aria-live="polite">
+        {!messages.length&&<header><Sparkles size={23}/><h4>What should stand out?</h4><p>Describe a README for @{username}. Preview the result before applying it.</p></header>}
         {messages.map(({ prompt, layout }, i) => (
           <div className="chatTurn" key={i} ref={i===messages.length-1?last:undefined}>
             <div className="briefBubble">{prompt}</div>
@@ -149,8 +152,11 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
           </div></div>
         ))}
         {busy&&<p role="status">Designing a new layout…</p>}
-        {!!messages.length&&<div className="briefIdeas">{["Keep the banner and simplify the text","Put my projects first","Switch to a dark palette"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}>{text}</button>)}</div>}
-        {!messages.length&&<div className="briefIdeas"><small>Try a starting point</small>{["A minimal portfolio for hiring managers","Highlight my open source projects","A dark banner with a contribution snake"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}>{text}</button>)}</div>}
+        {!!messages.length&&<div className="briefIdeas">{["Keep the banner and simplify the text","Put my projects first","Switch to a dark palette"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}><span>{text}</span><ArrowUpRight size={16}/></button>)}</div>}
+        {!messages.length&&<div className="briefIdeas">{["A minimal portfolio for hiring managers","Highlight my open source projects","A dark banner with a contribution snake"].map(text=><button key={text} type="button" onClick={()=>setPrompt(text)}><span>{text}</span><ArrowUpRight size={16}/></button>)}</div>}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <div className="chatComposer">
         <label>
           {messages.length ? "Refine the layout" : "Describe a layout"}
           <textarea
@@ -158,20 +164,18 @@ export function DesignChat({ apply,username }: {username:string; apply: (d: Desi
             onKeyDown={e=>{if(!busy&&(e.ctrlKey||e.metaKey)&&e.key==="Enter")e.currentTarget.form?.requestSubmit()}}
             rows={3}
             maxLength={900}
-            placeholder="A quiet terminal, a green snake and a row of projects"
+            placeholder="Ask GitFaces to design your README…"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
           />
         </label>
         <div className="flex gap-2 flex-wrap">
-          <button className="btn-primary" disabled={busy}>
-            {busy ? "Designing…" : "Generate with my key"}
-          </button>
-          <button className="btn-secondary" type="button" onClick={clear}>
-            Clear key & chat
+          <small>OpenAI usage is billed to your key.</small>
+          <button className="btn-primary" aria-label="Generate with my key" title="Generate with my key (Ctrl + Enter)" disabled={busy||!prompt.trim()}>
+            {busy ? "…" : <ArrowUp size={18}/>}
           </button>
         </div>
-        {error && <p role="alert">{error}</p>}
+        </div>
       </form>
     </section>
   );

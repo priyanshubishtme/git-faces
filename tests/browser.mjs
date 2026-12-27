@@ -48,6 +48,11 @@ try {
     401,
     "Same-origin requests must reach the missing-key check",
   );
+  await page.locator("#faq").getByRole("button",{name:"README",exact:true}).click();
+  await page.locator("#faq").getByText("How do I customize my profile buttons?").click();
+  await page.locator("#faq details[open] p").waitFor();
+  assert.equal(await page.locator(".communityNav a").count(),3);
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.locator(".machine canvas").waitFor()
   assert.equal(await page.locator(".machine button").count(),0)
   await button("Portfolio").click();
@@ -133,8 +138,23 @@ try {
   await button("Redo").click()
   await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
   await button("Move selected section left").click()
+  await button("Edit link buttons").click()
+  await page.getByLabel("Label",{exact:true}).fill("My code")
+  await page.getByLabel("Title",{exact:true}).fill("Projects")
+  await page.locator(".serviceChoices").getByText("Website").click()
+  await page.getByLabel("Website URL",{exact:true}).fill("https://example.org/folio")
+  await button("Move button up").click()
+  const rows=page.locator(".buttonStack>div")
+  assert.ok((await rows.nth(1).innerText()).includes("Website"))
+  await rows.first().dragTo(rows.last())
+  assert.ok((await rows.first().innerText()).includes("Website"))
+  assert.ok((await rows.last().innerText()).includes("Projects"))
+  await page.locator('#preview a[href="https://example.org/folio"] img').first().waitFor({state:"attached"})
   await button("Download for GitHub").click();
   const custom = await download("Download ZIP for GitHub");
+  const withButtons=await custom.file("README.md").async("string");
+  assert.ok(withButtons.includes("label=Projects&message=My+code"));
+  assert.ok(withButtons.includes("https://example.org/folio"));
   assert.ok(
     Object.keys(custom.files).filter((path) => path.endsWith(".svg")).length >
       1,
@@ -262,9 +282,11 @@ try {
   assert.match(svg, /#282a36/);
   await button("Download for GitHub").click();
   const bundle = await download("Download ZIP for GitHub");
-  assert.equal(await bundle.file("gitfaces/card-1.svg").async("string"), svg);
+  assert.equal(await bundle.file("gitfaces-components/ring/gitfaces/card-1.svg").async("string"), svg);
+  assert.ok(bundle.file(".github/workflows/gitfaces-ring.yml"));
+  assert.ok(!bundle.file("README.md"));
   assert.match(
-    await bundle.file("README.md").async("string"),
+    await bundle.file("gitfaces-components/ring/README.md").async("string"),
     /gitfaces\/card-1.svg/,
   );
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -272,6 +294,7 @@ try {
   await studio.waitForSelector('img[src*="/widget/ring/"][src*="theme=dracula"]');
   await page.goto("/inspiration?u=priyanshubishtme");
   await page.getByRole("searchbox").fill("cassidoo");
+  await page.waitForFunction(()=>document.querySelectorAll(".refCard").length===1 && document.querySelector(".refCard small")?.textContent.includes("cassidoo"));
   const [layout]=await Promise.all([page.context().waitForEvent("page"),page.getByText("Use layout →", { exact: true }).click()])
   await layout.waitForSelector('img[src*="/skin/editorial-zine/"]');
   await page.setViewportSize({ width: 375, height: 812 });

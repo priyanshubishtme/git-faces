@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowRight,
+  Star, ArrowRight,
   ArrowUpRight,
   Check,
   FileCode2, PanelsTopLeft, Puzzle, ChartNoAxesCombined, WandSparkles, Import, Orbit, CircleUserRound, GalleryVerticalEnd, BookOpen, Sparkles, CalendarDays,
@@ -51,12 +51,15 @@ export default function Home() {
           <h2>
             Free to build.
             <br />
-            Free to export<span>.</span>
+            Free for life<span>.</span>
           </h2>
           <p>
             Only optional AI requests can cost money. Connect your own key and
             pay your provider directly.
           </p>
+          <a className="starProject" href="https://github.com/priyanshubishtme/git-faces" target="_blank" rel="noreferrer">
+            <Star size={17}/> Star GitFaces on GitHub
+          </a>
         </div>
         <div className="plan">
           <h3>

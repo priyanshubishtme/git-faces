@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { LayoutDashboard,ChartPie,Pin,CalendarDays,ChartColumn,Languages,Flame,Route,Activity,Grid3X3,PanelsTopLeft,Trophy,TextCursor, Copy, ArrowUpRight } from "lucide-react";
 import { cards, type CardId } from "@/lib/chart-cards";
-import {useAccess} from "./Access"
+
 import {ColorPicker} from "./VisualPicker"
 import {LiveProfile,syncProfile} from "@/components/LiveProfile";
 import { sanitizeUsername } from "@/lib/utils";
@@ -18,7 +18,7 @@ export function StatsLab(props:Props){
 return <LiveProfile username={props.initial}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
 }
 function Workbench({data, initial, card }: Props & {data:ProfileData}) {
-  const {session,ask}=useAccess()
+
   const [id, choose] = useState<CardId>(
     Object.hasOwn(cards, card) ? (card as CardId) : "overview",
   );
@@ -73,7 +73,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
   const user = profile.login;
   function endpoint(key: CardId) {
     const query = new URLSearchParams({ theme });
-    
+
     if (key === "pin" && repo) query.set("repo", repo);
     if (key === "typing") query.set("text", phrase);
     return `/api/widget/${key}/${user}.svg?${query}`;
@@ -106,7 +106,8 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           onSubmit={(e) => {
             e.preventDefault();
             const u = sanitizeUsername(name);
-            if (u) load(u);
+            if (u && u.toLowerCase()!==profile.login.toLowerCase()) load(u);
+            else { input(profile.login);fail(""); }
           }}
         >
           <span>@</span>
@@ -155,25 +156,15 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           </div>
           <div className="labActions">
             {["snake","moth","rover","skyline","current","pulse"].includes(id)&&<GifButton key={url} path={url}/>}
-            <PublishReadme username={user} markdown={md} label="Download for GitHub" />
+            <PublishReadme component={id} username={user} markdown={md} label="Download for GitHub" />
             <button className="btn-primary" onClick={() => copy(svgOrigin+url)}>{copied===svgOrigin+url?"Link copied":"Share live image"}</button>
             <button className="btn-secondary" onClick={() => copy(local)}>
               <Copy size={16} />
               {copied === local ? "Copied" : "Add to README"}
             </button>
           </div>
-          <p className="text-xs text-[var(--ink-mute)] -mt-2 mb-3">
-            Add to README copies a live embed. Paste it in README.md once. GIFs are fixed snapshots.
-          </p>
-          <details className="workflowHelp">
-           <summary>Optional self-hosting with GitHub Actions</summary>
-           <p>Choose <b>Download for GitHub</b> with daily updates checked to get this card, its renderer, and <code>.github/workflows/gitfaces.yml</code>. Upload all folders to your profile repository root once.</p>
-           <p>Because <code>.github</code> is a hidden folder, confirm <code>.github/workflows/gitfaces.yml</code> exists on GitHub, allow Actions write permission, then run <b>Refresh GitFaces</b> once from the Actions tab. GitHub Actions is free for public repos.</p>
-           <a onClick={e=>{if(!session?.account){e.preventDefault();ask("login",()=>{location.assign("/api/refresh-kit?file=workflow")})}}} href="/api/refresh-kit?file=workflow" download="gitfaces.yml">Download workflow (.yml) ↓</a>
-           <small>Requires the matching gitfaces folder from the ZIP. Put the file in .github/workflows/gitfaces.yml.</small>
-          </details>
-          <div className="labCode">
-            <b>README.md</b>
+          <details className="labCode">
+            <summary>Embed code and API</summary>
             <code>{local}</code>
             <p>
               Paste into README.md for automatic updates. You can also share the image directly.
@@ -194,7 +185,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
                 GitHub data is cached for an hour. Languages count public repositories by primary language. Activity comes from GitHub’s calendar.
               </p>
             </details>
-          </div>
+          </details>
         </div>
         <aside>
           <label>
@@ -262,7 +253,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
           </Link>
         </aside>
       </div>
-      <details className="cardBrowser" open><summary>Browse all {Object.keys(cards).length} components</summary><div className="labTitle">
+      <details className="cardBrowser"><summary>Browse all {Object.keys(cards).length} components</summary><div className="labTitle">
         <h2>All components</h2>
         <Link href="/inspiration">Explore sources ↗</Link>
       </div>

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Star, GitPullRequest, CircleDot } from "lucide-react";
 import { Brand } from "./Navbar";
 
+const github = "https://github.com/priyanshubishtme/git-faces";
 const groups = [
   {
     title: "Create",
@@ -30,6 +32,7 @@ const groups = [
       ["Inspiration","/inspiration"],
       ["Journal", "/blog"],
       ["Pricing", "/#pricing"],
+      ["FAQs", "/#faq"],
     ],
   },
 ];
@@ -41,7 +44,7 @@ export function Footer() {
         <div className="footGrid">
           <div>
             <Brand />
-            <p>Turn your public GitHub projects into a README and portfolio.</p><Link className="footStart" href="/#workspace">How saving works ↗</Link>
+            <p>Build a README and portfolio. Free for life.</p><Link className="footStart" href="/#workspace">How saving works ↗</Link>
           </div>
           {groups.map((group) => (
             <div key={group.title}>
@@ -56,9 +59,11 @@ export function Footer() {
         </div>
         <div className="footNote">
           <span>© {new Date().getFullYear()} GitFaces</span>
-          <a href="https://github.com/priyanshubishtme/git-faces">
-            View source ↗
-          </a>
+          <nav aria-label="Open source" className="communityNav">
+            <a href={github} target="_blank" rel="noreferrer"><Star size={16}/>Star on GitHub</a>
+            <a href={github+"/blob/main/CONTRIBUTING.md"} target="_blank" rel="noreferrer"><GitPullRequest size={16}/>Contribute</a>
+            <a href={github+"/issues/new/choose"} target="_blank" rel="noreferrer"><CircleDot size={16}/>Report an issue</a>
+          </nav>
         </div>
       </div>
     </footer>

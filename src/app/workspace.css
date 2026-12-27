@@ -1,0 +1,274 @@
+/* Editing surfaces use neutral chrome so artwork keeps its own palette. */
+html .desk,html .portfolioDesk {
+  --pick:#126de0;
+  --track:#1877ef;
+  --workbase:#eff1f5;
+  --stroke:#d9dde5;
+  --surface:#fff;
+  --control:#f2f4f8;
+  --hint:#616979;
+  --primary:#16191e;
+}
+html[data-theme=dark] :is(.desk,.portfolioDesk) {
+  --pick:#087bf0;
+  --track:#1988ff;
+  --workbase:#18181b;
+  --stroke:#36363b;
+  --surface:#262629;
+  --control:#313136;
+  --hint:#babac4;
+  --primary:#fafafa;
+  --blue:#8abfff;
+  --blueTint:#233951;
+}
+html[data-theme] body .desk,html[data-theme] body .portfolioDesk {
+  --ink:var(--primary);
+  --ink-mute:var(--hint);
+  --ink-soft:var(--hint);
+  --panel:var(--surface);
+  --tile:var(--control);
+  --page-sub:var(--workbase);
+  --panel-bg:var(--surface);
+  --hairline:var(--stroke);
+  color:var(--primary);
+  background:var(--workbase);
+}
+.desk .deskHead,.desk .editor>*{border-color:var(--stroke)}
+html body .desk .deskHead{background:var(--workbase);border-bottom:none}
+.desk .studioIdentity img{border-radius:100%;object-fit:cover;flex:none}
+.desk .studioIdentity{overflow:hidden;max-width:16vw;text-overflow:ellipsis;font-size:13px;white-space:nowrap}
+.desk .deskHead .themeSwitch,.desk .guideShortcut,.desk .deskHead .saveRemote,.desk .deskHead .canvasTools{
+  border:1px solid var(--stroke);background:var(--surface);border-radius:10px;color:var(--primary);
+}
+.desk .deskHead .themeSwitch,.desk .guideShortcut{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0}
+.desk .deskHead .saveRemote{font-weight:550;padding-inline:13px}
+html body .desk .deskHead .btn-green{color:var(--surface);background:var(--primary);box-shadow:none;font-weight:630;white-space:nowrap}
+html .desk .deskHead .btn-green:hover{opacity:.9}
+html body .desk .deskHead .canvasTools{padding:2px;gap:2px}
+.desk .deskHead .canvasTools button{padding:7px}
+html .desk .deskHead .canvasTools [aria-pressed=true]{background:var(--control);color:var(--primary)}
+.desk .deskHead .canvasTools select{color:var(--primary)}
+.desk .editHistory{margin:0;width:auto;gap:2px}
+.desk .editHistory button{font-size:0;gap:0;min-width:31px;padding:8px 6px;border:0}
+.mobileHistory{display:none}
+.desk .editor .toolRail{gap:4px;padding:6px}
+html body .desk .editor .toolRail button[aria-pressed=true],
+html body .desk .editor .canvasBar button:has(.liveAction){
+  background:var(--pick)!important;color:white!important;border-color:transparent;box-shadow:none
+}
+html body .desk .editor .toolRail button:not([aria-pressed=true]):hover,
+html body .desk .editor #choices button:not([aria-pressed=true],[data-skill],.btn-primary):hover{background:var(--control);color:var(--primary)}
+.desk .editor #choices{gap:13px}
+.desk .editor #choices .panelHeading{background:var(--surface);border-color:var(--stroke);letter-spacing:-.025em}
+.desk .editor #choices .panelHeading small{color:var(--hint);letter-spacing:0}
+.desk .editor #choices .studioFilter{gap:4px;padding:0}
+html body .desk .editor #choices :is(.sectionScope,.studioFilter) button{border-radius:8px;font-size:12px;line-height:1.2;min-height:32px;padding:8px;color:var(--hint);font-weight:550}
+html body .desk .editor #choices :is(.sectionScope,.studioFilter) button[aria-pressed=true]{
+  background:var(--primary);color:var(--surface);border-color:var(--primary)
+}
+html body .desk .editor #choices .visualBlocks button,html body .desk .editor #choices .buttonStack>div{
+  background:var(--control);border:1px solid var(--stroke);padding:5px;gap:6px;box-shadow:none;min-width:0
+}
+html body .desk .editor #choices .buttonStack>div{padding:2px 6px}
+html body .desk .editor #choices :is(.visualBlocks,.studioLayouts) button[aria-pressed=true],
+html body .desk .editor #choices .buttonStack>div[data-selected=true]{
+  border-color:var(--track);box-shadow:inset 0 0 0 1px var(--track);background:var(--blueTint)
+}
+html body .desk .editor #choices .buttonStack>div[data-drop=true]{box-shadow:0 -3px var(--track)}
+.desk .editor #choices .visualBlocks span{font-size:12px;line-height:1.4;white-space:normal}
+.desk .editor #choices .visualBlocks button>div{border-radius:6px}
+.desk .editor #choices .studioTip{margin:0;padding:4px 0;border:0;font-size:12px;color:var(--hint)}
+.desk .editor #choices .colors{order:-1}
+.desk .editor #choices .panelHeading{order:-2}
+.desk .editor #choices .colors summary{color:var(--primary);font-weight:540}
+html body .desk .editor #choices .buttonSettings input[type=color]{height:39px;padding:4px 6px}
+html body .desk .editor #choices input[type=checkbox]{accent-color:var(--pick)}
+.desk .editor #choices .badgeSample{border-radius:7px;background:var(--surface);padding:8px}
+.desk .editor #choices .buttonSettings{gap:10px}
+html body .desk .editor #preview,html body .desk .editor .stageScroll{background:var(--workbase)}
+.desk .editor .canvasBar{gap:4px;padding:0 2px 8px}
+.desk .editor .canvasBar button{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:520;color:var(--hint);height:34px}
+html body .desk .editor .canvasBar button[aria-pressed=true]{background:var(--control)!important;color:var(--primary)!important;box-shadow:0 0 0 1px var(--stroke)}
+.desk .stageScroll{padding:10px 12px 28px;scroll-padding:15px;overscroll-behavior:contain}
+.desk .paper{border-radius:9px;box-shadow:0 12px 28px #0002}
+.editableSheet{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.sheetBlock{position:relative;isolation:isolate;min-width:0;scroll-margin-block:16px}
+.sheetBlock::after{position:absolute;content:"";inset:-7px;border-radius:8px;pointer-events:none}
+.sheetBlock:is(:hover,:focus-within)::after{box-shadow:0 0 0 2px var(--track)}
+html .desk .sheetBlock .blockEdit{
+  opacity:0;pointer-events:none;position:absolute;top:0;right:0;z-index:1;display:flex;align-items:center;gap:6px;
+  padding:6px 9px;background:#1264d0;color:white;border-radius:6px;box-shadow:0 4px 12px #0002;font-size:12px;font-weight:550
+}
+html .desk .sheetBlock:is(:hover,:focus-within) .blockEdit{opacity:1;pointer-events:auto}
+.desk .sheetBlock .emptySection{width:100%;border:1px dashed var(--stroke);border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px}
+.desk #preview .sideCode .editableSheet .markdown-body{overflow:visible;max-height:none}
+.desk #preview .sideCode .codeOutput{position:sticky;top:0}
+.desk #preview .sheetBlock img{height:auto}
+.desk .editor .orderStrip{gap:6px;padding:9px 14px 11px}
+.desk .editor .orderStrip>div:first-child{gap:5px}
+.desk .editor .orderStrip>div:first-child small{margin:0 8px;color:var(--hint)}
+.desk .editor .orderStrip>div:first-child button{min-height:30px;padding:6px}
+.desk .orderStrip .orderCards{align-items:stretch;gap:6px;flex:1;overflow-y:hidden}
+.desk .orderStrip .orderCards button{--mark:#4b96ff;position:relative;gap:7px;padding:8px 10px 8px 12px;border-radius:7px;cursor:grab;overflow:hidden;min-height:38px}
+.desk .orderStrip .orderCards button[data-group=text]{--mark:#ba8afd}
+.desk .orderStrip .orderCards button[data-group=stats]{--mark:#37c2d4}
+.desk .orderStrip .orderCards button[data-group=links]{--mark:#45cb94}
+.desk .orderCards button:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--mark)}
+.desk .orderCards button:not([aria-pressed=true]) span{color:var(--primary)}
+.desk .orderCards button span{font-size:12px;font-weight:530}
+.desk .orderCards button small{font:11px "IBM Plex Mono",monospace}
+html body .desk .editor .orderCards button[aria-pressed=true]{background:var(--pick)!important;border:1px solid var(--track);box-shadow:none}
+html body .desk .editor .orderCards button[data-drop=true]{background:var(--blueTint)!important;color:var(--primary)!important;border:2px dashed var(--track)}
+.desk .orderCards button>*{pointer-events:none}
+.desk .editor .orderStrip .addSection{margin-left:5px;padding-inline:10px}
+.desk .editor .orderStrip a{color:var(--blue)}
+
+/* An independent conversation history keeps the prompt visible. */
+.desk .editor .aiPane:not([hidden]){padding:15px;overflow:hidden}
+.desk .editor .aiPane .designer{height:100%;display:flex;flex-direction:column;gap:12px;min-height:0}
+.desk .editor .aiPane .designer>h3{line-height:28px;padding-right:64px;font-size:15px}
+.desk .editor .aiPane form{display:flex;flex-direction:column;min-height:0;flex:1;gap:12px}
+.desk .editor .aiPane form>div{flex-shrink:0}
+.desk .editor .aiPane .chatAccount{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.desk .editor .aiPane .chatAccount button{padding:8px;display:flex;align-items:center;gap:8px;border-radius:8px;font-size:12px}
+.desk .editor .aiPane form .chatLog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:20px;padding-right:2px}
+.desk .aiPane .chatLog header{margin-top:auto;padding-top:20px}
+.desk .aiPane .chatLog header svg{color:var(--track)}
+.desk .aiPane .chatLog h4{font-size:20px;line-height:1.3;letter-spacing:-.04em;font-weight:600;margin:12px 0 6px}
+.desk .aiPane .chatLog header p{font-size:13px;line-height:1.55;color:var(--hint)}
+.desk .editor .aiPane .briefIdeas{margin:0 0 4px;gap:7px}
+.desk .editor .aiPane .briefIdeas button{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--primary);background:var(--control);font-weight:460;line-height:1.5}
+.desk .aiPane .briefIdeas svg{flex:none;color:var(--hint)}
+.desk .aiPane .chatComposer{border-radius:16px;border:1px solid var(--stroke);background:var(--control);padding:12px}
+.desk .aiPane .chatComposer:focus-within{border-color:var(--track)}
+.desk .aiPane .chatComposer label{font-size:0;gap:0}
+html body .desk .editor .aiPane .chatComposer textarea{resize:none;min-height:64px;background:none;color:var(--primary);border:none;outline:none;padding:0;font-size:14px;line-height:1.45}
+.desk .aiPane .chatComposer>div{align-items:center;justify-content:space-between;flex-wrap:nowrap}
+.desk .aiPane .chatComposer small{font-size:11px;color:var(--hint)}
+html body .desk .editor .aiPane .chatComposer .btn-primary{flex:none;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--pick);color:white}
+.desk .editor .aiPane [role=alert]{font-size:13px;max-height:70px;overflow:auto}
+.desk .aiPane .designer .keyDialog{padding:20px}
+@media(min-width:950px){
+ .desk .deskHead{height:56px;gap:10px;padding:0 13px}
+ .desk .editor{padding:4px 10px 10px;gap:9px}
+ .desk:not([data-wide=true]) .editor{grid-template-columns:78px clamp(275px,24vw,365px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 111px}
+ .desk .editor .toolRail button{font-size:11px;min-height:48px;flex:1 0 47px;max-height:74px;gap:5px;padding:4px 1px}
+ .desk .editor .toolRail button svg{width:19px;height:19px}
+ .desk .editor #choices{padding-inline:13px}
+ .desk .editor #choices .visualBlocks,.desk .editor #choices .studioLayouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .desk .editor .toolRail button.switchView{display:none}
+ .desk .deskHead .studioIdentity{display:flex}
+ .desk .deskHead .studioIdentity img{display:block}
+ .desk[data-wide=true] .editor{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+}
+@media(min-width:1200px){
+ .desk[data-wide=false][data-ai=true] .editor:has(.aiPane[data-floating=false]){grid-template-columns:78px clamp(270px,21vw,355px) minmax(0,1fr) clamp(300px,23.5vw,430px)}
+ .desk .editor .aiPane[data-floating=false]{position:relative;inset:auto;box-shadow:none;width:auto}
+ .desk[data-ai=true] .canvasBar strong{display:none}
+}
+@media(min-width:950px) and (max-width:1249px){
+ .desk .deskHead .brand{font-size:0;gap:0}
+ .desk .deskHead .studioIdentity{font-size:0;gap:0}
+ .desk .deskHead .studioMode a{font-size:12px;padding:6px}
+ .desk .deskHead .btn-green{font-size:12px;padding-inline:8px}
+ .desk .deskHead .saveRemote{padding-inline:7px;font-size:12px}
+ .desk .deskHead{gap:6px}
+ .desk .editor .canvasBar strong{display:none}
+}
+@media(max-width:949px){
+ .desk .deskHead .studioIdentity{max-width:32vw}
+ .desk .deskHead .studioIdentity img,.desk .deskHead .guideShortcut,.deskHistory{display:none}
+ .desk .mobileHistory{display:block}
+ .desk .editor #choices .panelHeading small{display:none}
+ .desk .editor .toolRail{padding:4px;gap:2px;grid-template-columns:repeat(10,minmax(0,1fr))}
+ .desk .editor .orderStrip{padding:5px 9px;gap:4px}
+ .desk .editor .orderCards button{padding:5px 7px 5px 10px;gap:4px}
+ .desk .editor .orderStrip>div:first-child small{display:none}
+ .desk .editor .canvasBar button{gap:3px}
+ .desk .editor .aiPane{position:relative;inset:auto;width:100%;max-height:100%;z-index:1;box-shadow:none}
+ .desk .editor .aiPane:not([hidden]){padding:10px}
+ .desk .aiPane .closeAI{display:block;top:4px}
+ .desk .editor .aiPane .designer,.desk .editor .aiPane form{gap:6px}
+ .desk .editor .aiPane .chatComposer textarea{height:58px}
+ .desk .editor .aiPane .chatLog header{padding-top:8px}
+ .desk .sheetBlock .blockEdit{display:none}
+}
+@media(max-width:610px){
+ .desk .editor .toolRail{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .desk .editor .toolRail button.switchView{grid-column:auto;flex-direction:column;font-size:10px;gap:4px}
+ .desk .editor .canvasBar button[aria-pressed] svg{display:none}
+ .desk .stageScroll{padding:4px}
+ .desk #preview .sideCode .codeOutput{position:static}
+ .desk .editHistory button{min-height:31px}
+}
+@media(max-width:949px) and (max-height:620px){
+ .desk .editor .toolRail{display:flex}
+ .desk .editor .toolRail button{min-width:58px}
+ .desk .editor .aiPane .designer>h3{display:none}
+ .desk .editor .aiPane .chatAccount{margin-right:35px}
+ .desk .editor .aiPane .chatComposer{padding:6px}
+ html body .desk .editor .aiPane .chatComposer textarea{min-height:36px;height:36px}
+}
+
+html[data-theme] body .desk .editor #preview,html[data-theme] body .desk .editor .stageScroll{background:var(--workbase)}
+html[data-theme] body .desk .deskHead .btn-green{color:var(--surface);background:var(--primary)}
+html[data-theme] body .desk .editor :is(.toolRail,#choices,.aiPane,.orderStrip){background:var(--surface);border-color:var(--stroke)}
+html[data-theme] body .desk .editor #choices :is(.studioLayouts button,.visualBlocks button)>div{background:var(--workbase)}
+html[data-theme] body .desk .editor .aiPane .chatAccount .btn-secondary{background:var(--control);color:var(--primary);border-color:var(--stroke)}
+html[data-theme] body .desk .editor .aiPane .chatComposer textarea::placeholder{color:var(--hint)}
+html[data-theme=dark] body .desk .editor .aiPane .keyDialog{color-scheme:dark;background:var(--surface);color:#fff;border-color:var(--stroke)}
+html[data-theme=dark] body .desk .editor .aiPane .keyDialog p{color:#c7c8cf}
+html[data-theme=dark] body .desk .editor .aiPane .keyDialog input{background:#19191b;color:#fff;border-color:#555}
+html[data-theme=dark] body .desk .editor .aiPane .keyDialog .btn-primary{background:#0b69ce;color:#fff}
+html[data-theme] body .desk .editor .canvasBar button:has(.liveAction),html[data-theme] body .desk .editor .toolRail button[aria-pressed=true]{background:#106fd5!important}
+html body .portfolioDesk .portfolioHelp{font-size:13px;font-weight:550;white-space:nowrap;color:var(--hint)}
+html body .portfolioDesk :is(.hairline-card,.siteStage>div:first-child .inline-flex){background:var(--surface);color:var(--primary);border-color:var(--stroke);border-radius:12px}
+html body .portfolioDesk .steps button{font-size:13px;font-weight:550;line-height:1.25;font-family:inherit;letter-spacing:0;text-transform:none;background:var(--surface);color:var(--hint);border-color:var(--stroke)}
+html body .portfolioDesk .steps button[aria-current=step],html body .portfolioDesk .siteStage button[aria-pressed=true]{color:white;background:#106fd5;border-color:transparent}
+html body .portfolioDesk aside>div>button[aria-pressed]{border-radius:10px}
+html body .portfolioDesk aside>div>button[aria-pressed=true]{background:var(--blueTint,#247ff41c);border-color:var(--track)}
+html body .portfolioDesk .siteStage>div:first-child{gap:10px;flex-wrap:wrap}
+html body .portfolioDesk .siteStage>div:nth-child(2){padding:10px;border-radius:16px;background:var(--surface)}
+html body .portfolioDesk .btn-primary{background:var(--primary);color:var(--surface)}
+@media(min-width:1024px){
+ html body .portfolioDesk{padding-top:14px;max-width:1750px}
+ .portfolioDesk .portfolioHeader{padding-bottom:14px}
+ .portfolioDesk .portfolioHeader h1{font-size:21px;margin-top:12px}
+ .portfolioDesk .portfolioWorkspace{padding-top:18px;gap:20px}
+}
+@media(max-width:560px){
+ .portfolioDesk .portfolioBar .brand{font-size:0;gap:0}
+ .portfolioDesk .portfolioBar{gap:6px}
+ .portfolioDesk .portfolioBar .studioMode a{padding-inline:6px}
+ .portfolioDesk .portfolioHeader h1{font-size:21px}
+ html body .portfolioDesk .steps button{font-size:11px}
+}
+
+/* Help stays next to the task it explains. */
+#faq.questions{scroll-margin-top:80px;align-items:start;gap:clamp(26px,6vw,96px)}
+.questions .helpLinks,.questions .helpCategories,.questions .helpLinks a,.helpCategories button{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.questions .helpLinks{gap:10px}
+.questions .helpLinks a,.helpCategories button{font-size:14px;line-height:1.3;font-weight:550;min-height:40px;border-radius:10px}
+.questions .helpLinks a{padding:10px 12px;background:var(--page-sub);border:1px solid var(--hairline)}
+.questions .helpLinks a:hover{border-color:var(--accent-dark);color:var(--accent-dark)}
+.questions .helpCategories{margin-bottom:16px}
+.questions .helpCategories button{padding:9px 13px;color:var(--ink-soft)}
+.helpCategories button:hover{background:var(--page-sub)}
+.questions .helpCategories button[aria-pressed=true]{background:var(--ink);color:var(--bg-ivory)}
+.questions .helpList{min-width:0}
+.questions .helpList details{background:var(--panel-bg);border:1px solid var(--hairline);border-radius:14px;margin:8px 0;overflow-wrap:anywhere}
+.questions .helpList summary{padding:16px 18px;font-size:16px;line-height:1.45}
+.questions .helpList summary::marker,.questions .helpList summary::-webkit-details-marker{display:none}
+.questions .helpList summary svg{padding:4px;border-radius:50%;background:var(--page-sub);width:26px;height:26px;transition:transform .18s ease}
+.questions .helpList details[open] summary svg{background:#ff69201a;color:var(--accent-dark)}
+.questions .helpList details[open]{border-color:color-mix(in srgb,var(--accent) 48%,var(--hairline))}
+.questions .helpList details p{padding:0 20px 20px;max-width:66ch;font-size:15px;line-height:1.65;margin:0}
+@media(max-width:760px){
+ #faq.questions{grid-template-columns:minmax(0,1fr);padding-block:40px}
+ .questions .helpCategories{gap:4px}
+ .questions .helpCategories button{font-size:13px;padding-inline:9px}
+ .questions .helpList summary{padding:14px;font-size:15px}
+ .questions .helpLinks a{font-size:13px;padding:9px}
+ .questions .helpList details p{padding-inline:14px}
+}
+@media(max-width:480px){.questions .helpCategories button svg{display:none}}

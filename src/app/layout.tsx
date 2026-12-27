@@ -13,6 +13,7 @@ import "./custom-studio.css";
 import "./revamp.css";
 import "./refine.css";
 import "./finish.css";
+import "./workspace.css";
 
 import {Access} from "@/components/Access";
 import { Navbar } from "@/components/Navbar";

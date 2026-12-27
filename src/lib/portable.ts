@@ -44,3 +44,7 @@ export function exportCode(markdown: string, origin: string) {
     return attr+'="'+svgOrigin+url.pathname+url.search+'"';
   });
 }
+
+export function componentEmbed(id: string) {
+  return "![GitFaces " + id + "](./gitfaces-components/" + id + "/gitfaces/card-1.svg)";
+}

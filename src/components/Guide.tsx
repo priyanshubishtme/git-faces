@@ -5,12 +5,12 @@ import Link from "next/link"
 import {ArrowRight,ArrowLeft} from "lucide-react"
 const readme=[
  ["design","Choose your banner","Open Templates and enter a public GitHub username. Search for a design or filter by style. Choose a banner to see your own profile and repositories. Select Use template and sign in or create a free account to customize it.","/templates","Open templates"],
- ["edit","Customize the README","In Custom Studio, open Skills. Checked chips appear in your README. Use Text & links for your introduction, then drag the section cards in Page order. Switch to Code to inspect the Markdown.","/builder","Open Custom Studio"],
- ["export","Keep the stats current","Choose Export README, then Copy live README. Paste into README.md in your public username/username repository. The images refresh automatically. For changing project text or self-hosted artwork, use the optional ZIP and GitHub Actions.","/tools/stats","Explore components"]
+ ["edit","Customize the README","Choose Text for your introduction, Links to customize profile buttons, and Skills for your tools. Drag section cards into Page order. Select a section to edit it or switch to Code to inspect the Markdown.","/builder","Open Custom Studio"],
+ ["export","Keep the stats current","Choose Copy live in Studio or Download for GitHub → Copy live README. Paste into README.md in your public username/username repository. The images refresh automatically. For changing project text or self-hosted artwork, use the optional ZIP and GitHub Actions.","/tools/stats","Explore components"]
 ]
 const portfolio=[
  ["site","See the full website","Choose a portfolio design and select Full website. Scroll through its projects and language sections. Close the preview and select Use template. Sign in to customize it.","/portfolio","Browse portfolios"],
- ["settings","Choose projects and style","Set your goal, then choose Continue to customize. Expand Appearance & projects to change your headline font, accent and motion. Pick up to twelve repositories in order. Use the desktop, tablet and phone buttons to check your changes.","/portfolio/builder?template=opal-torus","Customize Opal Torus"],
+ ["settings","Choose projects and style","Set your goal, then choose Continue to customize. Expand Appearance & projects to change your headline font, accent and motion. Pick up to twelve repositories in order. Use the desktop, tablet and phone buttons to check your changes.","/portfolio/builder?template=chrome-loop","Customize Chrome Loop"],
  ["download","Keep your edits","Choose Review draft, then Publish options and Download ZIP. Extract it and open index.html. This static file includes your custom text. The live profile link uses the default copy for your goal and tone. The ZIP also includes public data in profile.json.","/portfolio/builder","Open portfolio builder"]
 ]
 export function Guide({site=false}:{site?:boolean}){

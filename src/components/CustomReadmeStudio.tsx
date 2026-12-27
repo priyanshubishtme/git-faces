@@ -2,6 +2,8 @@
 import {useEditHistory} from "./EditHistory"
 import {StudioMode,LayoutPicker,ColorPicker,SectionArt} from "./VisualPicker"
 import {DraftButton} from "./Account"
+import {ButtonEditor} from "./ButtonEditor"
+import {buttonsMarkdown,initialButtons} from "@/lib/profile-buttons"
 import {studio} from "@/lib/draft"
 import {recipe} from "@/lib/collections"
 import {focusSection,layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
@@ -14,7 +16,7 @@ import {ThemeSwitch} from "./ThemeSwitch"
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Layers,Type,Boxes,Import,Sparkles,Images,Monitor,Smartphone,PanelRight,ChevronLeft,ChevronRight,GripVertical,Maximize2,Minimize2,
+  BookOpen,Link2,Pencil,Trash2,FileCode2,Eye,Columns2,ChartNoAxesColumn,Layers,Type,Boxes,Import,Sparkles,Images,Monitor,Smartphone,PanelRight,ChevronLeft,ChevronRight,GripVertical,Maximize2,Minimize2,
   PanelsTopLeft,FolderGit2,Plus,
   Check,
   Copy,
@@ -70,10 +72,10 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   ...([...panelKeys,"cadence","reach","pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
   {id:"spotlight",label:"Project cards",desc:"Three repositories side by side",enabled:false},
   {id:"imported",label:"Imported Markdown",desc:"Edit a file or public README in Import",enabled:false},
-  {id:"note",label:"Personal note",desc:"Write your own section in Text & links",enabled:false},
+  {id:"note",label:"Personal note",desc:"Write your own section in Text",enabled:false},
   { id: "typing", label: "Animated Typing Header", desc: "Looping monospace intro line", enabled: false },
   { id: "about", label: "About & Current Focus", desc: "Short bio, role, location, currently building", enabled: true },
-  { id: "social", label: "Social Link Badges", desc: "Clean Shields.io contact pills", enabled: true },
+  { id: "social", label: "Link buttons", desc: "Edit labels, colors and destinations in Links", enabled: true },
   { id: "skills", label: "Tech Stack Icons", desc: "Vector grid via skillicons.dev", enabled: true },
   { id: "stats", label: "GitHub stats", desc: "Stars, contributions and active days", enabled: true },
   { id: "streak", label: "Contribution Streak", desc: "Current streak, best streak & total", enabled: true },
@@ -143,10 +145,9 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const [typingLine, setTypingLine] = useState("Building fast web apps and developer tools.");
   const [workingOn, setWorkingOn] = useState("");
   const [mantra, setMantra] = useState("Make useful things, then make them clear.");
-  const [website, setWebsite] = useState(data.blog||"");
-  const [twitter, setTwitter] = useState("");
-  const [linkedin, setLinkedin] = useState("");
-  const [email, setEmail] = useState("");
+  const [buttons,setButtons]=useState(()=>initialButtons(data.login,data.blog));
+  const [editButtons,showButtons]=useState(false);
+
 
   const [showPreview,setShowPreview]=useState(Boolean(initialSkin||widget))
   const [expanded,expand]=useState(false)
@@ -154,19 +155,21 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const [zoom,scale]=useState(100)
   const [floating,popout]=useState(false)
   const [aiOpen,openAi]=useState(initialPane==="ai")
+  const [dropTarget, setDropTarget] = useState<BlockId>();
   const [mobileAi,setMobileAi]=useState(initialPane==="ai")
   const [isNarrow, setIsNarrow] = useState(false)
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 949px)")
+    if (window.matchMedia("(min-width: 1500px)").matches && !initialPane) openAi(true)
     const sync = () => setIsNarrow(mq.matches)
     sync()
     mq.addEventListener("change", sync)
     return () => mq.removeEventListener("change", sync)
   }, [])
   function toggleChat(){
-    const next=!aiOpen
+    const next=isNarrow?!mobileAi:!aiOpen
     openAi(next);setMobileAi(next)
-    if(next){expand(false);setShowPreview(false)}
+    if(next){expand(false);setShowPreview(false)}else popout(false)
   }
   useEffect(()=>{
    if(!aiOpen)return
@@ -183,10 +186,15 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   function shift(id:BlockId,to:number){
     const visible=blocks.filter(b=>b.enabled)
     const index=visible.findIndex(b=>b.id===id)
-    if(index<0||to<0||to>=visible.length)return
-    visible.splice(to,0,...visible.splice(index,1))
-    setBlocks([...visible,...blocks.filter(b=>!b.enabled)])
+    const item=blocks.find(b=>b.id===id)
+    if(!item||to<0||to>visible.length)return
+    if(index<0){
+      if((id==="imported"&&!imported)||(id==="note"&&!note)){toggleBlock(id);return}
+      visible.splice(to,0,{...item,enabled:true})
+    }else visible.splice(to,0,...visible.splice(index,1))
+    setBlocks([...visible,...blocks.filter(b=>!b.enabled&&b.id!==id)])
     focusBlock(id);setTab("preview")
+    requestAnimationFrame(()=>document.querySelector(".orderCards [aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"}))
   }
 
   const [tab, setTab] = useState<"preview" | "code" | "both">("preview");
@@ -252,7 +260,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const [copied, setCopied] = useState(false);
   function toggleBlock(id: BlockId) {
     if(id==="imported"&&!imported){pickPanel("import");return}
-    if(id==="note"&&!note){pickPanel("content");return}
+    if(id==="note"&&!note){showButtons(false);pickPanel("content");return}
     if(blocks.find(b=>b.id===id)?.enabled&&active.length===1){setNotice("Keep one section or add another first.");return}
     setTab("preview");setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
   }
@@ -275,11 +283,13 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
     return `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}${path}?palette=dark&accent=${accent}${extra}" />\n  <source media="(prefers-color-scheme: light)" srcset="${baseUrl}${path}?palette=warm&accent=${accent}${extra}" />\n  <img${width} alt="${alt}" src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" />\n</picture>`;
   };
 
-  const markdown = useMemo(() => {
+  const sections = useMemo(() => {
     const parts: string[] = [];
+    const content: {block:BlockConfig; text:string}[]=[];
 
     for (const block of blocks) {
       if (!block.enabled) continue;
+      parts.length=0;
       switch (block.id) {
         case "rover":case "moth":case "skyline":case "delta":case "dispatch":case "compare":case "calendar":case "current":
         case "cadence":case "reach":case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
@@ -304,36 +314,8 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
           );
           break;
         case "social": {
-          const pills: string[] = [];
-          pills.push(
-            `[![GitHub](https://img.shields.io/badge/GitHub-${encodeURIComponent(profile.login)}-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/${profile.login})`,
-          );
-          let site = ""
-          try {
-            const input = website.trim()
-            const url = new URL(/^[a-z]+:/i.test(input) ? input : "https://" + input)
-            if (/^https?:$/.test(url.protocol) && !url.username && !url.password)
-              site = url.href.replaceAll("(", "%28").replaceAll(")", "%29")
-          } catch { /* Omit incomplete links while typing. */ }
-          const xHandle = twitter.trim().replace(/^(?:https?:\/\/)?(?:www\.)?(?:twitter|x)\.com\//i,"").replace(/^@/,"").split(/[/?#]/)[0]
-          const inHandle = linkedin.trim().replace(/^(?:(?:https?:\/\/)?(?:www\.)?linkedin\.com\/)?in\//i,"").split(/[/?#]/)[0]
-          if (site)
-            pills.push(
-              `[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-C4572B?style=for-the-badge&logo=vercel&logoColor=white)](${site})`,
-            );
-          if (/^[a-z0-9_]+$/i.test(xHandle))
-            pills.push(
-              `[![X](https://img.shields.io/badge/X-@${encodeURIComponent(xHandle)}-0A0A0A?style=for-the-badge&logo=x&logoColor=white)](https://x.com/${xHandle})`,
-            );
-          if (/^[a-z0-9_-]+$/i.test(inHandle))
-            pills.push(
-              `[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/${inHandle})`,
-            );
-          if (/^[^\s@]+@[^\s@]+$/.test(email.trim()))
-            pills.push(
-              `[![Email](https://img.shields.io/badge/Email-Say%20Hi-2F8F4E?style=for-the-badge&logo=gmail&logoColor=white)](mailto:${encodeURIComponent(email.trim()).replace("%40","@").replaceAll("(", "%28").replaceAll(")", "%29")})`,
-            );
-          parts.push(pills.join(" "));
+          const links=buttonsMarkdown(buttons);
+          if(links)parts.push(links);
           break;
         }
         case "skills":
@@ -384,13 +366,13 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
           );
           break;
       }
+      content.push({block,text:parts.join("\n\n")});
     }
-
-
-    return parts.join("\n\n");
+    return content;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, website, twitter, linkedin, email, baseUrl,note,imported,selected,format,cardColor,pinName]);
+  }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, buttons, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
+  const markdown=sections.map(s=>s.text).filter(Boolean).join("\n\n")
   const code=exportCode(markdown,baseUrl)
 
   async function copyMd() {
@@ -421,20 +403,47 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
     return ()=>clearTimeout(timer)
   },[notice])
   const active=blocks.filter(b=>b.enabled)
-  const snapshot={bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,website,twitter,linkedin,email,selected,note,imported}
+  const snapshot={bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,buttons,website:"",twitter:"",linkedin:"",email:"",selected,note,imported}
   function restoreDraft(content:Record<string,unknown>,fromHistory=false){
           const d=studio.parse(content)
           setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
-          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setWebsite(d.website);setTwitter(d.twitter);setLinkedin(d.linkedin);setEmail(d.email);setSelected(d.selected);setNote(d.note);setImported(d.imported);if(!fromHistory||d.imported!==imported)setRaw(d.imported)
+          setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setButtons(d.buttons??initialButtons(profile.login,d.website,d.twitter,d.linkedin,d.email));setSelected(d.selected);setNote(d.note);setImported(d.imported);if(!fromHistory||d.imported!==imported)setRaw(d.imported)
           setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
   }
   const historyControls=useEditHistory(profile.login,snapshot,(value)=>restoreDraft(value,true))
   const chosen=active.find(b=>b.id===selectedBlock)||active[0]
   const position=active.indexOf(chosen)
   const enabledCount=active.length
+  function editSection(id:BlockId) {
+    focusBlock(id);setTab("preview")
+    if(id==="skills")pickPanel("stack")
+    else if(id==="repos")pickPanel("projects")
+    else if(id==="hero")pickPanel("themes")
+    else if(["note","about","social","typing","whoami","faq"].includes(id)){
+      showButtons(id==="social");pickPanel("content")
+    }else if(id==="imported")pickPanel("import")
+    else {
+      pickPanel("components")
+      requestAnimationFrame(()=>{const colors=rail.current?.querySelector("details.colors");if(colors instanceof HTMLDetailsElement)colors.open=true})
+      setFilter(DEFAULT_BLOCKS.find(block=>block.id===id)?.label||"")
+    }
+    requestAnimationFrame(()=>{
+      const current=document.querySelector<HTMLButtonElement>(".orderCards [aria-pressed=true]")
+      current?.scrollIntoView({block:"nearest",inline:"nearest"})
+      if(!isNarrow)document.getElementById("studio-"+id)?.scrollIntoView({block:"nearest"})
+    })
+  }
+  function trackIcon(id:BlockId){
+    if(id==="hero")return Images
+    if(id==="social")return Link2
+    if(id==="repos"||id==="spotlight"||id==="pin")return FolderGit2
+    if(id==="skills")return Boxes
+    if(["note","about","typing","whoami","faq","imported"].includes(id))return Type
+    return ChartNoAxesColumn
+  }
   const controls=[
     {id:"layouts",name:"Templates",icon:PanelsTopLeft},{id:"components",name:"Sections",icon:Layers},{id:"themes",name:"Banners",icon:Images},
-    {id:"content",name:"Text & links",icon:Type},{id:"stack",name:"Skills",icon:Boxes},
+    {id:"content",name:"Text",icon:Type},{id:"stack",name:"Skills",icon:Boxes},
     {id:"projects",name:"Projects",icon:FolderGit2},
     {id:"import",name:"Import",icon:Import}
   ] as const
@@ -450,7 +459,9 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
        <select aria-label="Canvas zoom" value={zoom} onChange={e=>scale(+e.target.value)}>{[60,80,100,120,150].map(n=><option value={n} key={n}>{n}%</option>)}</select>
        <button aria-label={expanded?"Back to editing":"Full preview"} onClick={()=>expand(!expanded)}>{expanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
        </div>
-        <Link href="/signin" className="studioIdentity" title="Manage profile and saved drafts">@{profile.login}</Link>
+       <div className="deskHistory">{!isNarrow&&historyControls}</div>
+       <Link className="guideShortcut" href="/learn/readme-tutorial" target="_blank" rel="noopener" aria-label="README guide" title="README guide"><BookOpen size={17}/></Link>
+        <Link href="/signin" className="studioIdentity" title="Manage profile and saved drafts"><img src={profile.avatarUrl} alt="" width="25" height="25"/>@{profile.login}</Link>
         <DraftButton kind="studio" login={profile.login} content={snapshot} restore={restoreDraft}/>
         <PublishReadme username={profile.login} markdown={markdown}/>
       </div>
@@ -458,13 +469,13 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
       <div className="editor">
         <nav className="toolRail" aria-label="Studio tools">
-          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>pickPanel(id)}><Icon size={20}/>{name}</button>)}
+          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&!(id==="content"&&editButtons)&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>{if(id==="content")showButtons(false);pickPanel(id)}}><Icon size={20}/>{name}</button>)}
+          <button className="linkShortcut" aria-label="Edit link buttons" aria-pressed={editorPane==="content"&&editButtons&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>editSection("social")}><Link2 size={20}/>Links</button>
           <button aria-label="Design with AI" aria-pressed={isNarrow?mobileAi:aiOpen} onClick={toggleChat}><Sparkles size={20}/>AI</button>
           <button className="switchView" aria-pressed={showPreview} onClick={()=>{setMobileAi(false);openAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
         </nav>
         <section id="choices" ref={rail}>
-          <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
-                {historyControls}
+          <div className="panelHeading">{editorPane==="content"&&editButtons?"Link buttons":controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} sections</small><div className="mobileHistory">{isNarrow&&historyControls}</div></div>
           {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={README_SKINS.find(s=>s.slug===heroSlug)?.name||designName}/>}
           {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>{searchBanners(e.target.value);moreBanners(8)}} placeholder="Find a banner…"/>
           {!banners.length&&<p>No matching banners.</p>}
@@ -529,10 +540,10 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
               <input className="field" aria-label="Search blocks" placeholder="Find a section…" value={filter} onChange={e=>setFilter(e.target.value)}/>
               <div className="sectionScope"><button aria-pressed={!onlyActive} onClick={()=>activeOnly(false)}>All sections</button><button aria-pressed={onlyActive} onClick={()=>activeOnly(true)}>In use ({active.length})</button></div>
               <div className="studioFilter">{["All","Motion","Metrics","Projects","Profile"].map(key=><button key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setFilter("")}}>{key}</button>)}</div>
-              <p className="studioTip" aria-live="polite">{DEFAULT_BLOCKS.find(b=>b.id===selectedBlock)?.desc}. Select a card to add or remove it.</p>
+              <p className="studioTip">{isNarrow?"Tap a card to add or remove it.":"Select a card or drag it into Page order."}</p>
               {!visibleBlocks.length&&<button className="studioMore" onClick={()=>{setFilter("");setCategory("All");activeOnly(false)}}>No matching sections · Clear filters</button>}
-              <div className="visualBlocks">{visibleBlocks.map(block=>(
-               <button key={block.id} aria-label={block.label} title={block.desc} aria-pressed={block.enabled} onClick={()=>{toggleBlock(block.id);focusBlock(block.id)}}>
+              <div className="visualBlocks" onDragEnd={()=>setDropTarget(undefined)}>{visibleBlocks.map(block=>(
+               <button key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)} aria-label={block.label} title={block.desc} aria-pressed={block.enabled} onClick={()=>{toggleBlock(block.id);focusBlock(block.id)}}>
                  <div><SectionArt id={block.id} hero={heroSlug} user={profile.login} palette={palette} accent={accent} theme={cardColor}/></div>
                  <span>{block.label}{block.enabled?<Check size={15}/>:<Plus size={15}/>}</span>
                </button>))}</div>
@@ -541,6 +552,10 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
 
           {editorPane === "content" && (
             <div className="grid gap-3">
+              {editButtons ? <>
+                <label className="showButtons"><input type="checkbox" checked={active.some(b=>b.id==="social")} onChange={()=>toggleBlock("social")}/> Show buttons in README</label>
+                <ButtonEditor buttons={buttons} login={profile.login} update={next=>{setButtons(next);enable("social")}}/>
+              </> : <>
               <label className="designer">About me<textarea value={bio} rows={4} maxLength={4000} placeholder="Write a short introduction" onChange={e=>{setBio(e.target.value);enable("about")}}/></label>
               <label className="designer">Personal note<textarea maxLength={5000} rows={4} value={note} onChange={e=>{setNote(e.target.value);enable("note")}} placeholder="Write a section in Markdown"/></label>
               {[
@@ -548,22 +563,18 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
                 { label: "Animated typing phrase", val: typingLine, set: setTypingLine },
                 { label: "Currently working on", val: workingOn, set: setWorkingOn },
                 { label: "Mantra / quote", val: mantra, set: setMantra },
-                { label: "Portfolio / Website URL", val: website, set: setWebsite, ph: "https://..." },
-                { label: "X / Twitter handle", val: twitter, set: setTwitter, ph: "handle" },
-                { label: "LinkedIn username", val: linkedin, set: setLinkedin, ph: "in/handle" },
-                { label: "Email address", val: email, set: setEmail, ph: "you@example.com" },
               ].map((f) => (
                 <label key={f.label} className="grid gap-1">
                   <span className="micro-label text-[var(--ink-mute)]">{f.label}</span>
                   <input
                     maxLength={f.set===setTypingLine?100:5000}
                     value={f.val}
-                    onChange={(e) => {f.set(e.target.value);enable(f.set===setTypingLine?"typing":[setWebsite,setTwitter,setLinkedin,setEmail].includes(f.set)?"social":f.set===setMantra?"faq":"about")}}
-                    placeholder={f.ph || ""}
+                    onChange={(e) => {f.set(e.target.value);enable(f.set===setTypingLine?"typing":f.set===setMantra?"faq":"about")}}
+                    placeholder={f.label}
                     className="bg-white/85 border border-[var(--hairline)] rounded-[3px] px-3 py-2 text-[13px] focus:border-[var(--ink)] focus:outline-none"
                   />
                 </label>
-              ))}
+              ))}</>}
             </div>
           )}
 
@@ -605,10 +616,10 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
         <section id="preview">
           <div className="canvasBar">
             <strong>{copied?"Copied ✓":"README.md"}</strong>
-            <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}>Preview</button>
-            <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
-            <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
-            <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
+            <button aria-pressed={tab==="preview"} onClick={()=>setTab("preview")}><Eye size={15}/>Preview</button>
+            <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}><FileCode2 size={15}/>Code</button>
+            <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}><Columns2 size={15}/>Split</button>
+            <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{editSection("repos");enable("repos")}}><FolderGit2 size={16}/></button>
             <button aria-label="Copy Markdown" title="Copy live README for GitHub" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}<span className="liveAction">{copied?"Copied":"Copy live"}</span></button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
@@ -616,7 +627,14 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
 
           <div className="thin-scroll stageScroll" key={heroSlug}>
             <div className={tab==="both"?"paper sideCode":"paper"} style={{maxWidth:phone?375:tab==="both"?1450:950,zoom:zoom/100}}>
-              {tab !== "code" && <ReadmePreview markdown={markdown}/>}{tab !== "preview" && (
+              {tab!=="code" && (expanded ? <ReadmePreview markdown={markdown}/> :
+              <div className="editableSheet">{sections.map(({block,text})=>
+                <section className="sheetBlock" key={block.id} id={"studio-"+block.id} data-current={selectedBlock===block.id}
+                  onDoubleClick={e=>{if(!(e.target as Element).closest("a,button,summary"))editSection(block.id)}}>
+                  <button className="blockEdit" aria-label={"Edit section "+block.label} onClick={()=>editSection(block.id)}><Pencil size={13}/>{block.label}</button>
+                  {text?<ReadmePreview markdown={text}/>:<button className="emptySection" onClick={()=>editSection(block.id)}><Plus size={15}/>Add {block.label}</button>}
+                </section>
+              )}</div>)}{tab !== "preview" && (
                 <pre className="codeOutput font-mono text-[12px] leading-[1.6] whitespace-pre-wrap break-words">
                   {code}
                 </pre>
@@ -629,24 +647,25 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
           <button className="closeAI" aria-label="Close AI panel" onClick={()=>{openAi(false);setMobileAi(false)}}>✕</button>
           <DesignChat key={profile.login} username={profile.login} apply={applyLayout}/>
         </aside>
-        <section className="orderStrip">
+        <section className="orderStrip" onDragEnd={()=>setDropTarget(undefined)}>
           <div><strong>Page order</strong><small>{enabledCount} sections</small>
           <button aria-label="Move selected section left" disabled={position<1} onClick={()=>shift(chosen.id,position-1)}><ChevronLeft size={17}/></button>
           <button aria-label="Move selected section right" disabled={position<0||position===active.length-1} onClick={()=>shift(chosen.id,position+1)}><ChevronRight size={17}/></button>
           <button className="addSection" onClick={()=>pickPanel("components")}><Plus size={15}/> Section</button>
-          <Link href={"/templates?u="+profile.login}>All templates ↗</Link></div>
-          <div className="orderCards" aria-label="Drag sections to reorder, or select one and use the arrow buttons">{active.map((block,i)=><button key={block.id} draggable aria-pressed={chosen===block}
-          onClick={()=>{focusBlock(block.id);setTab("preview")
-             if(block.id==="skills")pickPanel("stack")
-             else if(block.id==="repos")pickPanel("projects")
-             else if(block.id==="hero")pickPanel("themes")
-             else if(["note","about","repos","social","typing","whoami","faq"].includes(block.id))pickPanel("content")
-             else if(block.id==="imported")pickPanel("import")
-             else {pickPanel("components");setFilter(block.label)}
-          }}
-          onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)}
-          onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();shift(e.dataTransfer.getData("text/gitfaces") as BlockId,i)}}>
-          <GripVertical size={15}/><small>{i+1}</small>{block.label}</button>)}
+          <button aria-label="Remove selected section" disabled={!chosen||active.length===1} title="Remove selected section" onClick={()=>{toggleBlock(chosen.id);focusBlock(active[position?position-1:1].id)}}><Trash2 size={16}/></button>
+          <Link target="_blank" rel="noopener" href={"/templates?u="+profile.login}>All templates ↗</Link></div>
+          <div className="orderCards" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();shift(e.dataTransfer.getData("text/gitfaces") as BlockId,active.length)}} aria-label="Drag sections to reorder, or select one and use the arrow buttons">{active.map((block,i)=>{
+            const Icon=trackIcon(block.id)
+            return <button key={block.id} draggable aria-pressed={chosen===block} data-drop={dropTarget===block.id}
+            data-group={Icon===Type?"text":Icon===ChartNoAxesColumn?"stats":Icon===Link2?"links":"media"}
+            onClick={()=>editSection(block.id)}
+            onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)}
+            onDragOver={e=>{e.preventDefault();setDropTarget(block.id)}}
+            onDragLeave={()=>setDropTarget(undefined)}
+            onDrop={e=>{e.preventDefault();e.stopPropagation();setDropTarget(undefined);shift(e.dataTransfer.getData("text/gitfaces") as BlockId,i)}}>
+              <GripVertical size={14}/><Icon size={16}/><span>{block.label}</span><small>{String(i+1).padStart(2,"0")}</small>
+            </button>
+          })}
           {!active.length&&<span>Choose a section to start your README.</span>}</div>
         </section>
       </div>

@@ -484,3 +484,51 @@ body:has(.portfolioDesk) .topbar,body:has(.portfolioDesk)>footer{display:none}
 .exampleEmbed select{border:1px solid var(--hairline);padding:10px 14px;border-radius:10px;background:var(--bg-ivory)}
 .fieldNotes{grid-column:1/-1;max-width:850px}.fieldNotes a{text-decoration:underline}
 @media(max-width:800px){.readmeReference{grid-template-columns:minmax(0,1fr);gap:12px}.readmeReference .exampleEmbed{padding:14px}}
+
+/* Link buttons and repository exports */
+.buttonDesigner,.buttonStack,.buttonSettings,.zipOption{display:grid;gap:12px;min-width:0}
+.buttonStack{gap:6px}
+.buttonStack>div,.buttonSettings>div:first-child,.communityNav,.communityNav a,.starProject,.showButtons{display:flex;align-items:center;gap:6px}
+.buttonStack>div,.buttonSettings,.serviceChoices button,.zipOption{border:1px solid var(--hairline);border-radius:12px}
+.buttonStack>div[data-selected=true]{border-color:#5686ea;background:#3476ef10}
+.buttonStack>div[data-drop=true]{box-shadow:0 -3px #397af5}
+.desk .editor .buttonDesigner button{min-height:36px;display:flex;align-items:center;gap:8px;border-radius:9px;color:inherit;padding:8px;font-size:13px}
+.desk .editor .buttonDesigner button:hover{background:#5787ee20;color:inherit}
+.buttonDesigner button:disabled{opacity:.36}
+.buttonDesigner button svg{flex:none}
+.buttonStack button:first-child{cursor:grab;flex:1;min-width:0}
+.buttonStack button span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.buttonStack button i{width:13px;height:13px;border-radius:50%;margin-left:auto;flex:none;box-shadow:0 0 0 1px #8888}
+.buttonSettings{padding:12px;background:var(--page-sub)}
+.buttonSettings strong{margin-right:auto}
+.buttonDesigner strong,.buttonDesigner label,.showButtons{font-size:13px;font-weight:550}
+.badgeSample{display:grid;place-items:center;min-height:40px}
+.badgeSample img{max-width:100%;height:auto}
+.buttonSettings label{display:grid;gap:6px;min-width:0}
+.buttonSettings label.logoSwitch{display:flex;align-items:center}
+.buttonSettings input:not([type=checkbox]),.buttonSettings select{border:1px solid var(--hairline);border-radius:8px;padding:8px;width:100%;min-width:0;height:39px;background:var(--panel-bg);color:var(--ink);font-size:14px;font-family:inherit}
+.buttonSettings [type=color]{cursor:pointer}
+.buttonPair,.serviceChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.serviceChoices button svg:last-child{margin-left:auto}
+.desk .visualBlocks button[draggable=true]{cursor:grab}
+.desk .visualBlocks button img{pointer-events:none}
+.desk .orderCards{min-height:45px}
+.zipOption{padding:16px;gap:9px;font-size:14px}
+.zipOption p,.zipOption details{font-size:13px;line-height:1.5}
+.publish .zipOption .zipSteps{margin:0}
+.zipOption details p{margin:8px 0}
+.zipOption details a{text-decoration:underline}
+.zipOption .daily small{display:inline-block;margin-left:6px}
+.labGrid details.labCode:not([open]){display:block;padding:15px 18px}
+.labGrid details.labCode[open]>summary{margin-bottom:12px}
+.siteFoot .footNote,.communityNav{flex-wrap:wrap;gap:12px 22px;align-items:center}
+.communityNav a,.starProject{min-height:40px;font-size:14px;font-weight:550}
+.freePlan .starProject{width:fit-content;margin-top:18px;padding:10px 15px;border-radius:12px;border:1px solid var(--hairline);color:inherit}
+.starProject:hover svg,.communityNav a:hover svg{fill:#ffb537;color:#b87500}
+@media(max-width:640px){
+  .buttonDesigner button,.communityNav a{min-height:42px}
+  .siteFoot .footNote{padding-bottom:70px}
+  .lab .labActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lab .labActions button{font-size:12px;padding:10px 6px;white-space:normal}
+  .lab .labActions small{grid-column:1/-1}
+}

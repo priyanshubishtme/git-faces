@@ -1,3 +1,4 @@
+import { buttonConfig } from "./profile-buttons.ts";
 import { z } from "zod";
 const text = z.string().max(5000),
   list = z.array(z.string().max(120)).max(100);
@@ -16,6 +17,7 @@ export const studio = z.strictObject({
   typingLine: text,
   workingOn: text,
   mantra: text,
+  buttons: z.array(buttonConfig).max(10).optional(),
   website: text,
   twitter: text,
   linkedin: text,

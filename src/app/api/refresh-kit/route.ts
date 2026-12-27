@@ -47,5 +47,8 @@ export async function GET(request:NextRequest) {
   });
   files["gitfaces/refresh.mjs"] = read("refresh/refresh.mjs");
   files[".github/workflows/gitfaces.yml"] = read("refresh/gitfaces.yml");
-  return Response.json(files);
+  if (new URL(request.url).searchParams.get("mode") === "component") {
+    files[".github/workflows/gitfaces.yml"] = read("refresh/component.yml");
+  }
+  return Response.json(files, { headers: { "Cache-Control": "private, no-store" } });
 }

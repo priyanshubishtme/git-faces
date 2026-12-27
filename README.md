@@ -1,6 +1,8 @@
 # GitFaces
 
-Turn a public GitHub profile into a README with live graphics or a standalone portfolio website.
+Turn a public GitHub profile into a README with live graphics or a standalone portfolio website. GitFaces is free for life. Optional AI requests are billed by your provider.
+
+[Open GitFaces](https://git-faces.onrender.com/) · [Star on GitHub](https://github.com/priyanshubishtme/git-faces) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/priyanshubishtme/git-faces/issues/new/choose)
 
 ![Prism Steps live example](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/skin/prism-steps/priyanshubishtme.svg?palette=jewel&accent=cyan)
 
@@ -23,6 +25,12 @@ Open [localhost:3000](http://localhost:3000). Choose **Take a quick tour** or en
 2. Select **Copy live** in the Studio toolbar. Review the text and public image URLs.
 3. Paste the Markdown into README.md at the root of the public repository matching your GitHub username. Check GitHub's Preview tab before committing. See [GitHub's profile instructions](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
 4. The 23 available widgets and other GitFaces SVGs refresh through the hosted renderer. No ZIP, key or workflow is required for live images. Plain text and project tables stay as pasted. For daily updates to supported generated text, use the optional workflow in the [feature guide](docs/FEATURES.md).
+
+## Customize a README
+
+Open [Studio](https://git-faces.onrender.com/builder). Choose **Links** to edit the GitHub and portfolio buttons or add another destination. Drag sections into **Page order**, then select one to edit it. **Save draft** keeps your changes under **My profile**. Use **Full preview** to see the whole document without editing controls.
+
+For one self-updating card, visit [Stats & components](https://git-faces.onrender.com/tools/stats), pick a design and use **Download for GitHub**. The default ZIP includes an SVG, its renderer and a YAML workflow. Extract it at the repository root, keep the hidden .github folder, paste **Copy embed for ZIP** into your existing README and commit. Check [the setup guide](docs/FEATURES.md) before enabling Actions.
 
 ## Build a portfolio
 

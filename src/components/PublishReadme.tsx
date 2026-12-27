@@ -1,16 +1,18 @@
 "use client";
 import { useAccess } from "./Access";
-import { portable,exportCode } from "@/lib/portable";
+import { portable,exportCode,componentEmbed } from "@/lib/portable";
 import { useRef, useState } from "react";
-import { Download, X, AlertTriangle, CheckCircle2, ExternalLink, Send } from "lucide-react";
+import { Download, X, ExternalLink, Send } from "lucide-react";
 
 export function PublishReadme({
   username,
+  component,
   markdown,
   label = "Download for GitHub",
 }: {
   username: string;
   markdown: string;
+  component?: string;
   label?: string;
 }) {
   const { session, ask } = useAccess();
@@ -40,6 +42,7 @@ export function PublishReadme({
     });
     dialog.current?.showModal();
   }
+  const [snippet, setSnippet] = useState(false);
   const [daily, auto] = useState(true);
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
@@ -52,7 +55,7 @@ export function PublishReadme({
     const refresh = daily
       ? {
           username,
-          kit: await fetch("/api/refresh-kit").then(async (res) => {
+          kit: await fetch(component ? "/api/refresh-kit?mode=component" : "/api/refresh-kit").then(async (res) => {
             if (!res.ok) {
               const body = await res.json().catch(() => null);
               throw Error(body?.error || "Could not prepare refresh workflow.");
@@ -80,34 +83,11 @@ export function PublishReadme({
     setBusy(true);
     setError("");
     try {
-      const { readmeBundle } = await import("@/lib/readme-bundle");
-      const refresh = daily
-        ? {
-            username,
-            kit: await fetch("/api/refresh-kit").then(async (res) => {
-              if (!res.ok) {
-                const body = await res.json().catch(() => null);
-                throw Error(body?.error || "Could not prepare refresh workflow.");
-              }
-              return res.json();
-            }),
-          }
-        : undefined;
-      const bytes = await readmeBundle(
-        markdown,
-        location.origin,
-        async (url) => {
-          const res = await fetch(url);
-          if (!res.ok) {
-            const body = await res.json().catch(() => null);
-            throw Error(body?.error || "Could not download artwork.");
-          }
-          return res.text();
-        },
-        refresh,
-      );
+      const { zipFiles, componentFiles } = await import("@/lib/readme-bundle");
+      const files = await collectFiles();
+      const bytes = await zipFiles(component ? componentFiles(component, files, daily) : files);
       const link = document.createElement("a");
-      link.download = username + "-readme.zip";
+      link.download = username + "-" + (component || "readme") + ".zip";
       link.href = URL.createObjectURL(
         new Blob([new Uint8Array(bytes)], { type: "application/zip" }),
       );
@@ -179,7 +159,7 @@ export function PublishReadme({
         }}
       >
         <div className="publishHead">
-          <h2 id="guideTitle">Download for GitHub</h2>
+          <h2 id="guideTitle">{component ? "Add this card to GitHub" : "Download for GitHub"}</h2>
           <button
             type="button"
             aria-label="Close"
@@ -189,118 +169,35 @@ export function PublishReadme({
           </button>
         </div>
         <section className="liveCopy">
-          <b>Live images on GitHub</b>
-          <p>Paste into <code>{username}/{username}/README.md</code>, preview and commit. Images refresh through GitFaces. Your text stays as copied.</p>
+          <b>Use a live link</b>
+          <p>Paste into <code>{username}/{username}/README.md</code>. GitFaces refreshes the images.</p>
           <button className="btn-primary" type="button" onClick={async()=>{
             const code=exportCode(markdown,location.origin)
             try{await navigator.clipboard.writeText(code);markCopied(true)}catch{window.prompt("Copy Markdown",code)}
-          }}>{copied?"Copied ✓":"Copy live README"}</button>
+          }}>{copied?"Copied ✓":component?"Copy live card":"Copy live README"}</button>
           <a target="_blank" rel="noopener noreferrer" href={"https://github.com/"+encodeURIComponent(username)+"/"+encodeURIComponent(username)}>Open profile repository ↗</a>
         </section>
-        <details className="zipSteps"><summary>Optional ZIP setup and files</summary>
-        <p className="publishLead">
-          The ZIP saves all {review.count} SVG {review.count === 1 ? "image" : "images"} inside{" "}
-          <code>gitfaces/</code> so your README lives directly in your repo — no GitFaces server needed.
-        </p>
-        <label className="daily">
-          <input
-            type="checkbox"
-            checked={daily}
-            onChange={(e) => auto(e.target.checked)}
-          />
-          <span>
-            <strong>Update daily with GitHub Actions</strong>
-            <br />
-            Free for public repos. Refreshes your artwork and generated stats right inside{" "}
-            <code>{username}/{username}</code> with no extra hosting or personal token.
-          </span>
-        </label>
-        <div className="publishReview">
-          <strong>Included in your ZIP</strong>
-          <div>
-            README.md · {review.count} local SVG {review.count === 1 ? "file" : "files"}
-            {daily ? " · GitHub Actions workflow" : ""}
-          </div>
-          {review.external && (
-            <div className="publishWarn">
-              <AlertTriangle size={14} />
-              <span>
-                Some badges or links use external services. Check their links before publishing.
-              </span>
-            </div>
-          )}
-          {review.local && (
-            <p role="alert">
-              A localhost link remains in your text. Replace it before publishing.
-            </p>
-          )}
-        </div>
-        <pre className="publishTree">
-          {[
-            `${username}/${username}/`,
-            "├── README.md",
-            "├── gitfaces/",
-            daily ? "└── .github/workflows/gitfaces.yml   (hidden folder)" : "",
-          ]
-            .filter(Boolean)
-            .join("\n")}
-        </pre>
-        <div className="publishKeepNote">
-          <AlertTriangle size={15} />
-          <p>
-            <strong>Already have a profile README?</strong> Replacing{" "}
-            <code>README.md</code> removes existing sections (such as a custom snake animation).
-            Copy any lines you want to keep before overwriting it.
-          </p>
-        </div>
-        <ol className="publishSteps">
-          <li>
-            Extract the ZIP. Review <code>README.md</code> before replacing your current one.
-          </li>
-          <li>
-            Add <code>README.md</code>, <code>gitfaces/</code>
-            {daily ? (
-              <>
-                , and the hidden <code>.github</code> folder to the root of{" "}
-                <b>
-                  {username}/{username}
-                </b>{" "}
-                on the default branch.
-              </>
-            ) : (
-              <>
-                {" "}
-                to the root of{" "}
-                <b>
-                  {username}/{username}
-                </b>{" "}
-                on the default branch.
-              </>
-            )}
-          </li>
-          {daily ? (
-            <>
-              <li>
-                <CheckCircle2 size={14} className="inline -mt-0.5 mr-1 text-[#2f7d42]" />
-                <strong>Confirm <code>.github/workflows/gitfaces.yml</code> exists</strong> in your
-                repository on GitHub (hidden dot-folders are easy to miss when uploading).
-              </li>
-              <li>
-                In <b>Settings → Actions → General</b>, allow Actions to read and write repository
-                contents. Then open the{" "}
-                <a href={`${repoUrl}/actions`} target="_blank" rel="noreferrer">
-                  Actions tab ↗
-                </a>{" "}
-                and run <b>Refresh GitFaces</b> once to verify. After that, it updates daily at
-                04:17 UTC.
-              </li>
-            </>
-          ) : (
-            <li>
-              This export is a static snapshot. Download again whenever you want updated stats.
-            </li>
-          )}
-        </ol></details>
+        <section className="zipOption">
+          <b>Keep the files in your repository</b>
+          <p>{component ? "This ZIP leaves your root README untouched." : "Review the included README before replacing yours."}</p>
+          <label className="daily">
+            <input type="checkbox" checked={daily} onChange={e=>auto(e.target.checked)} />
+            <span>Daily updates with GitHub Actions <small>{daily ? "YAML included" : "Off"}</small></span>
+          </label>
+          <details className="zipSteps">
+            <summary>Files and setup</summary>
+            <p>{review.count} SVG {review.count === 1 ? "file" : "files"} in <code>{component ? "gitfaces-components/"+component+"/" : "gitfaces/"}</code>.</p>
+            <p>Extract at the repository root. {component ? "Paste the embed below into README.md." : "Keep the project markers in README.md for updates."}</p>
+            {daily && <p>Commit <code>.github/workflows/gitfaces{component?"-"+component:""}.yml</code> too. Run the workflow once from Actions and allow contents write access.</p>}
+            {review.external && <p>External badges still load from their providers.</p>}
+            <a href="/learn/readme-tutorial" target="_blank" rel="noreferrer">README guide ↗</a>
+          </details>
+          {component && <button type="button" className="btn-secondary" onClick={async()=>{
+            const snippet=componentEmbed(component)
+            try{await navigator.clipboard.writeText(snippet);setSnippet(true);setTimeout(()=>setSnippet(false),1800)}catch{window.prompt("Repository embed",snippet)}
+          }}>{snippet?"Copied":"Copy embed for ZIP"}</button>}
+          {review.local && <p role="alert">Replace localhost links before publishing.</p>}
+        </section>
         {error && <p role="alert">{error}</p>}
         <div className="flex flex-wrap gap-3">
           <button className="btn-primary" disabled={busy} onClick={bundle}>
@@ -326,7 +223,7 @@ export function PublishReadme({
             </a>
           )}
         </div>
-        <details className="publishDirect">
+        {!component && <details className="publishDirect">
           <summary>Send files directly to GitHub as a pull request (optional)</summary>
           <form onSubmit={sendToGithub} autoComplete="off">
             <p>
@@ -372,8 +269,7 @@ export function PublishReadme({
               </a>
             </p>
           )}
-        </details>
-
+        </details>}
       </dialog>
     </>
   );

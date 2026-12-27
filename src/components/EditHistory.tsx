@@ -44,7 +44,7 @@ export function useEditHistory(
     setCounts([target,h.items.length-target-1]);
   }
   return <div className="editHistory" role="group" aria-label="Edit history">
-    <button type="button" disabled={!counts[0]} onClick={()=>move(-1)}><Undo2 size={15}/>Undo</button>
-    <button type="button" disabled={!counts[1]} onClick={()=>move(1)}><Redo2 size={15}/>Redo</button>
+    <button type="button" title="Undo" aria-label="Undo" disabled={!counts[0]} onClick={()=>move(-1)}><Undo2 size={15}/>Undo</button>
+    <button type="button" title="Redo" aria-label="Redo" disabled={!counts[1]} onClick={()=>move(1)}><Redo2 size={15}/>Redo</button>
   </div>;
 }
