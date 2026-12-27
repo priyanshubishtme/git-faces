@@ -1,3 +1,4 @@
+import { storyRecipe } from "./data-stories.ts";
 import { printRecipe } from "./print-collection.ts";
 import { resolveTheme } from "./palettes.ts";
 import { escapeXml, truncate } from "./utils.ts";
@@ -68,7 +69,7 @@ export const collections: ReadmeSkinMeta[] = sets.map(
   }),
 );
 export function recipe(slug: string) {
-  const print=printRecipe(slug);
+  const print=storyRecipe(slug)||printRecipe(slug);
   if(print)return print;
   const accent =
     sets.find((d) => d[0] === slug)?.[4] ||

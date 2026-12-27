@@ -93,6 +93,13 @@ try {
   await modal.locator("[name=password]").fill(password)
   await modal.locator("form button").click()
   await modal.waitFor({state:"hidden"})
+  for(const save of [true,false]){
+    const design={kind:"portfolio",slug:"print-ring"}
+    const response=await page.request.post("/api/account",{headers:{Origin:new URL(baseURL).origin},data:{action:"shortlist",save,...design}})
+    assert.ok(response.ok())
+    const shelf=await (await page.request.get("/api/account?view=shortlist")).json()
+    assert.deepEqual(shelf.items,save?[design]:[])
+  }
   await page.setViewportSize({width:320,height:640})
   const banner=page.locator('#preview .markdown-body img[src*="/api/skin/"]').first()
   const bannerUrl=await banner.getAttribute("src")
@@ -300,6 +307,8 @@ try {
   ]) {
     const res = await page.goto(url);
     assert.ok(res.ok(), url);
+    // Check the signed-in page after React has hydrated, before navigating away.
+    await page.locator(".login").filter({hasText:"My profile"}).first().waitFor({state:"attached"});
     if (url.startsWith("/portfolio/builder")) {
       const toggle = page.locator(".previewSwitch");
       await toggle.click();
@@ -322,7 +331,7 @@ try {
   }
   await page.goto("/portfolio?u=priyanshubishtme")
   const results=page.locator("#portfolioResults")
-  assert.match(await results.innerText(),/100 designs/)
+  assert.ok(parseInt(await results.innerText(),10)>=100)
   await page.getByRole("navigation",{name:"Portfolio pages"}).getByText(/Next/).click()
   await page.getByText(/Page 2 of/).waitFor()
   await page.getByPlaceholder("Search portfolios…").fill("Helix Atelier")

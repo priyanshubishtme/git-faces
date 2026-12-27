@@ -1,4 +1,6 @@
+import {exhibitions} from "./exhibitions.ts";
 import {motionCollection} from "./motion-collection.ts";
+import {storiesMeta} from "./data-stories.ts";
 import {prints} from "./print-collection.ts";
 import {collections} from "./collections.ts";
 import {editions} from "./editions.ts";
@@ -8,6 +10,7 @@ import { COMMUNITY } from "./community.ts";
 import type { PortfolioSkinMeta, ProfileData, ReadmeSkinMeta } from "./types.ts";
 
 export const README_SKINS: ReadmeSkinMeta[] = [
+  ...storiesMeta,
   ...collections,
   ...prints,
   ...series,
@@ -267,6 +270,7 @@ export const README_SKINS: ReadmeSkinMeta[] = [
 ];
 
 export const PORTFOLIO_SKINS: PortfolioSkinMeta[] = [
+  ...exhibitions,
   ...motionCollection.slice(0,6),
   ...editions,
   ...motionCollection.slice(6),

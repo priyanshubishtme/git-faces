@@ -9,7 +9,7 @@ import { PORTFOLIO_SKINS } from "@/lib/skin-catalog";
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 
 const STYLES = [
-  "All styles","Motion",
+  "All styles","Showcase","Motion",
   "3D",
   "Creative",
   "Technical",
@@ -24,7 +24,7 @@ export function PortfolioGallery({
   initialUsername?: string;
 }) {
   const savedLogin=useProfileName()
-  const initialUsername=provided||savedLogin
+  const initialUsername=savedLogin||provided
   const [page,setPage]=useState(0);
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState<string>("All styles");

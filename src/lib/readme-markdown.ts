@@ -46,6 +46,8 @@ export function buildReadmeMarkdown(params: {
        const url=baseUrl+"/api/"+path+"/"+encodeURIComponent(profile.login)+".svg?palette="+palette+"&accent="+accent
        output.push('<p align="center">\n  <img width="100%" src="'+url+'" alt="'+escapeXml(profile.login+" "+(section==="hero"?"profile":section==="insight"?"GitHub activity":section))+'" />\n</p>')
       }else if(section==="about")output.push(["### About",escapeXml(profile.bio||profile.name),profile.location?"Location · "+escapeXml(profile.location):""].filter(Boolean).join("\n\n"))
+      else if(section==="skills"&&profile.languages.length)output.push("### Skills\n\n"+profile.languages.slice(0,8).map(l=>escapeXml(l.name)).join(" · "))
+      else if(section==="social")output.push("### Contact\n\n[Find me on GitHub](https://github.com/"+encodeURIComponent(profile.login)+")")
       else if(section==="repos")output.push(projectSection(profile,params.layout,params.selected))
       else if(section==="focus")output.push(focusSection(profile))
       else if(section==="diagram")output.push(workflowDiagram())

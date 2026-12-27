@@ -26,6 +26,7 @@ const groups = [
     pages: [
       ["README guide", "/learn/readme-tutorial"],
       ["Portfolio guide", "/learn/portfolio-tutorial"],
+      ["New showcase","/showcase"],
       ["Inspiration","/inspiration"],
       ["Journal", "/blog"],
       ["Pricing", "/#pricing"],

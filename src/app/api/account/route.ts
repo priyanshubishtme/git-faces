@@ -1,3 +1,5 @@
+import { exhibitions } from "@/lib/exhibitions";
+import { storiesMeta } from "@/lib/data-stories";
 import { studio, portfolio } from "@/lib/draft";
 import { body, db, limit, loginAttempt, replaceSession } from "@/lib/database";
 import { NextRequest, NextResponse } from "next/server";
@@ -62,6 +64,8 @@ export async function GET(req: NextRequest) {
     if (!current) return reply({ account: null });
     if (req.nextUrl.searchParams.get("view") === "identity")
       return reply({account:current.account,login:current.login,goal:current.goal});
+    if (req.nextUrl.searchParams.get("view") === "shortlist")
+      return reply({account:current.account,items:await db().prepare("SELECT kind,slug FROM shortlist WHERE owner=? ORDER BY modified DESC").all(current.id)});
     const drafts = (await db()
       .prepare(
         "SELECT kind,login,content,modified FROM drafts WHERE \"user\"=? ORDER BY modified DESC",
@@ -95,6 +99,17 @@ export async function POST(req: NextRequest) {
       const response = reply({ ok: true });
       response.cookies.set("gf_session", "", { ...options, maxAge: 0 });
       return response;
+    }
+    if(data.action==="shortlist"){
+      const current=await user(req);
+      if(!current)return error("Sign in to save a design.",401);
+      const {kind,slug,save}=z.object({kind:z.enum(["readme","portfolio"]),slug:z.string().max(64),save:z.boolean()}).parse(data);
+      const catalog=kind==="portfolio"?exhibitions:storiesMeta;
+      if(!catalog.some(item=>item.slug===slug))return error("Unknown showcase design.");
+      if(!await limit("shortlist:"+current.id,120))return error("Try again shortly.",429);
+      if(save)await db().prepare("INSERT INTO shortlist(owner,kind,slug,modified) VALUES(?,?,?,?) ON CONFLICT(owner,kind,slug) DO UPDATE SET modified=excluded.modified").run(current.id,kind,slug,Date.now());
+      else await db().prepare("DELETE FROM shortlist WHERE owner=? AND kind=? AND slug=?").run(current.id,kind,slug);
+      return reply({ok:true});
     }
     if (data.action === "save" || data.action === "profile") {
       const current = await user(req);

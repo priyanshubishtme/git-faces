@@ -92,8 +92,8 @@ function Workbench({data,customize,
   const [exporting, setExporting] = useState(false);
   const activeSkin = getPortfolioSkin(templateSlug) ?? PORTFOLIO_SKINS[0];
   const copy = useMemo(
-    () => rewriteCopyByToneAndGoal(profile, tone, goal),
-    [profile, tone, goal],
+    () => rewriteCopyByToneAndGoal(profile, tone, goal,templateSlug),
+    [profile, tone, goal,templateSlug],
   );
 
   async function handleDownloadZip() {
@@ -238,7 +238,7 @@ function Workbench({data,customize,
                 <details className="styleKit"><summary>Appearance & projects</summary>
                 <label>Display name<input maxLength={90} value={displayName} placeholder={profile.login} onChange={e=>setDisplayName(e.target.value)}/></label>
                 <label>GitHub button text<input maxLength={60} value={buttonText} placeholder={copy.ctaLabel} onChange={e=>setButtonText(e.target.value)}/></label>
-                <label>Projects heading<input maxLength={80} value={projectTitle} placeholder="Selected work" onChange={e=>setProjectTitle(e.target.value)}/></label>
+                <label>Projects heading<input maxLength={80} value={projectTitle} placeholder={copy.projectsTitle} onChange={e=>setProjectTitle(e.target.value)}/></label>
                 <label>Center introduction<input type="checkbox" checked={centered} onChange={e=>setCentered(e.target.checked)}/></label>
                 <label>Show artwork<input type="checkbox" checked={!hideArt} onChange={e=>setHideArt(!e.target.checked)}/></label>
                 <label>Headline style<select value={font} onChange={e=>setFont(e.target.value as typeof font)}>{["original","serif","mono","sans"].map(v=><option key={v}>{v}</option>)}</select></label>

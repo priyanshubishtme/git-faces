@@ -1,3 +1,4 @@
+import {exhibitionStyles} from "./exhibitions.ts";
 import {motionStyles} from "./motion-collection.ts";
 import {editionStyles} from "./editions.ts";
 import {artStyles} from "./motion-themes.ts";
@@ -92,5 +93,5 @@ const themes = new Map([
   ],
 ]);
 export function portfolioStyles(slug: string) {
-  return themes.get(slug) ?? motionStyles(slug);
+  return themes.get(slug) ?? (exhibitionStyles(slug)||motionStyles(slug));
 }

@@ -1,7 +1,8 @@
 "use client"
 import Link from "next/link"
 import {useProfileName} from "./useProfileName"
-import {useEffect,useRef} from "react"
+import {Monitor,Tablet,Smartphone} from "lucide-react"
+import {useEffect,useRef,useState} from "react"
 import {LiveProfile} from "./LiveProfile"
 import {buildStaticPortfolioHtml} from "@/lib/portfolio-generator"
 
@@ -37,9 +38,12 @@ export function SiteFrame({html,title,className}:{html:string;title:string;class
 }
 export function PortfolioView({slug,username}:{slug:string;username:string}){
  const saved=useProfileName()
+ const [device,setDevice]=useState("Desktop")
  return <LiveProfile mini username={username||saved||"octocat"}>{profile=>{
  const html=buildStaticPortfolioHtml({slug,profile})
- return <div className="siteView"><div><span>Design preview · @{profile.login}</span><div className="applyPortfolio"><FullSite html={html}/><Link className="btn-primary" href={"/portfolio/builder?template="+encodeURIComponent(slug)+"&u="+encodeURIComponent(username||saved)}>Use template →</Link></div></div>
+ return <div className="siteView" data-size={device}><div><span>Design preview · @{profile.login}</span><div role="group" aria-label="Preview width" className="viewSizes">
+ {Object.entries({Desktop:Monitor,Tablet,Phone:Smartphone}).map(([name,Icon])=><button type="button" key={name} title={name} aria-label={name} aria-pressed={device===name} onClick={()=>setDevice(name)}><Icon size={17}/></button>)}
+ </div><div className="applyPortfolio"><FullSite html={html}/><Link className="btn-primary" href={"/portfolio/builder?template="+encodeURIComponent(slug)+"&u="+encodeURIComponent(username||saved)}>Use template →</Link></div></div>
  <SiteFrame title="Website preview" html={html}/></div>
  }}</LiveProfile>
 }

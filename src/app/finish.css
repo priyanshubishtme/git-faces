@@ -444,3 +444,22 @@ body:has(.portfolioDesk) .topbar,body:has(.portfolioDesk)>footer{display:none}
  .portfolioDesk .siteStage>div:first-child>div:last-child:has(button[aria-label="Desktop preview"]){display:none}
 }
 @media(max-width:760px){.desk .deskHead .studioIdentity{display:block;min-height:0;line-height:38px;font-size:clamp(11px,3.5vw,14px);letter-spacing:-.02em}}
+
+/* Device preview and catalog controls */
+.siteView>iframe{margin-inline:auto;box-shadow:0 0 0 1px var(--hairline)}
+.siteView[data-size=Phone]>iframe{max-width:390px}
+.siteView[data-size=Tablet]>iframe{max-width:768px}
+.viewSizes,.designTones{display:flex;align-items:center;gap:2px}
+.viewSizes{padding:3px;border:1px solid var(--hairline);border-radius:12px}
+.viewSizes button,.designTones button{display:grid;place-items:center;height:36px;width:36px;border-radius:9px;color:inherit}
+.viewSizes button[aria-pressed=true]{background:var(--ink);color:var(--bg-ivory,#fff)}
+.designTones{flex-wrap:wrap;margin-top:8px}
+.designTones span,.designContents{font-size:13px}
+.designTones span{margin-right:6px;text-transform:capitalize}
+.designTones i{display:block;width:21px;height:21px;border-radius:50%;border:1px solid #7777}
+.designTones button[aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:3px}
+.designContents{margin-block:6px 10px}
+.designContents summary{cursor:pointer;width:fit-content;font-weight:550;padding-block:6px}
+.designContents ol{display:flex;list-style:none;gap:6px;flex-wrap:wrap;margin:4px 0;padding:0}
+.designContents li{padding:5px 10px;border:1px solid var(--hairline);border-radius:20px}
+@media(max-width:620px){.viewSizes{display:none}.designTones button{height:40px}}

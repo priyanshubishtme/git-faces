@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
@@ -33,7 +34,11 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <Access><Navbar />
-        <main className="min-h-screen">{children}</main>
+        <main className="min-h-screen">
+          <Suspense fallback={<div className="wrap py-24" role="status">Loading GitFaces…</div>}>
+            {children}
+          </Suspense>
+        </main>
         <Footer />
         <FeedbackWidget /></Access>
       </body>

@@ -8,6 +8,8 @@ import { PORTFOLIO_SKINS, README_SKINS } from "../src/lib/skin-catalog.ts";
 import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
 import { portfolioStyles } from "../src/lib/portfolio-styles.ts";
 
+import { storiesMeta } from "../src/lib/data-stories.ts";
+import { exhibitions } from "../src/lib/exhibitions.ts";
 import { recipe } from "../src/lib/collections.ts";
 import { buildReadmeMarkdown } from "../src/lib/readme-markdown.ts";
 import { stillSvg } from "../src/lib/still.ts";
@@ -133,7 +135,7 @@ test("Reimported live Markdown bundles its original design without fetching arbi
 
 test("Both galleries keep 100 distinct routes and every new design renders its own art", () => {
   for (const catalog of [README_SKINS, PORTFOLIO_SKINS]) {
-    assert.ok(catalog.length >= 100);
+    assert.ok(catalog.length >= 116);
     assert.equal(new Set(catalog.map(item=>item.slug)).size, catalog.length);
     assert.equal(new Set(catalog.map(item=>item.name)).size, catalog.length);
   }
@@ -146,4 +148,29 @@ test("Both galleries keep 100 distinct routes and every new design renders its o
   assert.equal(artworks.size,66);
   const banners=README_SKINS.map(s=>renderReadmeSkinSvg(s.slug,profile,s.previewTheme,recipe(s.slug).accent));
   assert.equal(banners.filter(svg=>svg.includes("gf-metal")).length,38);
+});
+
+test("Showcase designs retain distinct sections, titles and links through export",()=>{
+  const orders=new Set<string>();
+  for(const {slug,previewTheme} of storiesMeta){
+    const {sections,accent,layout,type}=recipe(slug);
+    orders.add(sections.join(","));
+    const md=buildReadmeMarkdown({profile,slug,sections,palette:previewTheme,accent,layout});
+    assert.ok(md.includes("/api/skin/"+slug+"/octocat.svg"),slug);
+    assert.ok(md.includes("/api/skin/insight-"+type+"/octocat.svg"),slug);
+    assert.ok(!md.includes("localhost"));
+    if(sections.includes("social"))assert.ok(md.includes("### Contact"));
+    if(sections.includes("skills"))assert.ok(md.includes("### Skills"));
+  }
+  assert.equal(orders.size,storiesMeta.length);
+  const titles=new Set<string>();
+  for(const {slug} of exhibitions){
+    const html=buildStaticPortfolioHtml({profile,slug});
+    const title=html.match(/<h1>(.*?)<\/h1>/)?.[1];
+    assert.ok(title,slug);
+    titles.add(title);
+    const hidden=buildStaticPortfolioHtml({profile,slug,showRepos:false,hideArt:true});
+    for(const project of profile.repos)assert.ok(!hidden.includes(project.url),slug);
+  }
+  assert.equal(titles.size,exhibitions.length);
 });

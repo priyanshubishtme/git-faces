@@ -34,5 +34,13 @@ function preview(markdown:string){
 export function ReadmePreview({markdown}:{markdown:string}){
  const text=useDeferredValue(markdown)
  const html=useMemo(()=>typeof window==="undefined"?"":preview(exportCode(text,location.origin)),[text])
- return <article className="markdown-body" dangerouslySetInnerHTML={{__html:html}}/>
+ return <article className="markdown-body" onErrorCapture={event=>{
+  const image=event.target
+  if(!(image instanceof HTMLImageElement)||location.origin===svgOrigin)return
+  const src=image.currentSrc||image.src
+  if(!src.startsWith(svgOrigin+"/api/")||image.dataset.retried)return
+  image.dataset.retried="true"
+  image.closest("picture")?.querySelectorAll("source").forEach(source=>source.remove())
+  image.src=src.slice(svgOrigin.length)
+ }} dangerouslySetInnerHTML={{__html:html}}/>
 }

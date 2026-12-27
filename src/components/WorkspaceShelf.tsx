@@ -37,7 +37,7 @@ export function WorkspaceShelf() {
   );
   return (
     <section className="library hairline-card">
-      <h2>Your library</h2><p>Bookmarks and layouts saved in this browser.</p>
+      <h2>Your library</h2><Link href="/showcase?saved=1">Open your saved showcase designs ↗</Link><p>Bookmarks and layouts saved in this browser.</p>
       {layouts.map((d) => (
         <div key={d.name}>
           <Link target="_blank" rel="noopener"

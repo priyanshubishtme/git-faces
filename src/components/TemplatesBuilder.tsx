@@ -41,6 +41,7 @@ import type { Layout } from "@/lib/projects";
 
 const filters = [
   "All",
+  "Showcase",
   "Animated",
   "Static",
   "Creative",
@@ -51,6 +52,7 @@ const filters = [
   "Saved",
 ];
 const labels = {
+  skills:"Skills",social:"Contact",
   hero: "Banner",
   about: "About",
   cadence:"Four-week pace",reach:"Repository reach",
@@ -123,6 +125,7 @@ function Workbench({
   const [layout, arrange] = useState<Layout>(recipe(initial).layout);
   const [selected, select] = useState<string[]>([]);
   const [search, find] = useState("");
+  const [tone,setTone]=useState("");
   const [filter, narrow] = useState("All");
   const [sort, order] = useState("Featured");
   const [page,pageTo]=useState(0)
@@ -175,6 +178,7 @@ function Workbench({
       computeMatchScore(s, profile) + (matches[s.slug] || 0);
     return README_SKINS.filter(
       (s) =>
+        (!tone || s.previewTheme===tone) &&
         (filter === "All" ||
           (filter === "Saved"
             ? saved.includes(s.slug)
@@ -200,7 +204,7 @@ function Workbench({
           ? score(b) - score(a)
           : b.featuredScore - a.featuredScore,
     );
-  }, [filter, search, sort, saved, profile]);
+  }, [filter, search, sort, saved, profile,tone]);
   function choose(id: string) {
     const next = getReadmeSkin(id)!;
     if (slug !== id) {
@@ -357,6 +361,13 @@ function Workbench({
               </button>
             ))}
           </div>
+          <div className="designTones" role="group" aria-label="Template palette">
+            <span>{tone || "All colors"}</span>
+            {Object.entries(palettes).map(([id,hex])=>
+              <button key={id} aria-label={"Filter by "+id} title={id} aria-pressed={tone===id}
+                onClick={()=>{setTone(tone===id?"":id);pageTo(0)}}><i style={{background:hex}}/></button>)}
+            {tone&&<button aria-label="Clear palette" onClick={()=>{setTone("");pageTo(0)}}>×</button>}
+          </div>
           <div className="roomLine">
             <Link href={"/inspiration" + (demo ? "" : "?u=" + profile.login)}>
               <Sparkles size={15} /> Inspiration
@@ -409,7 +420,7 @@ function Workbench({
               className="emptyRoom"
               onClick={() => {
                 find("");
-                narrow("All");
+                narrow("All");setTone("");pageTo(0);
               }}
             >
               No designs found · Reset filters
@@ -434,6 +445,10 @@ function Workbench({
               />
             </button>
           </div>
+          <details className="designContents">
+            <summary>{sections.length} sections included</summary>
+            <ol>{sections.map(id=><li key={id}>{labels[id as keyof typeof labels]||id}</li>)}</ol>
+          </details>
           <div className="roomActions">
             {demo ? (
               <button

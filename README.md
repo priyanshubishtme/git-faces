@@ -4,7 +4,7 @@ Turn a public GitHub profile into a README with live graphics or a standalone po
 
 ![Prism Steps live example](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/skin/prism-steps/priyanshubishtme.svg?palette=jewel&accent=cyan)
 
-[Study the architecture](docs/HANDBOOK.md) · [Deploy and verify](docs/DEPLOYMENT.md) · [Feature guide](docs/FEATURES.md) · [Change checklist](docs/CHECKLIST.md)
+[Showcase and design prompts](docs/DESIGN-BRIEFS.md) · [Study the architecture](docs/HANDBOOK.md) · [Deploy and verify](docs/DEPLOYMENT.md) · [Feature guide](docs/FEATURES.md) · [Change checklist](docs/CHECKLIST.md)
 
 ## Run in five minutes
 
@@ -19,14 +19,14 @@ Open [localhost:3000](http://localhost:3000). Choose **Take a quick tour** or en
 
 ## Publish a profile README
 
-1. Preview one of 100 banner designs. Sign in to apply it. In Studio, choose which metrics and projects to show.
+1. Preview one of 116 banner designs. Sign in to apply it. In Studio, choose which metrics and projects to show.
 2. Select **Export README → Copy live README**. Review the text and public image URLs.
 3. Paste the Markdown into README.md at the root of the public repository matching your GitHub username. Check GitHub's Preview tab before committing. See [GitHub's profile instructions](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
 4. The 15 available widgets and other GitFaces SVGs refresh through the hosted renderer. No ZIP, key or workflow is required for live images. Plain text and project tables stay as pasted. For daily updates to supported generated text, use the optional workflow in the [feature guide](docs/FEATURES.md).
 
 ## Build a portfolio
 
-Browse 100 themes. Open a full preview, select **Use template**, customize the introduction, choose repositories and check the phone layout. Save a draft before leaving. **Review draft → Publish options → Download ZIP** produces a static site with your edits. Inspect profile.json before publishing.
+Browse 116 themes. Open a full preview, select **Use template**, customize the introduction, choose repositories and check the phone layout. Save a draft before leaving. **Review draft → Publish options → Download ZIP** produces a static site with your edits. Inspect profile.json before publishing.
 
 ## Where to start reading
 

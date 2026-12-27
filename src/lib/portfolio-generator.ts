@@ -1,3 +1,4 @@
+import {exhibitionPage} from "./exhibitions.ts";
 import {motionArt} from "./motion-collection.ts";
 import {editionArt} from "./editions.ts";
 import { portfolioStyles } from "./portfolio-styles.ts";
@@ -9,7 +10,8 @@ export function rewriteCopyByToneAndGoal(
   profile: ProfileData,
   tone: Tone,
   goal: Goal,
-): { headline: string; intro: string; ctaLabel: string } {
+  slug = "",
+): { headline: string; intro: string; ctaLabel: string; projectsTitle:string } {
   const words = profile.name.trim().split(/\s+/).filter(Boolean);
   const firstName =
     words.length > 1 && words[0].toLowerCase() === "the"
@@ -55,9 +57,31 @@ export function rewriteCopyByToneAndGoal(
     },
   };
 
+  const name=profile.name || profile.login;
+  const editions:Record<string,[string,string]>={
+    "print-ring":[name+" / Selected projects","Exhibition index"],
+    "stacking-cards":["What I build with "+topLang+".","Case studies"],
+    "long-hall":["Inside "+name+"’s archive","Project directory"],
+    dockyard:["Shipped by "+name,"Cargo manifest"],
+    redline:[name+" Supply Co.","Project catalogue"],
+    "blue-hour":[name,"Along the ridgeline"],
+    runout:["The "+name+" sessions","Track listing"],
+    tabloid:[name+" in focus","From the project desk"],
+    "cube-vault":["Inside the vault.","Project index"],
+    "cobalt-desk":["Hello, I’m "+name+".","~/projects"],
+    "folio-spines":["Collected work by "+name,"Volumes"],
+    railway:[name+" Central","Departures"],
+    orchid:["Growing with "+topLang,"Project garden"],
+    "press-pass":[name+" / CV","Selected experience"],
+    scoreboard:[name+" on court","Project ladder"],
+    storyboard:["A reel by "+name,"Frame index"],
+  };
+  const edition=Object.hasOwn(editions,slug)?editions[slug]:null;
+  const useEdition=edition && tone==="premium";
   return {
-    headline: toneMap[tone].headline,
-    intro: toneMap[tone].intro,
+    projectsTitle:edition?.[1]||"Selected work",
+    headline: useEdition?edition[0]:toneMap[tone].headline,
+    intro: useEdition?[edition[0].includes(name)?"":name,profile.bio||topLang,goalPhrase[goal].label].filter(Boolean).join(" · "):toneMap[tone].intro,
     ctaLabel: goalPhrase[goal].cta,
   };
 }
@@ -94,7 +118,7 @@ export function buildStaticPortfolioHtml(params: {
   const isDark = bg.startsWith("#0") || bg.startsWith("#1");
   const mute = isDark ? "#A19A90" : "#5F584F";
   const line = isDark ? "#2A2622" : "#E4DBD2";
-  const copy = rewriteCopyByToneAndGoal(profile, tone, goal);
+  const copy = rewriteCopyByToneAndGoal(profile, tone, goal,slug);
 
   const chosen=params.projects?.length?params.projects.flatMap(name=>profile.repos.filter(r=>r.name===name)):profile.repos
   const repoCards = chosen
@@ -127,6 +151,37 @@ export function buildStaticPortfolioHtml(params: {
     )
     .join("\n");
 
+  const intro = `<span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
+      <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
+      <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>
+      <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(params.buttonText?.trim() || copy.ctaLabel)} →</a>
+      ${params.contact&&/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(params.contact.trim())?`<a class="contactLink" href="mailto:${escapeXml(params.contact.trim())}">Email me ↗</a>`:""}`;
+  const stats = params.showStats === false
+          ? ""
+          : `<section class="stats">
+        <div><span class="stat-num">${profile.publicRepos}</span><span class="mono mute">Repositories</span></div>
+        <div><span class="stat-num">${profile.totalStars}</span><span class="mono mute">Stars earned</span></div>
+        <div><span class="stat-num">${profile.contributions.total}</span><span class="mono mute">Contributions</span></div>
+        <div><span class="stat-num">${profile.contributions.bestStreak}d</span><span class="mono mute">Best streak</span></div>
+      </section>`;
+  const work = params.showRepos === false
+          ? ""
+          : `<section>
+        <div class="mono mute">${escapeXml(params.projectTitle?.trim() || copy.projectsTitle)}</div>
+        <div class="grid${params.projectLayout&&["rows","grid","spotlight"].includes(params.projectLayout)?" custom "+params.projectLayout:""}">
+          ${repoCards}
+        </div>
+      </section>`;
+  const languages = params.showLanguages === false
+          ? ""
+          : `<section style="margin-top:48px">
+        <div class="mono mute">Languages</div>
+        <div class="langs">
+          ${langsHtml}
+        </div>
+      </section>`;
+  const selected={...profile,repos:params.showRepos===false?[]:chosen};
+  const exhibition=exhibitionPage(slug,selected,`<div class="intro">${intro}</div>`,stats,work,languages,!!params.hideArt);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -202,45 +257,7 @@ export function buildStaticPortfolioHtml(params: {
       <span class="mono mute">${escapeXml(skin?.name || "Portfolio")}</span>
     </header>
     <main>
-      ${params.hideArt?"":motionArt(slug)||editionArt(slug,{...profile,repos:params.showRepos===false?[]:chosen})}
-      <span class="mono" style="color:var(--accent)">${escapeXml(params.availability ?? profile.location ?? "Developer Portfolio")}</span>
-      <h1>${escapeXml(params.customHeadline || copy.headline)}</h1>
-      <p class="lead">${escapeXml(params.customIntro || copy.intro)}</p>
-      <a class="cta" href="https://github.com/${escapeXml(profile.login)}" target="_blank" rel="noreferrer">${escapeXml(params.buttonText?.trim() || copy.ctaLabel)} →</a>
-      ${params.contact&&/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(params.contact.trim())?`<a class="contactLink" href="mailto:${escapeXml(params.contact.trim())}">Email me ↗</a>`:""}
-
-      ${
-        params.showStats === false
-          ? ""
-          : `<section class="stats">
-        <div><span class="stat-num">${profile.publicRepos}</span><span class="mono mute">Repositories</span></div>
-        <div><span class="stat-num">${profile.totalStars}</span><span class="mono mute">Stars earned</span></div>
-        <div><span class="stat-num">${profile.contributions.total}</span><span class="mono mute">Contributions</span></div>
-        <div><span class="stat-num">${profile.contributions.bestStreak}d</span><span class="mono mute">Best streak</span></div>
-      </section>`
-      }
-
-      ${
-        params.showRepos === false
-          ? ""
-          : `<section>
-        <div class="mono mute">${escapeXml(params.projectTitle?.trim() || "Selected work")}</div>
-        <div class="grid${params.projectLayout&&["rows","grid","spotlight"].includes(params.projectLayout)?" custom "+params.projectLayout:""}">
-          ${repoCards}
-        </div>
-      </section>`
-      }
-
-      ${
-        params.showLanguages === false
-          ? ""
-          : `<section style="margin-top:48px">
-        <div class="mono mute">Languages</div>
-        <div class="langs">
-          ${langsHtml}
-        </div>
-      </section>`
-      }
+      ${exhibition??((params.hideArt?"":motionArt(slug)||editionArt(slug,selected))+intro+stats+work+languages)}
     </main>
     <footer>
       <span class="mono mute">© ${new Date().getFullYear()} ${escapeXml(profile.name)}</span>
