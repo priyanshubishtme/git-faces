@@ -339,6 +339,12 @@ try {
   await page.waitForURL(/portfolio\/template\/helix-atelier/)
   await page.locator('iframe[title="Website preview"]').waitFor()
   await page.waitForFunction(()=>document.querySelector('iframe[title="Website preview"]')?.srcdoc.includes('gf-metal'))
+  // Block the remote renderer before hydration and verify the same-origin fallback.
+  await page.route(new URL(bannerUrl).origin+"/api/skin/**", route=>route.abort())
+  await page.goto("/showcase?u=priyanshubishtme")
+  await page.locator('.gfSpace img[src^="/api/skin/"]').first().evaluate(image=>image.decode())
+  await page.goto("/templates?u=priyanshubishtme&skin=hiring-brief")
+  await page.locator('#preview .markdown-body img[src^="/api/skin/"]').first().evaluate(image=>image.decode())
   assert.deepEqual(errors, []);
   console.log(
     "Desktop and phone checks passed, including automatic 3D scene, search, previews and ZIP exports.",

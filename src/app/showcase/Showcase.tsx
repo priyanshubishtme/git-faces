@@ -11,12 +11,14 @@ import {svgOrigin} from "@/lib/portable";
 const catalog=[...exhibitions,...storiesMeta];
 const scenes=[exhibitions[4],storiesMeta[4],exhibitions[5],exhibitions[6],storiesMeta[9],exhibitions[12]];
 const href=(item:typeof catalog[number],user:string)=>item.kind==="readme"?"/templates?skin="+item.slug+"&u="+user:"/portfolio/template/"+item.slug+"?u="+user;
+function retryImage(image:HTMLImageElement|null){
+ // A server-rendered image can fail before React attaches its error listener.
+ if(image?.complete&&!image.naturalWidth&&location.origin!==svgOrigin&&image.src.startsWith(svgOrigin+"/api/"))
+   image.src=image.src.slice(svgOrigin.length);
+}
 function Thumbnail({item,user}:{item:typeof catalog[number];user:string}){
  if(item.kind==="portfolio")return <PortfolioMiniPreview skin={item} username={user}/>;
- return <img loading="lazy" alt="" onError={e=>{
-  const image=e.currentTarget;
-  if(image.src.startsWith(svgOrigin+"/api/")&&location.origin!==svgOrigin)image.src=image.src.slice(svgOrigin.length);
- }} src={svgOrigin+"/api/skin/"+item.slug+"/"+user+".svg?palette="+item.previewTheme+"&accent="+storyRecipe(item.slug)?.accent}/>;
+ return <img loading="lazy" alt="" ref={retryImage} onError={e=>retryImage(e.currentTarget)} src={svgOrigin+"/api/skin/"+item.slug+"/"+user+".svg?palette="+item.previewTheme+"&accent="+storyRecipe(item.slug)?.accent}/>;
 }
 export function Showcase({initial,savedOnly}:{initial:string;savedOnly:boolean}){
  const {session,ask}=useAccess();
