@@ -1,4 +1,5 @@
 "use client";
+import {GifButton} from "./GifButton";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
@@ -52,6 +53,7 @@ const filters = [
   "Saved",
 ];
 const labels = {
+  rover:"Rover patrol",moth:"Pixel moth",skyline:"Activity skyline",delta:"Weekly change",dispatch:"Project dispatch",compare:"Project balance",calendar:"Monthly activity",current:"Profile signal",
   skills:"Skills",social:"Contact",
   hero: "Banner",
   about: "About",
@@ -518,7 +520,7 @@ function Workbench({
                 </div>
               </div>
               <div className="roomFilters">
-                {Object.entries(labels).filter(([id])=>["hero","about","insight","repos"].includes(id)||recipe(slug).sections.includes(id)).map(([id, title]) => (
+                {Object.entries(labels).filter(([id])=>["hero","about","insight","repos","rover","moth","skyline","delta","dispatch","compare","calendar","current"].includes(id)||recipe(slug).sections.includes(id)).map(([id, title]) => (
                   <button
                     key={id}
                     aria-pressed={sections.includes(id)}
@@ -627,6 +629,7 @@ function Workbench({
             <button onClick={() => guard(download)}>
               <Download size={15} /> Markdown only
             </button>
+            {session?.account&&sections.includes("hero")&&skin.animated&&<GifButton key={slug+palette+accent} path={"/api/skin/"+slug+"/"+profile.login+".svg?palette="+palette+"&accent="+accent}/>}
             {sections.includes("hero") && (
               <button
                 onClick={() =>

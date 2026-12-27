@@ -1,4 +1,5 @@
 "use client"
+import {ReadmeReference} from "./ReadmeReference"
 import {useState} from "react"
 import Link from "next/link"
 import {ArrowRight,ArrowLeft} from "lucide-react"
@@ -26,6 +27,7 @@ export function Guide({site=false}:{site?:boolean}){
  <div className="guideButtons"><button className="btn-secondary" disabled={step===0} onClick={()=>set(step-1)}><ArrowLeft size={15}/>Back</button>
  <button className="btn-primary" onClick={()=>set((step+1)%3)}>{step===2?"Restart":"Next"}<ArrowRight size={15}/></button></div></div>
  </section>
+ {!site&&<ReadmeReference/>}
  <details><summary>{site?"What can I publish?":"How do image links, updates and API keys work?"}</summary>
  <p>{site?"The HTML and inline artwork can be hosted on a static site. Keep profile.json private if you want to limit the public details. Export again to change a static site.":"Download for GitHub puts every SVG inside gitfaces/ beside README.md so images live directly in your repo with free GitHub Actions daily updates. On an HTTPS deployment, Copy uses hosted API links that depend on your server being online. A key is only needed for optional AI design and never goes into your export."}</p></details>
  </div>

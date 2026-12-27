@@ -463,3 +463,24 @@ body:has(.portfolioDesk) .topbar,body:has(.portfolioDesk)>footer{display:none}
 .designContents ol{display:flex;list-style:none;gap:6px;flex-wrap:wrap;margin:4px 0;padding:0}
 .designContents li{padding:5px 10px;border:1px solid var(--hairline);border-radius:20px}
 @media(max-width:620px){.viewSizes{display:none}.designTones button{height:40px}}
+
+/* Component picker and GitHub implementation guide */
+.desk .studioFilter{display:flex;flex-wrap:wrap;gap:6px;padding-block:6px}
+.desk .studioFilter button,.desk .studioMore{border:1px solid var(--hairline);border-radius:10px;font-size:12px;line-height:1.35;padding:9px 11px;min-height:36px;color:var(--ink)}
+.desk .studioFilter button[aria-pressed=true]{background:var(--ink);color:var(--bg-ivory)}
+.desk .studioMore{width:100%;grid-column:1/-1}
+.desk .studioTip{font-size:13px;line-height:1.55;color:var(--ink-soft);padding:8px 10px;border-left:3px solid #5788f5}
+.desk .editor .canvasBar button:has(.liveAction){background:#205bd7!important;color:white!important;border-radius:9px;width:auto;padding:8px 12px;display:flex;gap:6px;white-space:nowrap}
+@media(max-width:1240px){.liveAction{display:none}.desk .editor .canvasBar button:has(.liveAction){padding:8px}}
+.liveCopy a{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.labActions{flex-wrap:wrap}.workflowHelp summary{cursor:pointer;font-weight:600}
+.readmeReference{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin:54px auto;line-height:1.7}
+.readmeReference h2{font-size:clamp(28px,3vw,44px);line-height:1.12;letter-spacing:-.04em;margin:14px 0}
+.readmeReference h3{font-size:22px;margin:24px 0 10px;font-weight:600}
+.readmeReference p{color:var(--ink-soft);font-size:16px;margin:12px 0;overflow-wrap:anywhere}
+.readmeReference pre{padding:16px;background:var(--bg-ivory);font:13px/1.6 monospace;border-radius:12px;margin:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.readmeReference .exampleEmbed{background:var(--panel-bg);padding:22px;border:1px solid var(--hairline);border-radius:20px;align-self:start}
+.exampleEmbed label{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.exampleEmbed select{border:1px solid var(--hairline);padding:10px 14px;border-radius:10px;background:var(--bg-ivory)}
+.fieldNotes{grid-column:1/-1;max-width:850px}.fieldNotes a{text-decoration:underline}
+@media(max-width:800px){.readmeReference{grid-template-columns:minmax(0,1fr);gap:12px}.readmeReference .exampleEmbed{padding:14px}}

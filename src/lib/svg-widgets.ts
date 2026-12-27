@@ -1,3 +1,4 @@
+import {livePanel} from "./live-panels.ts";
 import {chart,cardTheme,type CardId} from "./chart-cards.ts";
 import {activityArt} from "./activity-art.ts";
 import { resolveTheme } from "./palettes.ts";
@@ -20,6 +21,7 @@ export function renderWidgetSvg(
   const login = escapeXml(profile.login);
 
   switch (type) {
+    case "rover":case "moth":case "skyline":case "delta":case "dispatch":case "compare":case "calendar":case "current":return livePanel(type,profile,t);
     case "cadence": case "reach": case "overview": case "rhythm": case "pin": case "ring": return chart(type,profile,t,options?.repo)
     case "snake": case "pulse": case "spotlight": return activityArt(type,profile,t)
     case "stats": {

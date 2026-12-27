@@ -19,7 +19,7 @@ export async function GET(request:NextRequest) {
     "calendar",
     "profile-metrics",
     "activity-art",
-    "chart-cards",
+    "chart-cards","live-panels",
     "stats-themes",
     "svg-skins",
     "svg-widgets",

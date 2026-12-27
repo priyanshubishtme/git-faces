@@ -190,11 +190,12 @@ export function PublishReadme({
         </div>
         <section className="liveCopy">
           <b>Live images on GitHub</b>
-          <p>Paste once into README.md. GitFaces refreshes the graphics. Your text stays as copied.</p>
+          <p>Paste into <code>{username}/{username}/README.md</code>, preview and commit. Images refresh through GitFaces. Your text stays as copied.</p>
           <button className="btn-primary" type="button" onClick={async()=>{
             const code=exportCode(markdown,location.origin)
             try{await navigator.clipboard.writeText(code);markCopied(true)}catch{window.prompt("Copy Markdown",code)}
           }}>{copied?"Copied ✓":"Copy live README"}</button>
+          <a target="_blank" rel="noopener noreferrer" href={"https://github.com/"+encodeURIComponent(username)+"/"+encodeURIComponent(username)}>Open profile repository ↗</a>
         </section>
         <details className="zipSteps"><summary>Optional ZIP setup and files</summary>
         <p className="publishLead">

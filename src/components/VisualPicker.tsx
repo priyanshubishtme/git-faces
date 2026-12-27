@@ -10,7 +10,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { statsThemes } from "@/lib/stats-themes";
-import { PORTFOLIO_SKINS } from "@/lib/skin-catalog";
+import { PORTFOLIO_SKINS,README_SKINS } from "@/lib/skin-catalog";
 import { PortfolioMiniPreview } from "./PortfolioMiniPreview";
 import { presets, type Design } from "@/lib/design";
 import { profileLayouts } from "@/lib/profile-layouts";
@@ -132,7 +132,13 @@ export function LayoutPicker({
   current: string;
 }) {
   const [query, search] = useState("");
-  const items = [...presets, ...profileLayouts.map((row) => row.layout)].filter(
+  const [limit,more]=useState(8);
+  const [collection,choose]=useState("Showcase");
+  const gallery=(collection==="Presets"?[]:README_SKINS.filter(s=>collection==="All designs"||s.tags.includes("Showcase"))).map(s=>{
+   const r=recipe(s.slug)
+   return {name:s.name,hero:s.slug,palette:s.previewTheme,accent:r.accent,format:r.layout,blocks:r.sections as Design["blocks"],role:"",phrase:""}
+  });
+  const items = (collection==="Presets"?[...presets,...profileLayouts.map(row=>row.layout)]:gallery).filter(
     (d) =>
       [d.name, ...d.blocks]
         .join(" ")
@@ -144,12 +150,13 @@ export function LayoutPicker({
       <input
         type="search"
         aria-label="Search layouts"
-        placeholder="Try stats, typing or projects…"
+        placeholder="Search designs or components…"
         value={query}
-        onChange={(e) => search(e.target.value)}
+        onChange={e=>{search(e.target.value);more(8)}}
       />
+      <div className="studioFilter">{["Showcase","All designs","Presets"].map(label=><button key={label} aria-pressed={label===collection} onClick={()=>{choose(label);more(8);search("")}}>{label}</button>)}</div>
       <div className="studioLayouts">
-        {items.map((d) => (
+        {items.slice(0,limit).map((d) => (
           <button
             key={d.name}
             onClick={() => apply(d)}
@@ -193,6 +200,7 @@ export function LayoutPicker({
           </button>
         ))}
       </div>
+      {items.length>limit&&<button className="studioMore" onClick={()=>more(limit+8)}>More designs · {items.length-limit} left</button>}
       {!items.length && <p>No matching layouts.</p>}
     </>
   );

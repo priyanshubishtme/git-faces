@@ -12,7 +12,7 @@ export const widgets = [
   "streak",
   "languages",
   "heatmap",
-  "cadence","reach","overview","pin","rhythm","ring",
+  "rover","moth","skyline","delta","dispatch","compare","calendar","current","cadence","reach","overview","pin","rhythm","ring",
   "snake",
   "pulse",
   "spotlight",

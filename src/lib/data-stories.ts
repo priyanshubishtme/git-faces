@@ -1,4 +1,5 @@
 import {atlas,atlasRecipe,atlasArt} from "./atlas.ts";
+import {signalStrip} from "./live-panels.ts";
 import type {AccentId,PaletteId,ProfileData,ReadmeSkinMeta} from "./types.ts";
 import {escapeXml,truncate} from "./utils.ts";
 import {resolveTheme} from "./palettes.ts";
@@ -6,7 +7,7 @@ import {resolveTheme} from "./palettes.ts";
 type Story=[string,string,string,PaletteId,AccentId,"city"|"signal"|"index"|"spectrum","table"|"cards"|"list",string];
 const stories:Story[]=[
  ["hiring-brief","Hiring Brief","A hiring summary with projects, skills, activity and a contact link.","dark","green","index","cards","hero about stats repos skills heatmap insight social"],
- ["winter-lights","Winter Lights","A fir tree lit by a year of daily activity, with the busiest day marked.","dark","red","city","list","hero insight streak repos about heatmap"],
+ ["winter-lights","Winter Lights","A fir tree lit by a year of daily activity, with the busiest day marked.","dark","red","city","list","hero insight streak repos about heatmap moth"],
  ["market-close","Market Close","A ticker for repository stars and thirteen weeks of GitHub activity.","terminal","green","signal","table","hero stats repos insight reach"],
  ["star-system","Star System","Languages orbit your initials. The dots track language share.","jewel","cyan","spectrum","cards","hero skills ring repos insight pulse social"],
  ["firefly-grove","Firefly Grove","Each firefly marks an active day in the last twelve weeks.","dark","green","city","cards","hero about heatmap repos insight streak"],
@@ -14,7 +15,7 @@ const stories:Story[]=[
  ["patchwork-quilt","Patchwork","A stitched quilt of sixteen weeks of contributions.","warm","red","index","list","hero repos languages about insight cadence"],
  ["wave-tape","Wave Tape","An audio waveform driven by your last ninety days of GitHub activity.","jewel","purple","spectrum","cards","hero rhythm repos insight pulse"],
  ["repo-transit","Repo Transit","A rail map connecting repositories to their languages.","light","cyan","index","table","hero about languages repos insight pin"],
- ["night-window","Night Window","A pixel apartment block with lights for active days.","dark","copper","city","list","hero heatmap insight repos stats"],
+ ["night-window","Night Window","A pixel apartment block with lights for active days.","dark","copper","city","list","hero skyline heatmap insight repos stats"],
  ["lab-log","Lab Log","Engineering graph paper with a plotted month of activity.","light","purple","signal","table","hero about cadence repos rhythm insight"],
  ["parcel-label","Parcel Label","A dispatch slip stamped with your public stats and projects.","warm","green","index","cards","hero reach repos about insight overview"],
  ["tidal-pool","Tidal Pool","A reef of language bubbles sized by repository share.","dark","cyan","spectrum","list","hero languages insight repos ring"],
@@ -23,7 +24,7 @@ const stories:Story[]=[
  ["lunar-log","Lunar Log","A lunar calendar with a phase for each day's relative activity.","jewel","copper","spectrum","table","hero cadence insight repos streak"]
 ];
 export const storiesMeta:ReadmeSkinMeta[]=stories.map<ReadmeSkinMeta>(([slug,name,description,previewTheme],i)=>({
- slug,name,description,previewTheme,tags:["Showcase","Animated",i%2?"Technical":"Creative"],kind:"readme",tier:"free",animated:true,saves:0,featuredScore:180-i,
+ slug,name,description,previewTheme,tags:["Showcase","Animated",i%2?"Technical":"Creative"],kind:"readme",tier:"free",animated:true,saves:0,featuredScore:190-i,
  palettes:["dark","light","terminal","warm","jewel"]
 })).concat(atlas);
 export function storyRecipe(slug:string){
@@ -151,5 +152,5 @@ export function storyArt(slug:string,p:ProfileData,palette:PaletteId,accent:Acce
   body=name(38,112,46,340,"Georgia")+tag(38,153)+text(38,221,15,label(28),soft)+
    chart(28,(v,i)=>{const x=434+i%7*58,y=58+Math.floor(i/7)*62;return dot(x,y,21,border)+dot(x,y,Math.sqrt(v)*20,a,i===27?glow(i):"")+(v>0&&v<1?dot(x-7,y-4,Math.sqrt(v)*13,border):"")});
  }
- return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310" role="img" aria-label="${escapeXml(p.name)} · ${meta.name}">${rect(0,0,840,310,bg,15)}${body}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="840" height="394" viewBox="0 0 840 394" role="img" aria-label="${escapeXml(p.name)} · ${meta.name}">${rect(0,0,840,310,bg,15)}${body}${signalStrip(p,resolveTheme(palette,accent),310)}</svg>`;
 }

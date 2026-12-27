@@ -33,13 +33,14 @@ import {
 } from "@/lib/types";
 import {DesignChat} from "./DesignChat"
 import {ImportPanel} from "./ImportPanel"
+import {panelKeys,type Panel} from "@/lib/live-panels"
 import {cards} from "@/lib/chart-cards"
 import {statsThemes} from "@/lib/stats-themes"
 import {profileLayouts} from "@/lib/profile-layouts"
 import {savedDesign,readDesigns,type Design} from "@/lib/design"
 import { escapeXml } from "@/lib/utils";
 
-type BlockId = "insight"|"focus"| "cadence"|"reach"|"pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
+type BlockId = Panel | "insight"|"focus"| "cadence"|"reach"|"pin"|"ring"|"overview"|"rhythm"| "snake"|"pulse"|"spotlight"|"imported"| "note"
   | "hero"
   | "typing"
   | "about"
@@ -66,7 +67,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "hero", label: "Profile banner", desc: "Choose any profile illustration", enabled: true },
   {id:"snake",label:"Contribution snake",desc:"An animated sweep through 28 weeks of activity",enabled:false},
   {id:"pulse",label:"Activity pulse",desc:"A moving chart for the last 60 days",enabled:false},
-  ...(["cadence","reach","pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
+  ...([...panelKeys,"cadence","reach","pin","ring","overview","rhythm"] as const).map(id=>({id,label:cards[id][0],desc:cards[id][1],enabled:false})),
   {id:"spotlight",label:"Project cards",desc:"Three repositories side by side",enabled:false},
   {id:"imported",label:"Imported Markdown",desc:"Edit a file or public README in Import",enabled:false},
   {id:"note",label:"Personal note",desc:"Write your own section in Text & links",enabled:false},
@@ -77,7 +78,7 @@ const DEFAULT_BLOCKS: BlockConfig[] = [
   { id: "stats", label: "GitHub stats", desc: "Stars, contributions and active days", enabled: true },
   { id: "streak", label: "Contribution Streak", desc: "Current streak, best streak & total", enabled: true },
   { id: "languages", label: "Most Used Languages", desc: "Real language share bar & breakdown", enabled: true },
-  { id: "heatmap", label: "Contribution Heatmap", desc: "Last 40 weeks of commit density", enabled: false },
+  { id: "heatmap", label: "Contribution Heatmap", desc: "Last 40 weeks of contribution density", enabled: false },
   { id: "trophies", label: "Milestone Trophies", desc: "Rank badges for stars, repos & streak", enabled: false },
   {id:"insight",label:"Activity panel",desc:"Match your stats graphic to your banner",enabled:false},
   {id:"focus",label:"Currently building",desc:"Highlight the leading repository",enabled:false},
@@ -130,7 +131,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const [autoDarkLight, setAutoDarkLight] = useState(false);
   const [heroSlug, setHeroSlug] = useState(README_SKINS.find(s=>s.slug===initialSkin)?.slug||"afterglow");
   const [blocks, setBlocks] = useState<BlockConfig[]>(()=>{
-    const ids=[...recipe(heroSlug).sections,"skills"]
+    const ids=recipe(heroSlug).sections
     return DEFAULT_BLOCKS.map(b=>({...b,enabled:ids.includes(b.id)})).sort((a,b)=>(a.enabled?ids.indexOf(a.id):100)-(b.enabled?ids.indexOf(b.id):100))
   });
   const [skillQuery,filterSkills]=useState("")
@@ -176,7 +177,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
   function pickPanel(panel:"layouts"|"components"|"content"|"stack"|"import"|"themes"|"projects"){
-    setEditorPane(panel);setFilter("");activeOnly(false);setMobileAi(false);if(isNarrow)openAi(false);setShowPreview(false);expand(false)
+    setEditorPane(panel);setCategory("All");setFilter("");activeOnly(false);setMobileAi(false);if(isNarrow)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
   function shift(id:BlockId,to:number){
@@ -196,10 +197,17 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const [filter,setFilter]=useState("")
   const [bannerQuery,searchBanners]=useState("")
   const [onlyActive,activeOnly]=useState(false)
+  const [category,setCategory]=useState("All")
+  const [bannerLimit,moreBanners]=useState(8)
+  const banners=README_SKINS.filter(s=>s.name.toLowerCase().includes(bannerQuery.trim().toLowerCase()))
+  const groupFor=(id:BlockId)=>["snake","rover","moth","skyline","pulse","heatmap","typing"].includes(id)?"Motion":
+    ["repos","pin","spotlight","dispatch","compare","reach","focus"].includes(id)?"Projects":
+    Object.hasOwn(cards,id)||id==="insight"?"Metrics":"Profile"
+  const visibleBlocks=blocks.filter(b=>(!onlyActive||b.enabled)&&(category==="All"||groupFor(b.id)===category)&&(b.label+" "+b.desc).toLowerCase().includes(filter.trim().toLowerCase()))
   const [saved,setSaved]=useState<Design[]>([])
   const [designName,setDesignName]=useState("My layout")
   const [notice,setNotice]=useState("")
-  const [format,setFormat]=useState(layoutOf(initialOptions.format))
+  const [format,setFormat]=useState(layoutOf(initialOptions.format||recipe(heroSlug).layout))
   const [selected,setSelected]=useState<string[]>(()=>initialOptions.projects?.split(",").filter(n=>data.repos.some(r=>r.name===n)).slice(0,6)||[])
 
   function applyLayout(layout:Design & {theme?:string;repo?:string;format?:string}){
@@ -208,7 +216,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
     pin(layout.repo||"")
     setDesignName(layout.name)
     setHeroSlug(layout.hero);setAccent(layout.accent);setPalette(layout.palette)
-    setCustomRole(layout.role);setTypingLine(layout.phrase);setTab("preview");setFilter("")
+    if(layout.role)setCustomRole(layout.role);if(layout.phrase)setTypingLine(layout.phrase);setTab("preview");setFilter("")
     setBlocks(prev=>{
       const active=layout.blocks.map(id=>({...DEFAULT_BLOCKS.find(b=>b.id===id)!,enabled:true}))
       return [...active,...prev.filter(b=>!active.some(a=>a.id===b.id)).map(b=>({...b,enabled:["note","imported"].includes(b.id)&&b.enabled}))]
@@ -273,6 +281,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
     for (const block of blocks) {
       if (!block.enabled) continue;
       switch (block.id) {
+        case "rover":case "moth":case "skyline":case "delta":case "dispatch":case "compare":case "calendar":case "current":
         case "cadence":case "reach":case "pin":case "overview":case "ring":case "rhythm":case "snake":case "pulse":case "spotlight":
           parts.push(`<p align="center">\n  ${makeImgTag(`/api/widget/${block.id}/${encodeURIComponent(profile.login)}.svg`,block.label)}\n</p>`)
           break
@@ -456,12 +465,13 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
         <section id="choices" ref={rail}>
           <div className="panelHeading">{controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} active</small></div>
                 {historyControls}
-          {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={designName}/>}
-          {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>searchBanners(e.target.value)} placeholder="Find a banner…"/>
-          {!README_SKINS.some(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase()))&&<p>No matching banners.</p>}
-          {README_SKINS.filter(s=>s.name.toLowerCase().includes(bannerQuery.toLowerCase())).map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
+          {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={README_SKINS.find(s=>s.slug===heroSlug)?.name||designName}/>}
+          {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>{searchBanners(e.target.value);moreBanners(8)}} placeholder="Find a banner…"/>
+          {!banners.length&&<p>No matching banners.</p>}
+          {banners.slice(0,bannerLimit).map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
             setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setAccent(recipe(s.slug).accent);setShowPreview(true)
-          }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&still=1"}/>{s.name}</button>)}</div>}
+          }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&accent="+recipe(s.slug).accent+"&still=1"}/>{s.name}</button>)}
+          {banners.length>bannerLimit&&<button className="studioMore" onClick={()=>moreBanners(bannerLimit+8)}>Show more banners</button>}</div>}
           {editorPane==="projects"&&<><label><input type="checkbox" checked={active.some(b=>b.id==="repos")} onChange={()=>toggleBlock("repos")}/> Show featured repositories</label>
           <ProjectOptions profile={profile} layout={format} choose={v=>{enable("repos");setFormat(v)}} selected={selected} select={v=>{setSelected(v);enable("repos")}}/></>}
           {editorPane==="import"&&<ImportPanel user={profile.login} value={raw} change={setRaw} enable={()=>{setImported(raw);setBlocks(prev=>[...prev.filter(b=>b.id==="imported").map(b=>({...b,enabled:true})),...prev.filter(b=>b.id!=="imported")]);setTab("preview");setShowPreview(true);setNotice("Added your Markdown at the top.")}}/>}
@@ -518,8 +528,10 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
             <div className="grid gap-2">
               <input className="field" aria-label="Search blocks" placeholder="Find a section…" value={filter} onChange={e=>setFilter(e.target.value)}/>
               <div className="sectionScope"><button aria-pressed={!onlyActive} onClick={()=>activeOnly(false)}>All sections</button><button aria-pressed={onlyActive} onClick={()=>activeOnly(true)}>In use ({active.length})</button></div>
-              {!blocks.some(b=>(!onlyActive||b.enabled)&&(b.label+" "+b.desc).toLowerCase().includes(filter.toLowerCase()))&&<p>No matching sections.</p>}
-              <div className="visualBlocks">{blocks.filter(b=>(!onlyActive||b.enabled)&&(b.label+" "+b.desc).toLowerCase().includes(filter.toLowerCase())).map(block=>(
+              <div className="studioFilter">{["All","Motion","Metrics","Projects","Profile"].map(key=><button key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setFilter("")}}>{key}</button>)}</div>
+              <p className="studioTip" aria-live="polite">{DEFAULT_BLOCKS.find(b=>b.id===selectedBlock)?.desc}. Select a card to add or remove it.</p>
+              {!visibleBlocks.length&&<button className="studioMore" onClick={()=>{setFilter("");setCategory("All");activeOnly(false)}}>No matching sections · Clear filters</button>}
+              <div className="visualBlocks">{visibleBlocks.map(block=>(
                <button key={block.id} aria-label={block.label} title={block.desc} aria-pressed={block.enabled} onClick={()=>{toggleBlock(block.id);focusBlock(block.id)}}>
                  <div><SectionArt id={block.id} hero={heroSlug} user={profile.login} palette={palette} accent={accent} theme={cardColor}/></div>
                  <span>{block.label}{block.enabled?<Check size={15}/>:<Plus size={15}/>}</span>
@@ -597,7 +609,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
             <button aria-pressed={tab==="code"} onClick={()=>setTab("code")}>Code</button>
             <button aria-pressed={tab==="both"} onClick={()=>setTab("both")}>Split</button>
             <button aria-label="Edit featured repositories" title="Edit featured repositories" onClick={()=>{focusBlock("repos");pickPanel("projects");enable("repos")}}><Boxes size={16}/></button>
-            <button aria-label="Copy Markdown" title="Copy live README for GitHub" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}</button>
+            <button aria-label="Copy Markdown" title="Copy live README for GitHub" onClick={copyMd}>{copied?<Check size={16}/>:<Copy size={16}/>}<span className="liveAction">{copied?"Copied":"Copy live"}</span></button>
             <button aria-label="Download README.md" title="Download Markdown only" onClick={downloadMd}><Download size={16}/></button>
             <button className="aiToggle" aria-label="Toggle AI panel" aria-pressed={aiOpen} onClick={toggleChat}><PanelRight size={16}/></button>
           </div>

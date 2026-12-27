@@ -40,6 +40,7 @@ export type ProfileData = {
     total: number;
     days: ContributionDay[];
     commits?: number;
+    publicCommits30?: number;
     prs?: number;
     issues?: number;
     currentStreak: number;

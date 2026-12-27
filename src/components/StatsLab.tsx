@@ -1,4 +1,5 @@
 "use client";
+import {GifButton} from "./GifButton"
 import {exportCode,svgOrigin} from "@/lib/portable"
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import { sanitizeUsername } from "@/lib/utils";
 import type { ProfileData } from "@/lib/types";
 import { PublishReadme } from "./PublishReadme";
 
-const cardIcons={cadence:CalendarDays,reach:Trophy,overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
+const cardIcons={rover:Route,moth:Flame,skyline:ChartColumn,delta:Activity,dispatch:Pin,compare:PanelsTopLeft,calendar:CalendarDays,current:TextCursor,cadence:CalendarDays,reach:Trophy,overview:LayoutDashboard,ring:ChartPie,pin:Pin,rhythm:CalendarDays,stats:ChartColumn,languages:Languages,streak:Flame,snake:Route,pulse:Activity,heatmap:Grid3X3,spotlight:PanelsTopLeft,trophies:Trophy,typing:TextCursor}
 type Props={ initial: string; card: string }
 export function StatsLab(props:Props){
 return <LiveProfile username={props.initial}>{data=><Workbench key={data.login} {...props} data={data}/>}</LiveProfile>
@@ -153,6 +154,7 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             <p>{cards[id][1]}</p>
           </div>
           <div className="labActions">
+            {["snake","moth","rover","skyline","current","pulse"].includes(id)&&<GifButton key={url} path={url}/>}
             <PublishReadme username={user} markdown={md} label="Download for GitHub" />
             <button className="btn-primary" onClick={() => copy(svgOrigin+url)}>{copied===svgOrigin+url?"Link copied":"Share live image"}</button>
             <button className="btn-secondary" onClick={() => copy(local)}>
@@ -161,15 +163,15 @@ function Workbench({data, initial, card }: Props & {data:ProfileData}) {
             </button>
           </div>
           <p className="text-xs text-[var(--ink-mute)] -mt-2 mb-3">
-            Add to README copies a hosted card. For updates in your own repository, download the GitHub ZIP and enable its daily workflow.
+            Add to README copies a live embed. Paste it in README.md once. GIFs are fixed snapshots.
           </p>
-          <div className="workflowHelp">
-           <strong>Keep this card up to date automatically</strong>
+          <details className="workflowHelp">
+           <summary>Optional self-hosting with GitHub Actions</summary>
            <p>Choose <b>Download for GitHub</b> with daily updates checked to get this card, its renderer, and <code>.github/workflows/gitfaces.yml</code>. Upload all folders to your profile repository root once.</p>
            <p>Because <code>.github</code> is a hidden folder, confirm <code>.github/workflows/gitfaces.yml</code> exists on GitHub, allow Actions write permission, then run <b>Refresh GitFaces</b> once from the Actions tab. GitHub Actions is free for public repos.</p>
            <a onClick={e=>{if(!session?.account){e.preventDefault();ask("login",()=>{location.assign("/api/refresh-kit?file=workflow")})}}} href="/api/refresh-kit?file=workflow" download="gitfaces.yml">Download workflow (.yml) ↓</a>
            <small>Requires the matching gitfaces folder from the ZIP. Put the file in .github/workflows/gitfaces.yml.</small>
-          </div>
+          </details>
           <div className="labCode">
             <b>README.md</b>
             <code>{local}</code>

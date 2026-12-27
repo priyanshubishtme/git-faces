@@ -56,6 +56,22 @@ export class GithubApiError extends Error {
   }
 }
 
+// Count only complete public search results, without account credentials.
+async function publicCommits(login:string){
+ try {
+  const today=new Date();
+  const from=new Date(today.getTime()-29*86400000).toISOString().slice(0,10);
+  const query="author:"+login+" author-date:"+from+".."+today.toISOString().slice(0,10);
+  const r=await fetch("https://api.github.com/search/commits?per_page=1&q="+encodeURIComponent(query),{
+   headers:{Accept:"application/vnd.github+json","User-Agent":"git-faces-app"},
+   signal:AbortSignal.timeout(3500),next:{revalidate:3600}
+  });
+  if(!r.ok)return;
+  const body=await r.json();
+  if(body.incomplete_results===false&&Number.isSafeInteger(body.total_count)&&body.total_count>=0)return body.total_count as number;
+ } catch { /* Rate limits and timeouts leave this optional metric unavailable. */ }
+}
+
 function getHeaders(): HeadersInit {
   const token = process.env.GITHUB_TOKEN?.trim();
   const headers: Record<string, string> = {
@@ -317,12 +333,13 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
       );
 
     const totalStars = repos.reduce((sum, r) => sum + r.stars, 0);
-    const [gql, currentReadme] = await Promise.all([
+    const [gql, currentReadme,publicCommits30] = await Promise.all([
       fetchGraphQLContributions(login, headers),
       fetchProfileReadme(login, {
         Accept: "application/vnd.github+json",
         "User-Agent": "git-faces-app",
       }),
+      process.env.GITHUB_TOKEN?.trim()?undefined:publicCommits(login),
     ]);
     const languages = aggregateLanguagesFromRepos(repos);
     const days = gql?.days.length ? gql.days : await publicCalendar(login);
@@ -350,6 +367,7 @@ async function loadProfile(rawUsername: string): Promise<ProfileData> {
       contributions: {
         total: gql?.total ?? computed.total,
         days,
+        ...(publicCommits30!==undefined?{publicCommits30}:{}),
         ...(gql
           ? { commits: gql.commits, prs: gql.prs, issues: gql.issues }
           : {}),

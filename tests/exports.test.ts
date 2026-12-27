@@ -8,6 +8,9 @@ import { PORTFOLIO_SKINS, README_SKINS } from "../src/lib/skin-catalog.ts";
 import { renderReadmeSkinSvg } from "../src/lib/svg-skins.ts";
 import { portfolioStyles } from "../src/lib/portfolio-styles.ts";
 
+import { rooms } from "../src/lib/rooms.ts";
+import { panelKeys } from "../src/lib/live-panels.ts";
+import { renderWidgetSvg } from "../src/lib/svg-widgets.ts";
 import { storiesMeta } from "../src/lib/data-stories.ts";
 import { exhibitions } from "../src/lib/exhibitions.ts";
 import { recipe } from "../src/lib/collections.ts";
@@ -103,7 +106,7 @@ test("Copy always points to the hosted renderer with the original design and met
     const {sections,layout}=recipe(slug);
     const md=buildReadmeMarkdown({profile,baseUrl:origin,slug,sections,layout,palette:"dark",accent:"purple"});
     combos.add(sections.join(","));
-    const widgets=sections.filter(s=>["stats","streak","ring","rhythm","overview","pin","pulse","cadence","reach","languages","snake","heatmap","spotlight","trophies"].includes(s));
+    const widgets=sections.filter(s=>["rover","moth","skyline","delta","dispatch","compare","calendar","current","stats","streak","ring","rhythm","overview","pin","pulse","cadence","reach","languages","snake","heatmap","spotlight","trophies"].includes(s));
     assert.ok(widgets.length,slug);
     assert.deepEqual(Array.from(md.matchAll(/\/api\/widget\/([\w-]+)\//g),m=>m[1]),widgets,slug);
     const code=exportCode(md,origin);
@@ -135,9 +138,9 @@ test("Reimported live Markdown bundles its original design without fetching arbi
   assert.ok(code.includes("gitfaces/card-2.svg")&&code.includes("https://example.org"))
 })
 
-test("Both galleries keep 100 distinct routes and every new design renders its own art", () => {
+test("Both galleries keep 200 distinct routes and every new design renders its own art", () => {
   for (const catalog of [README_SKINS, PORTFOLIO_SKINS]) {
-    assert.ok(catalog.length >= 116);
+    assert.ok(catalog.length >= 200);
     assert.equal(new Set(catalog.map(item=>item.slug)).size, catalog.length);
     assert.equal(new Set(catalog.map(item=>item.name)).size, catalog.length);
   }
@@ -153,6 +156,8 @@ test("Both galleries keep 100 distinct routes and every new design renders its o
 });
 
 test("Showcase designs retain distinct sections, titles and links through export",()=>{
+  assert.equal(storiesMeta.length,100);
+  assert.equal(exhibitions.length,100);
   const orders=new Set<string>();
   for(const {slug,previewTheme} of storiesMeta){
     const {sections,accent,layout,type}=recipe(slug);
@@ -175,4 +180,33 @@ test("Showcase designs retain distinct sections, titles and links through export
     for(const project of profile.repos)assert.ok(!hidden.includes(project.url),slug);
   }
   assert.equal(titles.size,exhibitions.length);
+});
+
+test("Every showcase banner distinguishes commits from calendar activity", () => {
+  const stats = { ...profile.contributions, commits: undefined, publicCommits30: 77 };
+  for (const {slug,previewTheme} of storiesMeta) {
+    const draw = (contributions: typeof profile.contributions) =>
+      renderReadmeSkinSvg(slug,{ ...profile, contributions },previewTheme,recipe(slug).accent);
+    const svg = draw(stats);
+    assert.ok(svg.includes("Public repos") && svg.includes("Public commits · 30d"),slug);
+    assert.ok(svg.includes(">77<") && svg.includes("Contributions · "),slug);
+    assert.ok(draw({ ...stats, commits: 123 }).includes("Commit contributions"),slug);
+    const unknown = draw({ ...stats, publicCommits30: undefined, days: [] });
+    assert.ok(unknown.includes("History unavailable") && !unknown.includes("Public commits"),slug);
+  }
+  for (const id of panelKeys) {
+    const empty = { ...profile, repos: [], contributions: { ...stats, days: [] } };
+    assert.doesNotMatch(renderWidgetSvg(id,empty),/NaN|undefined|Infinity/,id);
+  }
+});
+
+test("Spatial rooms export their actual geometry and respect hidden artwork", () => {
+  const models = rooms.filter(room=>room.style==="3D");
+  assert.equal(models.length,21);
+  for (const {slug} of models) {
+    const html = buildStaticPortfolioHtml({profile,slug});
+    assert.ok(html.includes('class="volume"') && html.includes("preserve-3d"),slug);
+    assert.doesNotMatch(html,/<script/i);
+    assert.ok(!buildStaticPortfolioHtml({profile,slug,hideArt:true}).includes('class="volume"'),slug);
+  }
 });

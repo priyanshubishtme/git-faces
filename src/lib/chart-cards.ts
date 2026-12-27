@@ -20,7 +20,9 @@ export function cardTheme(base: ResolvedTheme, id?: string): ResolvedTheme {
   };
 }
 
+import {panels} from "./live-panels.ts";
 export const cards = {
+  ...panels,
   overview: [
     "Dashboard",
     "Stars, repositories and contributions with the last 12 weeks of activity.",
