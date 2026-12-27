@@ -103,7 +103,9 @@ test("Copy always points to the hosted renderer with the original design and met
     const {sections,layout}=recipe(slug);
     const md=buildReadmeMarkdown({profile,baseUrl:origin,slug,sections,layout,palette:"dark",accent:"purple"});
     combos.add(sections.join(","));
-    assert.equal(md.match(/\/api\/widget\//g)?.length,2);
+    const widgets=sections.filter(s=>["stats","streak","ring","rhythm","overview","pin","pulse","cadence","reach","languages","snake","heatmap","spotlight","trophies"].includes(s));
+    assert.ok(widgets.length,slug);
+    assert.deepEqual(Array.from(md.matchAll(/\/api\/widget\/([\w-]+)\//g),m=>m[1]),widgets,slug);
     const code=exportCode(md,origin);
     assert.doesNotMatch(code,/localhost|gitfaces\/card-/);
     assert.equal(code,md.replaceAll(origin,svgOrigin));

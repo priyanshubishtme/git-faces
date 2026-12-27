@@ -1,3 +1,4 @@
+import {atlas,atlasRecipe,atlasArt} from "./atlas.ts";
 import type {AccentId,PaletteId,ProfileData,ReadmeSkinMeta} from "./types.ts";
 import {escapeXml,truncate} from "./utils.ts";
 import {resolveTheme} from "./palettes.ts";
@@ -21,15 +22,17 @@ const stories:Story[]=[
  ["branch-badge","Branch Badge","A branching project diagram with repository labels.","terminal","cyan","signal","list","hero spotlight repos insight reach"],
  ["lunar-log","Lunar Log","A lunar calendar with a phase for each day's relative activity.","jewel","copper","spectrum","table","hero cadence insight repos streak"]
 ];
-export const storiesMeta:ReadmeSkinMeta[]=stories.map(([slug,name,description,previewTheme],i)=>({
+export const storiesMeta:ReadmeSkinMeta[]=stories.map<ReadmeSkinMeta>(([slug,name,description,previewTheme],i)=>({
  slug,name,description,previewTheme,tags:["Showcase","Animated",i%2?"Technical":"Creative"],kind:"readme",tier:"free",animated:true,saves:0,featuredScore:180-i,
  palettes:["dark","light","terminal","warm","jewel"]
-}));
+})).concat(atlas);
 export function storyRecipe(slug:string){
+ const edition=atlasRecipe(slug);if(edition)return edition;
  const story=stories.find(t=>t[0]===slug);
  if(story)return {accent:story[4],type:story[5],layout:story[6],sections:story[7].split(" ")};
 }
 export function storyArt(slug:string,p:ProfileData,palette:PaletteId,accent:AccentId){
+ const artwork=atlasArt(slug,p,palette,accent);if(artwork)return artwork;
  const meta=storiesMeta.find(t=>t.slug===slug);
  if(!meta)return;
  const {bg,ink,inkSoft:soft,accent:a,border,surface}=resolveTheme(palette,accent);
