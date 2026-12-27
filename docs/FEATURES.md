@@ -1,5 +1,7 @@
 # GitFaces feature guide
 
+[Set up a GitHub profile](GITHUB-PROFILE.md) · [Edit in Studio](#editing-in-custom-studio) · [Daily updates](#daily-updates) · [Live FAQs](https://git-faces.onrender.com/#faq)
+
 ## Workflows
 
 - **Showcase** has 100 curated designs for each format, including 27 portfolios tagged 3D. The full galleries also retain the earlier collections.
@@ -9,7 +11,7 @@
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Download for GitHub** in Studio packages README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. The action refreshes SVGs and the marked repository section daily. It keeps hand-picked repositories in order or selects the top six automatically. Keep both gitfaces:projects comments intact. Review the files before using them. Copy live points to the public renderer even in local development. The ZIP uses relative paths. Download GIF saves a snapshot with fixed data. External badges and imported links may still require network access.
 - **Portfolio** provides 200 themes. You can choose up to 12 projects, override descriptions, change the project layout and add a contact address. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
-- **My profile** stores a public username in the current browser. Saved templates and portfolio preferences are local to this device. All designs are available without billing.
+- **My profile** lets you resume account drafts. Bookmarks and named layouts stay in the current browser. All designs are free.
 - **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
 
 ## Stats cards and design references
@@ -25,6 +27,14 @@ The 74 solid and transparent palettes are adapted from [GitHub Readme Stats](htt
 Set GITHUB_TOKEN in .env.local for higher API limits and GraphQL contributions. Without it, GitFaces reads counts from the public GitHub contribution calendar and omits unavailable breakdowns. Incomplete calendars fail the request. The public calendar HTML may change over time. Profiles are cached for one hour. Accounts, sessions, drafts and feedback use Postgres when DATABASE_URL is configured. Otherwise they use local SQLite. Switching stores does not migrate existing data. Bookmarks and saved layout presets stay in the browser. The app requires a Node.js server for the API routes. The exported portfolio is static.
 
 ## Preview and sign in
+
+| Action | Where the change goes |
+| --- | --- |
+| Preview a username | Reads public data. The browser can remember the selection. |
+| Bookmark a design or save a layout | Current browser on this site |
+| Save a draft | GitFaces account on this server, under the GitHub handle and editor type |
+| Copy live or download a ZIP | Clipboard or local files. You choose when to publish. |
+| Open a pull request from Studio | A new branch and proposed changes in your GitHub profile repository, using the token you provide |
 
 Browse the demo or preview a public handle without signing up. Sign in to apply a design, open Studio, use AI or download a complete project. The browser remembers the last profile, goal, theme, bookmarks and locally saved layouts. Sign out clears the username and goal. Shared browsers can still see local bookmarks and layouts. The handle selects public data and does not prove GitHub ownership.
 

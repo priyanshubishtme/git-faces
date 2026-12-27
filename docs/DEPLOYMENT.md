@@ -5,7 +5,7 @@ GitFaces has two independently released services. The Next.js application serves
 | Setting | Development | Deployed application |
 |---|---|---|
 | Runtime | Node 24, npm, Next dev server | Node 24 with a [Next.js server deployment](https://nextjs.org/docs/app/getting-started/deploying) |
-| Database | SQLite by default. This workstation has Neon configured | Pooled Neon Postgres connection |
+| Database | SQLite by default, or Neon when `DATABASE_URL` is set | Pooled Neon Postgres connection |
 | Account data | SQLite file or database selected by DATABASE_URL | Shared Postgres users, sessions, drafts, limits and feedback |
 | Preview images | Studio uses the public renderer with a local fallback. Picker thumbnails use local routes | Studio uses the public renderer with a same-origin fallback |
 | Caching | Short-lived browser and local process caches | Browser and process caches plus shared Neon snapshots for the hosted renderer |
@@ -15,6 +15,32 @@ GitFaces has two independently released services. The Next.js application serves
 | Publishing | Manual preview or ZIP | Users decide what to commit or host |
 
 The caches require no additional service or credentials. See the [cache lifetimes](HANDBOOK.md#how-public-requests-stay-fast). Keep private account and export-kit responses out of shared caches. To verify an update, request different card IDs for the same public username and check both cold and warm response times.
+
+## Verify a push from the Desktop checkout
+
+Open the existing project folder in VS Code. Run these read-only checks in PowerShell from the repository root after pushing `main`.
+
+```powershell
+git status --short --branch
+git remote get-url origin
+$local = git rev-parse HEAD
+$remote = (git ls-remote origin refs/heads/main).Split()[0]
+$live = Invoke-RestMethod "https://git-faces.onrender.com/api/health"
+[pscustomobject]@{
+  LocalCommit = $local
+  GitHubMain = $remote
+  Pushed = $local -eq $remote
+  RenderRevision = $live.revision
+  Deployed = $live.revision -eq $remote.Substring(0, 8)
+  DatabaseReady = $live.ok -and $live.storage -eq "postgres"
+}
+```
+
+- **Pushed** compares commits. Check the status output separately for uncommitted edits. If commits differ, inspect the branch and remote before syncing.
+- **Deployed** compares the first eight characters of GitHub's commit with Render's running revision. A pending build can still serve the previous revision. Check Render Events for skipped builds or failures. A documentation-only commit can leave the application code identical.
+- **DatabaseReady** confirms that the deployed app can query the Postgres users table. The [health route](../src/app/api/health/route.ts) does not reveal the connection string. Test the image service separately using the examples below.
+
+To check a local server on port 3000, use `Invoke-RestMethod http://localhost:3000/api/health`. Inspect `storage` before running account tests. A local server can connect to a shared database through its environment. A local response can omit `revision`.
 
 ## Existing Render service
 
@@ -82,7 +108,7 @@ npx playwright install chromium --only-shell
 npm start -- -H 127.0.0.1 -p 3150
 ```
 
-In the second terminal run `npm run test:browser`.
+In the second terminal run `npm run test:browser`. Both terminals must use the same development database settings. The browser suite creates a temporary account and deletes it from the configured store during cleanup. The suite checks that an export clicked during a slow identity lookup resumes once the session is known.
 
 ## Troubleshooting and rollback
 
@@ -94,6 +120,7 @@ In the second terminal run `npm run test:browser`.
 | 503 on an image | Check the public profile, quota, cache table and function database connection. |
 | Missing accounts or drafts | Verify database selection, session expiry and the exact profile handle. Browser bookmarks are separate. |
 | 403 on sign-in | Check the external HTTPS host, forwarded host and request origin. |
+| **Checking account…** stays visible | Inspect the status of `GET /api/account?view=identity` and service health. Keep cookies and response data private. A resolved session should continue the original download or show sign-in. |
 | ZIP export fails | Verify the signed-in session, refresh-kit endpoint, traced artwork and file permissions. |
 
 For rollback, redeploy the last verified app revision. If the renderer changed, rebuild its bundle from the matching revision and redeploy to the same function URL. Preserve existing slugs so published READMEs keep working. Database changes require a separate migration or restore plan.

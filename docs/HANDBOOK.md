@@ -9,10 +9,11 @@ flowchart LR
   Browser --> Next[Next.js app]
   Next --> GH[Public GitHub data]
   Next --> DB[(SQLite or Postgres)]
-  Next --> Preview[Local SVG preview]
-  Browser -->|Copy live README| MD[Markdown]
-  MD --> GitHub[GitHub README]
-  GitHub -->|Image proxy| SVG[Neon SVG function]
+  Browser -->|Live preview| SVG[Neon SVG function]
+  Next --> Preview[Local fallback and thumbnails]
+  Browser -->|Copy live| MD[Markdown]
+  MD -->|User commits| GitHub[GitHub README]
+  GitHub -->|Image proxy| SVG
   SVG --> Cache[(Postgres profile cache)]
   SVG -->|Cache miss| GH
   Browser -->|Portfolio export| ZIP[Static website ZIP]
@@ -29,6 +30,8 @@ flowchart LR
 [CustomReadmeStudio](../src/components/CustomReadmeStudio.tsx) assembles enabled blocks in order. Banners affect the header, Skills controls icons and Projects changes the repository selection. Reorder sections in the bottom strip. Both editors keep up to 30 undo steps in memory. A short burst of typing counts as one step. Editing after Undo clears the redo branch. Switching profiles or reloading clears history. Use Save draft to keep your changes across visits. Split view compares the rendered result with generated code. Imported Markdown can contain external images, so inspect those before sharing. The AI option proposes structured edits for review. It requires a user-supplied key and may incur provider charges. The keyword-based README Agent is separate.
 
 ### 3. Understand what updates
+
+Try the [profile publishing guide](GITHUB-PROFILE.md) to compare the same design as a hosted embed and as repository files.
 
 [readme-markdown.ts](../src/lib/readme-markdown.ts) generates Markdown and image tags. [portable.ts](../src/lib/portable.ts) rewrites generated src and srcset URLs for the public service. The optional ZIP takes a different path and maps URLs to relative files instead.
 

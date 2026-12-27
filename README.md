@@ -1,40 +1,61 @@
 # GitFaces
 
-Turn a public GitHub profile into a README with live graphics or a standalone portfolio website. GitFaces is free for life. Optional AI requests are billed by your provider.
+Build a GitHub profile README with live stats, add one animated card to an existing README, or turn your public projects into a portfolio website.
 
-[Open GitFaces](https://git-faces.onrender.com/) · [Star on GitHub](https://github.com/priyanshubishtme/git-faces) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/priyanshubishtme/git-faces/issues/new/choose)
+**[Open GitFaces](https://git-faces.onrender.com/)** · [Showcase](https://git-faces.onrender.com/showcase) · [FAQs](https://git-faces.onrender.com/#faq) · [Star on GitHub](https://github.com/priyanshubishtme/git-faces) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/priyanshubishtme/git-faces/issues/new/choose)
 
-![Prism Steps live example](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/skin/prism-steps/priyanshubishtme.svg?palette=jewel&accent=cyan)
+[![Live Prism Steps banner for @priyanshubishtme](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/skin/prism-steps/priyanshubishtme.svg?palette=jewel&accent=cyan)](https://git-faces.onrender.com/templates?u=priyanshubishtme)
 
-[Showcase and design prompts](docs/DESIGN-BRIEFS.md) · [Study the architecture](docs/HANDBOOK.md) · [Deploy and verify](docs/DEPLOYMENT.md) · [Feature guide](docs/FEATURES.md) · [Change checklist](docs/CHECKLIST.md)
+The banner above uses public GitHub data for [@priyanshubishtme](https://github.com/priyanshubishtme). [Try the same embed with your username](docs/GITHUB-PROFILE.md#copy-a-live-banner).
 
-## Run in five minutes
+## Choose what to build
 
-Install Node.js 24 and npm. From the repository root run
+| Start here | What you can do | What you get |
+| --- | --- | --- |
+| [README templates](https://git-faces.onrender.com/templates) | Pick from 200 banners, arrange sections and choose repositories | Markdown with hosted images or a repository ZIP |
+| [Stats & components](https://git-faces.onrender.com/tools/stats) | Add a single widget from 23 options, including weekly trends and animations | A live embed or an independent SVG and workflow |
+| [Portfolios](https://git-faces.onrender.com/portfolio) | Preview 200 themes, choose up to 12 projects and edit their descriptions | A public preview link or a downloadable static site |
+
+GitFaces is free for life. Preview a public username without signing up. A free GitFaces account lets you edit, save drafts and download projects. All three workflows work without an AI key. Optional AI requests are billed by your provider.
+
+## Publish a README
+
+1. Pick **Use template** or open [Custom Studio](https://git-faces.onrender.com/builder). Import an existing README if you want to keep its text.
+2. Drag sections into **Page order**. Under **Links**, customize the GitHub and portfolio buttons. Check the Markdown in **Split** view.
+3. Choose **Copy live**, paste into the root `README.md` in your public `username/username` repository and check GitHub's **Preview** before committing.
+
+**Hosted graphics refresh automatically.** Plain text and repository tables stay as pasted. To refresh generated project listings too, use the optional [GitHub Actions setup](docs/GITHUB-PROFILE.md#keep-files-in-your-repository). If you only need a card, [add one without replacing your README](docs/GITHUB-PROFILE.md#add-one-card).
+
+## Build a portfolio
+
+Select **Full website** to inspect a theme, then **Use template** to edit it. Check the desktop, tablet and phone previews. Choose **Review draft → Publish options → Download ZIP** to keep custom text and project settings. Open `index.html` locally and review the public data in `profile.json` before hosting. Export again after you make changes.
+
+| [Edit a README](https://git-faces.onrender.com/learn/readme-tutorial) | [Build a portfolio](https://git-faces.onrender.com/learn/portfolio-tutorial) |
+| --- | --- |
+| [![Studio with editable profile buttons and draggable sections](public/guides/edit.webp)](public/guides/edit.webp) | [![Chrome Loop portfolio with a project directory and a 3D ring](public/guides/site.webp)](public/guides/site.webp) |
+
+## Run locally
+
+Use Node.js 24 and npm. For a fresh checkout, run
 
 ```sh
+git clone https://github.com/priyanshubishtme/git-faces.git
+cd git-faces
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Choose **Take a quick tour** or enter a GitHub username. No environment variables are required for the SQLite development path. An existing `.env.local` with DATABASE_URL selects Neon instead.
+Open [localhost:3000](http://localhost:3000). A clean checkout uses SQLite in `.gitfaces-cache/`. If you already have a checkout, start with `npm ci` in that folder. Check which database your environment selects first. Setting `DATABASE_URL` directs account, draft and feedback writes to Postgres, even on localhost.
 
-## Publish a profile README
+## Documentation
 
-1. Preview one of 200 banner designs. Sign in to apply it. In Studio, choose which metrics and projects to show.
-2. Select **Copy live** in the Studio toolbar. Review the text and public image URLs.
-3. Paste the Markdown into README.md at the root of the public repository matching your GitHub username. Check GitHub's Preview tab before committing. See [GitHub's profile instructions](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme).
-4. The 23 available widgets and other GitFaces SVGs refresh through the hosted renderer. No ZIP, key or workflow is required for live images. Plain text and project tables stay as pasted. For daily updates to supported generated text, use the optional workflow in the [feature guide](docs/FEATURES.md).
-
-## Customize a README
-
-Open [Studio](https://git-faces.onrender.com/builder). Choose **Links** to edit the GitHub and portfolio buttons or add another destination. Drag sections into **Page order**, then select one to edit it. **Save draft** keeps your changes under **My profile**. Use **Full preview** to see the whole document without editing controls.
-
-For one self-updating card, visit [Stats & components](https://git-faces.onrender.com/tools/stats), pick a design and use **Download for GitHub**. The default ZIP includes an SVG, its renderer and a YAML workflow. Extract it at the repository root, keep the hidden .github folder, paste **Copy embed for ZIP** into your existing README and commit. Check [the setup guide](docs/FEATURES.md) before enabling Actions.
-
-## Build a portfolio
-
-Browse 200 themes. Open a full preview, select **Use template**, customize the introduction, choose repositories and check the phone layout. Save a draft before leaving. **Review draft → Publish options → Download ZIP** produces a static site with your edits. Inspect profile.json before publishing.
+| I want to… | Read |
+| --- | --- |
+| Use a GitHub profile, preview an embed or fix a broken image | [GitHub profile guide](docs/GITHUB-PROFILE.md) |
+| Learn how drafts, AI, imports and downloads work | [Feature guide](docs/FEATURES.md) |
+| Trace GitHub requests, caching and exports through the source | [Architecture handbook](docs/HANDBOOK.md) |
+| Run tests, verify a Render release or deploy the SVG service | [Deployment guide](docs/DEPLOYMENT.md) |
+| Design a new template or contribute a fix | [Design briefs](docs/DESIGN-BRIEFS.md) · [Change checklist](docs/CHECKLIST.md) · [Contribution guide](CONTRIBUTING.md) |
 
 ## Where to start reading
 
