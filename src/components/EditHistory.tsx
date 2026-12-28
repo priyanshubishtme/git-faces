@@ -10,7 +10,11 @@ export function useEditHistory(
   content:Record<string,unknown>,
   restore:(snapshot:Record<string,unknown>)=>void
 ) {
-  const json=JSON.stringify(content);
+  // Draft validation can reorder object keys. Preserve array order, including page order.
+  const json=JSON.stringify(content,(_,value)=>{
+    if(!value||typeof value!=="object"||Array.isArray(value))return value
+    return Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]]))
+  });
   const ref=useRef<History>({key,items:[json],index:0,field:null,time:0});
   const [counts,setCounts]=useState([0,0]);
   useEffect(()=>{
@@ -22,7 +26,7 @@ export function useEditHistory(
     }
     if(history.items[history.index]===json)return;
     const active=document.activeElement;
-    const field=active?.matches('textarea,input:not([type]),input[type=text],input[type=email],input[type=color]')?active:null;
+    const field=active?.matches('textarea,input:not([type]),input[type=text],input[type=email],input[type=color],input[type=range]')?active:null;
     const now=Date.now();
     // Keep a short typing burst together and discard the redo branch after a new edit.
     history.items.length=history.index+1;

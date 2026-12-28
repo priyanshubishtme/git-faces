@@ -1,4 +1,5 @@
 "use client";
+import {DesignThumbnail} from "./DesignThumbnail"
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -162,9 +163,7 @@ export function LayoutPicker({
             onClick={() => apply(d)}
             aria-pressed={d.name === current}
           >
-            <img
-              alt=""
-              loading="lazy"
+            <DesignThumbnail
               src={
                 "/api/skin/" +
                 d.hero +

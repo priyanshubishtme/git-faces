@@ -1,5 +1,8 @@
 "use client";
 
+import {DesignThumbnail} from "@/components/DesignThumbnail"
+import {README_SKINS} from "@/lib/skin-catalog"
+import {useAccess} from "@/components/Access"
 import {recipe} from "@/lib/collections"
 import {ReadmePreview} from "@/components/ReadmePreview"
 import {exportCode} from "@/lib/portable"
@@ -12,10 +15,12 @@ import type { AccentId, PaletteId } from "@/lib/types";
 import { sanitizeUsername } from "@/lib/utils";
 
 export default function ReadmeAgentPage() {
+  const {session}=useAccess()
   const [prompt, setPrompt] = useState("A minimal README with my projects and a workflow diagram");
-  const [username, setUsername] = useState("");
-  useEffect(()=>{try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
+  const [username, setUsername] = useState(session?.login||"");
+  useEffect(()=>{if(session?.login)return;try{setUsername(JSON.parse(localStorage.getItem("gitfaces_session")||"null")?.login||"")}catch{}},[])
 
+  const [choice,choose]=useState("")
   const [output, setOutput] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -65,6 +70,12 @@ export default function ReadmeAgentPage() {
       accent = "purple";
     }
 
+    const design=README_SKINS.find(s=>s.slug===choice)
+    if(design){
+      slug=design.slug
+      palette=design.previewTheme
+      accent=recipe(slug).accent
+    }
     const md = buildReadmeMarkdown({
       profile,
       slug,
@@ -85,7 +96,7 @@ export default function ReadmeAgentPage() {
 
   const code=typeof window==="undefined"?"":exportCode(output,location.origin)
   return (
-    <div className="mx-auto max-w-[1040px] px-5 sm:px-8 pt-24 pb-20 grid gap-8">
+    <div className="agentPage mx-auto max-w-[1040px] px-5 sm:px-8 pt-24 pb-20 grid gap-8">
       <div className="grid gap-2 border-b border-[var(--hairline)] pb-8">
         <span className="micro-label text-[var(--accent)]">Tool · Agent</span>
         <h1 className="text-[36px] sm:text-[46px] font-medium tracking-[-0.03em] leading-[1.05]">
@@ -97,7 +108,23 @@ export default function ReadmeAgentPage() {
       </div>
 
 
-      <form onSubmit={generate} className="hairline-card p-6 grid gap-4">
+      <form onSubmit={generate} className="hairline-card p-6 grid gap-4 min-w-0">
+        <div className="flex items-center justify-between gap-3 flex-wrap"><strong>Banner style</strong>
+          <select className="agentSelect" aria-label="Banner style" value={choice} onChange={e=>choose(e.target.value)}>
+            <option value="">Match my description</option>
+            {README_SKINS.map(s=><option key={s.slug} value={s.slug}>{s.name}</option>)}
+          </select>
+        </div>
+        <div className="agentDesigns">
+          {["solar-flare","prism-steps","pixel-studio","repo-galaxy"].map(id=>{
+            const item=README_SKINS.find(s=>s.slug===id)
+            if(!item)return null
+            return <button key={id} type="button" aria-pressed={choice===id} onClick={()=>choose(choice===id?"":id)}>
+              <DesignThumbnail src={"/api/skin/"+id+"/"+encodeURIComponent(login||session?.login||"octocat")+".svg?palette="+item.previewTheme+"&accent="+recipe(id).accent+"&still=1"}/>
+              {item.name}
+            </button>
+          })}
+        </div>
         <div className="grid sm:grid-cols-[220px_1fr] gap-4">
           <div className="grid gap-1.5">
             <label htmlFor="agent-user" className="micro-label text-[var(--ink-mute)]">
@@ -127,7 +154,7 @@ export default function ReadmeAgentPage() {
           <p className="text-[12px] text-[var(--ink-mute)]">
             Try mentioning &ldquo;terminal&rdquo;, &ldquo;pixel room&rdquo;, &ldquo;city&rdquo;, &ldquo;galaxy&rdquo;, or &ldquo;diagram&rdquo;.
           </p>
-          <button type="submit" className="btn-primary text-[13px]">
+          <button disabled={status.startsWith("Loading")} type="submit" className="btn-primary text-[13px]">
             <Sparkles className="w-3.5 h-3.5" /> Build README live
           </button>
         </div>
@@ -138,7 +165,7 @@ export default function ReadmeAgentPage() {
         <div className="flex flex-wrap items-center gap-3">
           <PublishReadme username={login} markdown={output} />
           <span className="text-[12px] text-[var(--ink-mute)]">
-            Images live in your own repo. Copying Markdown alone depends on this server (or needs the ZIP&rsquo;s <code>gitfaces/</code> folder).
+            Copy the Markdown for hosted graphics or download a ZIP to keep the images in your repository.
           </span>
         </div>
       )}

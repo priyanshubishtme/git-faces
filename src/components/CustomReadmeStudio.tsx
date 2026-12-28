@@ -1,9 +1,11 @@
 "use client";
+import {DesignThumbnail} from "./DesignThumbnail"
 import {useEditHistory} from "./EditHistory"
 import {StudioMode,LayoutPicker,ColorPicker,SectionArt} from "./VisualPicker"
 import {DraftButton} from "./Account"
 import {ButtonEditor} from "./ButtonEditor"
 import {buttonsMarkdown,initialButtons} from "@/lib/profile-buttons"
+import {formatSection,type SectionStyle} from "@/lib/section-style"
 import {studio} from "@/lib/draft"
 import {recipe} from "@/lib/collections"
 import {focusSection,layoutOf,projectSection,workflowDiagram} from "@/lib/projects"
@@ -16,7 +18,7 @@ import {ThemeSwitch} from "./ThemeSwitch"
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BookOpen,Link2,Pencil,Trash2,FileCode2,Eye,Columns2,ChartNoAxesColumn,Layers,Type,Boxes,Import,Sparkles,Images,Monitor,Smartphone,PanelRight,ChevronLeft,ChevronRight,GripVertical,Maximize2,Minimize2,
+  AlignLeft,AlignCenter,AlignRight,Blocks,BookOpen,Link2,Pencil,Trash2,FileCode2,Eye,Columns2,ChartNoAxesColumn,Layers,Type,Boxes,Import,Sparkles,Images,Monitor,Smartphone,PanelRight,ChevronLeft,ChevronRight,GripVertical,Maximize2,Minimize2,
   PanelsTopLeft,FolderGit2,Plus,
   Check,
   Copy,
@@ -180,7 +182,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const rail=useRef<HTMLElement>(null)
   const [selectedBlock,focusBlock]=useState<BlockId>("hero")
   function pickPanel(panel:"layouts"|"components"|"content"|"stack"|"import"|"themes"|"projects"){
-    setEditorPane(panel);setCategory("All");setFilter("");activeOnly(false);setMobileAi(false);if(isNarrow)openAi(false);setShowPreview(false);expand(false)
+    inspect(undefined);widgets(false);setEditorPane(panel);setCategory("All");setFilter("");activeOnly(false);setMobileAi(false);if(isNarrow)openAi(false);setShowPreview(false);expand(false)
     rail.current?.scrollTo(0,0)
   }
   function shift(id:BlockId,to:number){
@@ -211,7 +213,8 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const groupFor=(id:BlockId)=>["snake","rover","moth","skyline","pulse","heatmap","typing"].includes(id)?"Motion":
     ["repos","pin","spotlight","dispatch","compare","reach","focus"].includes(id)?"Projects":
     Object.hasOwn(cards,id)||id==="insight"?"Metrics":"Profile"
-  const visibleBlocks=blocks.filter(b=>(!onlyActive||b.enabled)&&(category==="All"||groupFor(b.id)===category)&&(b.label+" "+b.desc).toLowerCase().includes(filter.trim().toLowerCase()))
+  const [widgetsOnly,widgets]=useState(false)
+  const visibleBlocks=blocks.filter(b=>(!widgetsOnly||Object.hasOwn(cards,b.id))&&(!onlyActive||b.enabled)&&(category==="All"||groupFor(b.id)===category)&&(b.label+" "+b.desc).toLowerCase().includes(filter.trim().toLowerCase()))
   const [saved,setSaved]=useState<Design[]>([])
   const [designName,setDesignName]=useState("My layout")
   const [notice,setNotice]=useState("")
@@ -255,12 +258,12 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   }
   function enable(id:BlockId){if(tab!=="both")setTab("preview");
     if(id==="repos")requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector("#preview .markdown-body table, #preview .markdown-body ul:last-of-type")?.scrollIntoView({block:"nearest"})))
-    setBlocks(prev=>prev.map(b=>b.id===id?{...b,enabled:true}:b))}
+    setBlocks(prev=>prev.some(b=>b.id===id&&b.enabled)?prev:prev.map(b=>b.id===id?{...b,enabled:true}:b))}
 
   const [copied, setCopied] = useState(false);
   function toggleBlock(id: BlockId) {
-    if(id==="imported"&&!imported){pickPanel("import");return}
-    if(id==="note"&&!note){showButtons(false);pickPanel("content");return}
+    if(!active.some(b=>b.id===id)&&id==="imported"&&!imported){pickPanel("import");return}
+    if(!active.some(b=>b.id===id)&&id==="note"&&!note){showButtons(false);pickPanel("content");return}
     if(blocks.find(b=>b.id===id)?.enabled&&active.length===1){setNotice("Keep one section or add another first.");return}
     setTab("preview");setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, enabled: !b.enabled } : b)));
   }
@@ -283,6 +286,12 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
     return `<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="${baseUrl}${path}?palette=dark&accent=${accent}${extra}" />\n  <source media="(prefers-color-scheme: light)" srcset="${baseUrl}${path}?palette=warm&accent=${accent}${extra}" />\n  <img${width} alt="${alt}" src="${baseUrl}${path}?palette=${palette}&accent=${accent}${extra}" />\n</picture>`;
   };
 
+  const [sectionStyles,styleSections]=useState<Record<string,SectionStyle>>({})
+  const [editing,inspect]=useState<BlockId>()
+  const settings=editing?sectionStyles[editing]||{}:{}
+  function updateSection(value:SectionStyle){
+    if(editing)styleSections(prev=>({...prev,[editing]:{...prev[editing],...value}}))
+  }
   const sections = useMemo(() => {
     const parts: string[] = [];
     const content: {block:BlockConfig; text:string}[]=[];
@@ -366,11 +375,11 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
           );
           break;
       }
-      content.push({block,text:parts.join("\n\n")});
+      content.push({block,text:formatSection(parts.join("\n\n"),sectionStyles[block.id],block.id)});
     }
     return content;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, buttons, baseUrl,note,imported,selected,format,cardColor,pinName]);
+  }, [sectionStyles, blocks, bio, profile, heroSlug, palette, accent, autoDarkLight, selectedSkills, customRole, typingLine, workingOn, mantra, buttons, baseUrl,note,imported,selected,format,cardColor,pinName]);
 
   const markdown=sections.map(s=>s.text).filter(Boolean).join("\n\n")
   const code=exportCode(markdown,baseUrl)
@@ -403,9 +412,10 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
     return ()=>clearTimeout(timer)
   },[notice])
   const active=blocks.filter(b=>b.enabled)
-  const snapshot={bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,buttons,website:"",twitter:"",linkedin:"",email:"",selected,note,imported}
+  const snapshot={sectionStyles,bio,format,heroSlug,cardColor,pinName,palette,accent,autoDarkLight,order:active.map(b=>b.id),selectedSkills,customRole,typingLine,workingOn,mantra,buttons,website:"",twitter:"",linkedin:"",email:"",selected,note,imported}
   function restoreDraft(content:Record<string,unknown>,fromHistory=false){
           const d=studio.parse(content)
+          styleSections(d.sectionStyles??{})
           setBio(d.bio??profile.bio??"");setFormat(layoutOf(d.format));setHeroSlug(d.heroSlug);recolor(d.cardColor);pin(d.pinName);setPalette(d.palette);setAccent(d.accent);setAutoDarkLight(d.autoDarkLight)
           setSelectedSkills(d.selectedSkills);setCustomRole(d.customRole);setTypingLine(d.typingLine);setWorkingOn(d.workingOn);setMantra(d.mantra);setButtons(d.buttons??initialButtons(profile.login,d.website,d.twitter,d.linkedin,d.email));setSelected(d.selected);setNote(d.note);setImported(d.imported);if(!fromHistory||d.imported!==imported)setRaw(d.imported)
           setBlocks(DEFAULT_BLOCKS.map(b=>({...b,enabled:d.order.includes(b.id)})).sort((a,b)=>(a.enabled?d.order.indexOf(a.id):999)-(b.enabled?d.order.indexOf(b.id):999)))
@@ -415,7 +425,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
   const position=active.indexOf(chosen)
   const enabledCount=active.length
   function editSection(id:BlockId) {
-    focusBlock(id);setTab("preview")
+    focusBlock(id);if(tab!=="both")setTab("preview")
     if(id==="skills")pickPanel("stack")
     else if(id==="repos")pickPanel("projects")
     else if(id==="hero")pickPanel("themes")
@@ -427,6 +437,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
       requestAnimationFrame(()=>{const colors=rail.current?.querySelector("details.colors");if(colors instanceof HTMLDetailsElement)colors.open=true})
       setFilter(DEFAULT_BLOCKS.find(block=>block.id===id)?.label||"")
     }
+    inspect(id)
     requestAnimationFrame(()=>{
       const current=document.querySelector<HTMLButtonElement>(".orderCards [aria-pressed=true]")
       current?.scrollIntoView({block:"nearest",inline:"nearest"})
@@ -469,19 +480,33 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
       {notice&&<p className="layoutNotice" role="status">{notice}</p>}
       <div className="editor">
         <nav className="toolRail" aria-label="Studio tools">
-          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={editorPane===id&&!(id==="content"&&editButtons)&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>{if(id==="content")showButtons(false);pickPanel(id)}}><Icon size={20}/>{name}</button>)}
+          {controls.map(({id,name,icon:Icon})=><button key={id} aria-pressed={!widgetsOnly&&editorPane===id&&!(id==="content"&&editButtons)&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>{if(id==="content")showButtons(false);pickPanel(id)}}><Icon size={20}/>{name}</button>)}
+          {!isNarrow&&<button aria-label="Components" aria-pressed={widgetsOnly} onClick={()=>{pickPanel("components");widgets(true)}}><Blocks size={20}/>Components</button>}
           <button className="linkShortcut" aria-label="Edit link buttons" aria-pressed={editorPane==="content"&&editButtons&&(!isNarrow||(!mobileAi&&!showPreview))} onClick={()=>editSection("social")}><Link2 size={20}/>Links</button>
           <button aria-label="Design with AI" aria-pressed={isNarrow?mobileAi:aiOpen} onClick={toggleChat}><Sparkles size={20}/>AI</button>
           <button className="switchView" aria-pressed={showPreview} onClick={()=>{setMobileAi(false);openAi(false);setShowPreview(!showPreview)}}><Monitor size={20}/>{showPreview?"Edit":"Preview"}</button>
         </nav>
         <section id="choices" ref={rail}>
-          <div className="panelHeading">{editorPane==="content"&&editButtons?"Link buttons":controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} sections</small><div className="mobileHistory">{isNarrow&&historyControls}</div></div>
+          <div className="panelHeading">{widgetsOnly?"Components":editorPane==="content"&&editButtons?"Link buttons":controls.find(x=>x.id===editorPane)?.name}<small>{enabledCount} sections</small><div className="mobileHistory">{isNarrow&&historyControls}</div></div>
+          {editing&&active.some(b=>b.id===editing)&&<section className="sectionEdit" aria-label="Edit section">
+            <header><b>{active.find(b=>b.id===editing)?.label}</b><button onClick={()=>{inspect(undefined);setFilter("")}}>Done</button></header>
+            <label>Section title<input maxLength={80} placeholder="Use original" value={settings.title||""} onChange={e=>updateSection({title:e.target.value})}/></label>
+            <div role="group" aria-label="Section alignment">
+              {([["left",AlignLeft],["center",AlignCenter],["right",AlignRight]] as const).map(([align,Icon])=>
+                <button key={align} aria-label={"Align "+align} title={"Align "+align} aria-pressed={settings.align===align} onClick={()=>updateSection({align})}><Icon size={16}/>{align}</button>)}
+            </div>
+            {(Object.hasOwn(cards,editing)||editing==="hero"||editing==="insight"||editing==="skills")&&
+            <label>Image width · {settings.width?settings.width+"%":"Auto"}<input type="range" min={25} max={100} step={5} value={settings.width??100} onChange={e=>updateSection({width:Number(e.target.value)})}/></label>}
+            <label>Caption<input placeholder="Optional text below this section" maxLength={350} value={settings.caption||""} onChange={e=>updateSection({caption:e.target.value})}/></label>
+            <footer><button onClick={()=>styleSections(prev=>({...prev,[editing]:{}}))}>Reset style</button>
+              <button onClick={()=>{setTab("preview");setShowPreview(true);requestAnimationFrame(()=>document.getElementById("studio-"+editing)?.scrollIntoView({block:"nearest"}))}}>Check alignment</button></footer>
+          </section>}
           {editorPane==="layouts"&&<LayoutPicker login={profile.login} apply={applyLayout} current={README_SKINS.find(s=>s.slug===heroSlug)?.name||designName}/>}
           {editorPane==="themes"&&<div className="bannerShelf"><input className="field" type="search" aria-label="Search banners" value={bannerQuery} onChange={e=>{searchBanners(e.target.value);moreBanners(8)}} placeholder="Find a banner…"/>
           {!banners.length&&<p>No matching banners.</p>}
           {banners.slice(0,bannerLimit).map(s=><button type="button" key={s.slug} aria-pressed={heroSlug===s.slug} onClick={()=>{
             setHeroSlug(s.slug);enable("hero");setPalette(s.previewTheme);setAccent(recipe(s.slug).accent);setShowPreview(true)
-          }}><img loading="lazy" alt="" src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&accent="+recipe(s.slug).accent+"&still=1"}/>{s.name}</button>)}
+          }}><DesignThumbnail src={"/api/skin/"+s.slug+"/"+profile.login+".svg?palette="+s.previewTheme+"&accent="+recipe(s.slug).accent+"&still=1"}/>{s.name}</button>)}
           {banners.length>bannerLimit&&<button className="studioMore" onClick={()=>moreBanners(bannerLimit+8)}>Show more banners</button>}</div>}
           {editorPane==="projects"&&<><label><input type="checkbox" checked={active.some(b=>b.id==="repos")} onChange={()=>toggleBlock("repos")}/> Show featured repositories</label>
           <ProjectOptions profile={profile} layout={format} choose={v=>{enable("repos");setFormat(v)}} selected={selected} select={v=>{setSelected(v);enable("repos")}}/></>}
@@ -538,12 +563,13 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
           {editorPane === "components" && (
             <div className="grid gap-2">
               <input className="field" aria-label="Search blocks" placeholder="Find a section…" value={filter} onChange={e=>setFilter(e.target.value)}/>
-              <div className="sectionScope"><button aria-pressed={!onlyActive} onClick={()=>activeOnly(false)}>All sections</button><button aria-pressed={onlyActive} onClick={()=>activeOnly(true)}>In use ({active.length})</button></div>
-              <div className="studioFilter">{["All","Motion","Metrics","Projects","Profile"].map(key=><button key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setFilter("")}}>{key}</button>)}</div>
-              <p className="studioTip">{isNarrow?"Tap a card to add or remove it.":"Select a card or drag it into Page order."}</p>
-              {!visibleBlocks.length&&<button className="studioMore" onClick={()=>{setFilter("");setCategory("All");activeOnly(false)}}>No matching sections · Clear filters</button>}
+              <div className="sectionScope"><button aria-pressed={!onlyActive&&!widgetsOnly} onClick={()=>pickPanel("components")}>All sections</button>
+              {isNarrow&&<button aria-pressed={widgetsOnly} onClick={()=>{pickPanel("components");widgets(true)}}>Components</button>}<button aria-pressed={onlyActive} onClick={()=>{pickPanel("components");activeOnly(true)}}>In use ({active.length})</button></div>
+              <div className="studioFilter">{ (widgetsOnly?["All","Motion","Metrics","Projects"]:["All","Motion","Metrics","Projects","Profile"]).map(key=><button key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setFilter("")}}>{key}</button>)}</div>
+              <p className="studioTip">Select to add or edit. Remove with the trash icon in Page order.</p>
+              {!visibleBlocks.length&&<button className="studioMore" onClick={()=>{setFilter("");setCategory("All");activeOnly(false);widgets(false)}}>No matching sections · Clear filters</button>}
               <div className="visualBlocks" onDragEnd={()=>setDropTarget(undefined)}>{visibleBlocks.map(block=>(
-               <button key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)} aria-label={block.label} title={block.desc} aria-pressed={block.enabled} onClick={()=>{toggleBlock(block.id);focusBlock(block.id)}}>
+               <button key={block.id} draggable onDragStart={e=>e.dataTransfer.setData("text/gitfaces",block.id)} aria-label={block.label} title={block.desc} aria-pressed={block.enabled} onClick={()=>{if(block.enabled)editSection(block.id);else{toggleBlock(block.id);focusBlock(block.id)}}}>
                  <div><SectionArt id={block.id} hero={heroSlug} user={profile.login} palette={palette} accent={accent} theme={cardColor}/></div>
                  <span>{block.label}{block.enabled?<Check size={15}/>:<Plus size={15}/>}</span>
                </button>))}</div>
@@ -651,6 +677,7 @@ function Workbench({data,initialSkin,initialPane,savedName,initialOptions={} }: 
           <div><strong>Page order</strong><small>{enabledCount} sections</small>
           <button aria-label="Move selected section left" disabled={position<1} onClick={()=>shift(chosen.id,position-1)}><ChevronLeft size={17}/></button>
           <button aria-label="Move selected section right" disabled={position<0||position===active.length-1} onClick={()=>shift(chosen.id,position+1)}><ChevronRight size={17}/></button>
+          <button aria-label="Edit selected section" disabled={!chosen} onClick={()=>editSection(chosen.id)}><Pencil size={15}/></button>
           <button className="addSection" onClick={()=>pickPanel("components")}><Plus size={15}/> Section</button>
           <button aria-label="Remove selected section" disabled={!chosen||active.length===1} title="Remove selected section" onClick={()=>{toggleBlock(chosen.id);focusBlock(active[position?position-1:1].id)}}><Trash2 size={16}/></button>
           <Link target="_blank" rel="noopener" href={"/templates?u="+profile.login}>All templates ↗</Link></div>

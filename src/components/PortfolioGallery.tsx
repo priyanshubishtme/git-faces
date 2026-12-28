@@ -25,7 +25,10 @@ export function PortfolioGallery({
 }) {
   const savedLogin=useProfileName()
   const initialUsername=savedLogin||provided
-  const [page,setPage]=useState(0);
+  const [page,go]=useState(0);
+  const [extra,more]=useState(0);
+  const [sort,sortBy]=useState("Featured");
+  function setPage(n:number){go(n);more(0)}
   const [search, setSearch] = useState("");
   const [style, setStyle] = useState<string>("All styles");
   const [liked, setLiked] = useState<string[]>([]);
@@ -61,14 +64,21 @@ export function PortfolioGallery({
         return (
           s.name.toLowerCase().includes(q) ||
           s.description.toLowerCase().includes(q) ||
-          s.style.toLowerCase().includes(q)
+          s.style.toLowerCase().includes(q) || s.tags.some(tag=>tag.toLowerCase().includes(q))
         );
       }
       return true;
+    }).sort((a,b)=>{
+      if(sort==="A–Z")return a.name.localeCompare(b.name)
+      if(sort==="Z–A")return b.name.localeCompare(a.name)
+      if(sort==="Liked first")return Number(liked.includes(b.slug))-Number(liked.includes(a.slug))
+      if(sort==="Saved first")return Number(saved.includes(b.slug))-Number(saved.includes(a.slug))
+      return 0
     });
-  }, [search, style, onlySaved, saved]);
+  }, [search, style, onlySaved, saved, sort, liked]);
   const last=Math.max(0,Math.ceil(items.length/9)-1);
   const current=Math.min(page,last);
+  const end=Math.min(current+extra,last);
   const turn=(index:number)=>{
     setPage(index);
     document.getElementById("portfolioResults")?.scrollIntoView({block:"start"});
@@ -143,10 +153,14 @@ export function PortfolioGallery({
         </div>
       </div>
 
-      <p id="portfolioResults" className="scroll-mt-24 pt-5 text-sm" role="status">{items.length} designs {last>0&&"· Page "+(current+1)+" of "+(last+1)}</p>
+      <div className="galleryLine"><label htmlFor="portfolio-sort">Sort by</label>
+        <select id="portfolio-sort" value={sort} onChange={e=>{sortBy(e.target.value);setPage(0)}}>
+          {["Featured","A–Z","Z–A","Liked first","Saved first"].map(label=><option key={label}>{label}</option>)}
+        </select>
+      <p id="portfolioResults" className="scroll-mt-24 pt-5 text-sm" role="status">{items.length} designs {last>0&&"· Page "+(current+1)+(end>current?"–"+(end+1):"")+" of "+(last+1)}</p></div>
       {!items.length&&<button className="emptyRoom" onClick={()=>{setPage(0);setSearch("");setOnlySaved(false);setStyle("All styles")}}>No portfolios found · Clear filters</button>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-6">
-        {items.slice(current*9,current*9+9).map((tpl) => {
+        {items.slice(current*9,(end+1)*9).map((tpl) => {
           const isLiked = liked.includes(tpl.slug);
           const isSaved = saved.includes(tpl.slug);
           const href = initialUsername
@@ -237,10 +251,11 @@ export function PortfolioGallery({
           );
         })}
       </div>
+      {end<last&&<button className="loadDesigns" onClick={()=>more(extra+1)}>Load more portfolios ↓</button>}
       {last>0&&<nav className="pageTurns" aria-label="Portfolio pages" aria-busy={!ready}>
         <button disabled={!ready||!current} onClick={()=>turn(current-1)}>← Previous</button>
-        <span>{current+1} / {last+1}</span>
-        <button disabled={!ready||current===last} onClick={()=>turn(current+1)}>Next →</button>
+        <select aria-label="Portfolio page" value={end} onChange={e=>turn(Number(e.target.value))}>{Array.from({length:last+1},(_,n)=><option key={n} value={n}>Page {n+1} / {last+1}</option>)}</select>
+        <button disabled={!ready||end===last} onClick={()=>turn(end+1)}>Next →</button>
       </nav>}
     </div>
   );

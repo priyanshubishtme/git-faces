@@ -3,7 +3,7 @@ import {exportCode,svgOrigin} from "@/lib/portable"
 import {workflowDiagram} from "@/lib/projects"
 import MarkdownIt from "markdown-it"
 import sanitize from "sanitize-html"
-import {useDeferredValue,useMemo} from "react"
+import {memo,useDeferredValue,useMemo} from "react"
 import "github-markdown-css/github-markdown-dark.css"
 
 const parser=new MarkdownIt({html:true,linkify:false})
@@ -31,7 +31,7 @@ function preview(markdown:string){
  }
  })
 }
-export function ReadmePreview({markdown}:{markdown:string}){
+export const ReadmePreview=memo(function ReadmePreview({markdown}:{markdown:string}){
  const text=useDeferredValue(markdown)
  const html=useMemo(()=>typeof window==="undefined"?"":preview(exportCode(text,location.origin)),[text])
  return <article className="markdown-body" onErrorCapture={event=>{
@@ -43,4 +43,4 @@ export function ReadmePreview({markdown}:{markdown:string}){
   image.closest("picture")?.querySelectorAll("source").forEach(source=>source.remove())
   image.src=src.slice(svgOrigin.length)
  }} dangerouslySetInnerHTML={{__html:html}}/>
-}
+})

@@ -96,6 +96,9 @@ try {
   await modal.locator("[name=account]").fill(testAccount)
   await modal.locator("[name=login]").fill("priyanshubishtme")
   await modal.locator("[name=password]").fill(password)
+  await modal.getByLabel("Show password").check()
+  assert.equal(await modal.locator("[name=password]").getAttribute("type"),"text")
+  await modal.getByLabel("Show password").uncheck()
   await modal.locator("form button").click()
   await modal.waitFor({state:"hidden"})
   for(const save of [true,false]){
@@ -131,6 +134,16 @@ try {
   await button("Mobile canvas").click()
   await page.waitForFunction(()=>document.querySelector(".paper")?.clientWidth<=375)
   await button("Desktop canvas").click()
+  await page.locator(".orderCards button").first().click()
+  await page.getByLabel("Section title").fill("My work")
+  await button("Align right").click()
+  await page.locator(".sectionEdit input[type=range]").press("ArrowLeft")
+  await page.getByLabel("Caption",{exact:true}).fill("Built in public")
+  await button("Check alignment").click()
+  await page.locator('#studio-hero div[align="right"] img[width="95%"]').waitFor()
+  await page.locator("#studio-hero").getByText("Built in public").waitFor()
+  await page.locator(".toolRail").getByRole("button",{name:"Components",exact:true}).click()
+  await page.locator(".visualBlocks").getByText("Rover patrol").waitFor()
   await button("Move selected section right").click()
   await page.locator(".orderCards button").nth(1).filter({hasText:"Profile banner"}).waitFor()
   await button("Undo").click()
@@ -151,8 +164,16 @@ try {
   assert.ok((await rows.last().innerText()).includes("Projects"))
   await page.locator('#preview a[href="https://example.org/folio"] img').first().waitFor({state:"attached"})
   await button("Download for GitHub").click();
+  await page.setViewportSize({width:375,height:812})
+  await page.locator("dialog.publish[open] .publishDirect summary").click()
+  const prForm=page.locator("dialog.publish[open] .publishDirect form")
+  await prForm.waitFor()
+  assert.ok(await prForm.evaluate(f=>f.scrollHeight<=f.clientHeight+1 && f.scrollWidth<=f.clientWidth+1))
+  await page.locator("dialog.publish[open] .publishDirect summary").click()
+  await page.setViewportSize({width:1440,height:950})
   const custom = await download("Download ZIP for GitHub");
   const withButtons=await custom.file("README.md").async("string");
+  assert.ok(withButtons.includes('<div align="right">') && withButtons.includes('width="95%"') && withButtons.includes("Built in public"))
   assert.ok(withButtons.includes("label=Projects&message=My+code"));
   assert.ok(withButtons.includes("https://example.org/folio"));
   assert.ok(
@@ -160,6 +181,10 @@ try {
       1,
   );
   await page.keyboard.press("Escape");
+  await button("Save draft").click()
+  await button("Saved").waitFor()
+  await page.goto("/builder?u=priyanshubishtme&resume=1")
+  await page.locator('#studio-hero div[align="right"] img[width="95%"]').waitFor()
   await page.goto("/builder?tab=import&u=priyanshubishtme");
   await page.locator("input[type=file]").setInputFiles({
     name: "README.md",
@@ -233,7 +258,7 @@ try {
   await page.goto("/portfolio/template/violet-drift");
   await page.getByRole("link",{name:/Use template/}).click()
   await page.waitForURL(/portfolio\/builder.*u=priyanshubishtme/)
-  await page.locator("h1").filter({hasText:"Violet Drift"}).waitFor()
+  await page.getByRole("heading",{level:1,name:/Violet Drift @priyanshubishtme/}).waitFor()
   await page.getByText("Appearance & projects",{exact:true}).click()
   await page.getByLabel("Headline style").selectOption("mono")
   await page.getByLabel("Motion",{exact:true}).uncheck()
@@ -370,6 +395,10 @@ try {
   assert.ok(parseInt(await results.innerText(),10)>=100)
   await page.getByRole("navigation",{name:"Portfolio pages"}).getByText(/Next/).click()
   await page.getByText(/Page 2 of/).waitFor()
+  await button("Load more portfolios").click()
+  await results.getByText(/Page 2–3 of/).waitFor()
+  await page.getByLabel("Sort by",{exact:true}).selectOption("A–Z")
+  await results.getByText(/Page 1 of/).waitFor()
   await page.getByPlaceholder("Search portfolios…").fill("Helix Atelier")
   await page.locator('a[href*="/portfolio/template/helix-atelier"]').first().click()
   await page.waitForURL(/portfolio\/template\/helix-atelier/)
@@ -381,6 +410,27 @@ try {
   await page.locator('.gfSpace img[src^="/api/skin/"]').first().evaluate(image=>image.decode())
   await page.goto("/templates?u=priyanshubishtme&skin=hiring-brief")
   await page.locator('#preview .markdown-body img[src^="/api/skin/"]').first().evaluate(image=>image.decode())
+  await button("Load more designs").click()
+  assert.equal(await page.locator(".designWall button").count(),12)
+  await page.getByLabel("README page").selectOption("2")
+  assert.equal(await page.locator(".designWall button").count(),6)
+  await page.goto("/tools/github-wrapped")
+  const [poster]=await Promise.all([page.waitForEvent("download"),button("Download PNG").click()])
+  const bytes=await readFile(await poster.path())
+  assert.equal(bytes.readUInt32BE(0),0x89504e47)
+  assert.equal(bytes.readUInt32BE(16),1200)
+  assert.equal(bytes.readUInt32BE(20),740)
+  await page.goto("/tools/readme-agent")
+  await page.getByLabel("Banner style").selectOption("solar-flare")
+  await button("Build README live").click()
+  await page.locator('#preview img[src*="solar-flare"]').first().waitFor({state:"attached"})
+  await page.context().clearCookies()
+  await page.goto("/signin?next=%2Fbuilder")
+  await modal.locator("[name=account]").fill(testAccount)
+  await modal.locator("[name=password]").fill(password)
+  await modal.getByRole("button",{name:"Continue"}).click()
+  await page.waitForURL(/\/builder$/)
+  await page.locator(".orderCards").waitFor()
   assert.deepEqual(errors, []);
   console.log(
     "Desktop and phone checks passed, including automatic 3D scene, search, previews and ZIP exports.",

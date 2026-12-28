@@ -2,7 +2,7 @@
 .desk button,.desk a{transition:background-color .15s,color .15s}
 .desk button:hover{color:#fff;background-color:#414248}
 .desk :focus-visible{outline:2px solid #77b5ff;outline-offset:2px}
-.deskHead,.canvasTools,.deskHead form,.canvasBar,.orderStrip>div,.panelHeading,.orderCards button{display:flex;align-items:center;gap:9px}
+.deskHead,.canvasTools,.deskHead > form,.canvasBar,.orderStrip>div,.panelHeading,.orderCards button{display:flex;align-items:center;gap:9px}
 .deskHead{height:65px;flex:none;padding:0 18px;border-bottom:1px solid #323338;gap:16px}
 .deskHead .brand{color:white;font-size:20px;letter-spacing:-.055em}
 .deskHead h1{font-size:14px;border-left:1px solid #565861;padding-left:16px;color:#d8d9df}
@@ -11,9 +11,9 @@
 .canvasTools select{border:none;background:transparent;padding:4px;font-size:13px}
 .canvasTools option{background:#303137}
 .desk .canvasTools [aria-pressed=true],.desk .canvasBar [aria-pressed=true]{background:#39485d;color:#a6ceff}
-.deskHead form{width:min(20vw,256px);background:#28292e!important;border:1px solid #45464e!important;border-radius:10px!important;gap:2px}
-.deskHead form span{color:#aeb3bf}
-.deskHead form button{background:#3a3c42!important;padding:10px 12px}
+.deskHead > form{width:min(20vw,256px);background:#28292e!important;border:1px solid #45464e!important;border-radius:10px!important;gap:2px}
+.deskHead > form span{color:#aeb3bf}
+.deskHead > form button{background:#3a3c42!important;padding:10px 12px}
 .deskHead .btn-green{border:none;background:#f6f6f8;color:#18191b;border-radius:10px;font-size:13px;height:39px;padding:0 16px}
 .deskHead .btn-green:hover{background:#c6e1ff;color:#111}
 .desk .publish,.desk .keyDialog{color-scheme:light;--ink:#171914;--ink-soft:#383b42;--ink-mute:#595b62;--hairline:#0002;color:#18191b;background:white}
@@ -90,7 +90,7 @@
 .deskHead .brand{font-size:17px}
 .deskHead .brand img{width:26px;height:26px}
 .deskHead .btn-green{padding:0 10px}
-.deskHead form{flex:1;max-width:260px;min-width:165px}
+.deskHead > form{flex:1;max-width:260px;min-width:165px}
 .desk .canvasTools,.canvasBar .aiToggle{display:none}
 .desk .editor,.desk[data-ai=true] .editor{padding:6px;gap:6px;grid-template-columns:100%;grid-template-rows:66px minmax(0,1fr) 107px}
 .toolRail{flex-direction:row;padding:4px;gap:1px;overflow-x:auto;justify-content:space-between}
@@ -106,5 +106,5 @@
 .desk .editor #preview .paper{padding:12px}
 .desk .editor #preview .markdown-body{font-size:14px}
 }
-@media(max-width:535px){.deskHead form{order:4;min-width:100%;height:36px}.deskHead form input{padding-block:6px}}
+@media(max-width:535px){.deskHead > form{order:4;min-width:100%;height:36px}.deskHead > form input{padding-block:6px}}
 

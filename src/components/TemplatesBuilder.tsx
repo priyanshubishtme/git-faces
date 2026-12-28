@@ -1,4 +1,5 @@
 "use client";
+import {DesignThumbnail} from "./DesignThumbnail";
 import {GifButton} from "./GifButton";
 import Link from "next/link";
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -130,7 +131,9 @@ function Workbench({
   const [tone,setTone]=useState("");
   const [filter, narrow] = useState("All");
   const [sort, order] = useState("Featured");
-  const [page,pageTo]=useState(0)
+  const [start,go]=useState(0)
+  const [extra,more]=useState(0)
+  function pageTo(n:number){go(n);more(0)}
   const [tab, view] = useState("Preview");
   const [settings, configure] = useState(false);
   const [playing, animate] = useState(true);
@@ -207,6 +210,13 @@ function Workbench({
           : b.featuredScore - a.featuredScore,
     );
   }, [filter, search, sort, saved, profile,tone]);
+  const pages=Math.ceil(skins.length/6)
+  const page=Math.max(0,Math.min(start,pages-1))
+  const end=Math.min(page+extra,pages-1)
+  function turnPage(n:number){
+    pageTo(n)
+    document.querySelector(".designWall")?.scrollIntoView({block:"start"})
+  }
   function choose(id: string) {
     const next = getReadmeSkin(id)!;
     if (slug !== id) {
@@ -380,14 +390,13 @@ function Workbench({
             </button>
           </div>
           <div className="designWall">
-            {skins.slice(page*6,page*6+6).map((s) => (
+            {skins.slice(page*6,(end+1)*6).map((s) => (
               <button
                 key={s.slug}
                 aria-pressed={s.slug === slug}
                 onClick={() => choose(s.slug)}
               >
-                <img
-                  loading="lazy"
+                <DesignThumbnail
                   src={
                     "/api/skin/" +
                     s.slug +
@@ -399,7 +408,6 @@ function Workbench({
                     recipe(s.slug).accent +
                     "&still=1"
                   }
-                  alt=""
                 />
                 <b>
                   {s.name}
@@ -412,10 +420,11 @@ function Workbench({
               </button>
             ))}
           </div>
+          {end<pages-1&&<button className="loadDesigns" onClick={()=>more(extra+1)}>Load more designs ↓</button>}
           {skins.length>6&&<nav className="pageTurns" aria-label="Design pages">
-            <button disabled={!page} onClick={()=>pageTo(page-1)}>← Previous</button>
-            <span aria-live="polite">{page+1} / {Math.ceil(skins.length/6)}</span>
-            <button disabled={(page+1)*6>=skins.length} onClick={()=>pageTo(page+1)}>Next →</button>
+            <button disabled={!page} onClick={()=>turnPage(page-1)}>← Previous</button>
+            <select aria-label="README page" value={end} onChange={e=>turnPage(Number(e.target.value))}>{Array.from({length:pages},(_,n)=><option key={n} value={n}>Page {n+1} / {pages}</option>)}</select>
+            <button disabled={end>=pages-1} onClick={()=>turnPage(end+1)}>Next →</button>
           </nav>}
           {!skins.length && (
             <button

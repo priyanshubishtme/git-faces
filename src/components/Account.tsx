@@ -27,7 +27,8 @@ export async function account(data?: unknown, identityOnly = false): Promise<Ses
         }
       : { cache: "no-store" },
   );
-  const result = await r.json();
+  const result = await r.json().catch(() => null);
+  if (!result) throw Error("Account service unavailable. Please retry.");
   if (!r.ok) throw Error(result.error || "Try again later.");
   return result;
 }
@@ -58,6 +59,7 @@ export function Account() {
         select(s.goal || localStorage.getItem("gf_goal") || "open-source");
         if (user) {
           edit(user);
+          setLoadingAccount(false);
           try {
             const p = await load(user);
             if (current) {

@@ -26,6 +26,7 @@ export function Access({ children }: { children: ReactNode }) {
   const [session, set] = useState<Session>();
   const [mode, change] = useState<Mode>("login");
   const [error, fail] = useState("");
+  const [reveal, showPassword] = useState(false);
   const [busy, wait] = useState(false);
   const checks = useRef(0);
   const [accountName, setAccountName] = useState("");
@@ -45,7 +46,8 @@ export function Access({ children }: { children: ReactNode }) {
     }
     change(m);
     fail("");
-    setGithubLogin((prev) => prev || remembered());
+    setGithubLogin(remembered());
+    showPassword(false);
     after.current = done;
     dialog.current?.showModal();
   }
@@ -68,7 +70,7 @@ export function Access({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", check);
       window.removeEventListener("accesschange", check);
     };
-  }, [path]);
+  }, []);
   useEffect(() => {
     const request = waiting.current;
     if (!session || !request) return;
@@ -89,8 +91,8 @@ export function Access({ children }: { children: ReactNode }) {
       const a = (e.target as Element)?.closest?.("a");
       if (
         !a ||
-        !session ||
-        session.account ||
+        (!session && a.target === "_blank") ||
+        session?.account ||
         e.defaultPrevented ||
         e.metaKey ||
         e.ctrlKey
@@ -103,18 +105,19 @@ export function Access({ children }: { children: ReactNode }) {
       )
         return;
       e.preventDefault();
+      const requested = url.searchParams.get("next") || "";
       const next =
         url.pathname === "/signin"
-          ? "/signin"
+          ? (/^\/(templates|portfolio|portfolio\/builder|builder|tools\/stats)(\?|$)/.test(requested) ? requested : "/signin")
           : url.pathname + url.search + url.hash;
       ask(
         url.searchParams.get("mode") === "register" ? "register" : "login",
-        () => router.push(next),
+        () => { if (path !== next) router.push(next); },
       );
     }
     document.addEventListener("click", intercept, true);
     return () => document.removeEventListener("click", intercept, true);
-  }, [session, router]);
+  }, [session, router, path]);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -125,17 +128,9 @@ export function Access({ children }: { children: ReactNode }) {
       const login = (mode === "register" ? githubLogin : "unused")
         .trim()
         .replace(/^@/, "");
-      if (mode === "register") {
-        const response = await fetch(
-          "/api/github/" + encodeURIComponent(login),
-        );
-        if (!response.ok) {
-          const body = await response.json().catch(() => null);
-          throw Error(
-            body?.error || "Check your public GitHub username.",
-          );
-        }
-      }
+      // A GitHub outage should not block creation of a separate GitFaces account.
+      if (mode === "register" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(login))
+        throw Error("Enter a GitHub username without spaces or a profile URL.");
       const result = await account({
         action: mode,
         account: accountName.trim(),
@@ -202,7 +197,7 @@ export function Access({ children }: { children: ReactNode }) {
         }}
         onClose={() => {
           const pw = dialog.current?.querySelector(
-            'input[type="password"]',
+            'input[name=password]',
           ) as HTMLInputElement | null;
           if (pw) pw.value = "";
         }}
@@ -231,6 +226,7 @@ export function Access({ children }: { children: ReactNode }) {
               disabled={busy}
               aria-pressed={m === mode}
               onClick={() => {
+                showPassword(false);
                 change(m);
                 fail("");
               }}
@@ -239,13 +235,13 @@ export function Access({ children }: { children: ReactNode }) {
             </button>
           ))}
         </div>
-        <form aria-busy={busy} onSubmit={submit}>
+        <form key={mode} aria-busy={busy} onSubmit={submit}>
           <label>
             GitFaces username
             <input
               name="account"
               value={accountName}
-              onChange={(e) => setAccountName(e.target.value)}
+              onChange={(e) => setAccountName(e.target.value.trim().replace(/^@/, ""))}
               required
               minLength={3}
               maxLength={40}
@@ -260,7 +256,7 @@ export function Access({ children }: { children: ReactNode }) {
               <input
                 name="login"
                 value={githubLogin}
-                onChange={(e) => setGithubLogin(e.target.value.replace(/^@/, ""))}
+                onChange={(e) => setGithubLogin(e.target.value.trim().replace(/^https?:\/\/github\.com\//i,"").replace(/^@/, "").replace(/\/$/,""))}
                 required
                 maxLength={39}
                 pattern="[A-Za-z0-9\-]+"
@@ -272,7 +268,7 @@ export function Access({ children }: { children: ReactNode }) {
             Password
             <input
               name="password"
-              type="password"
+              type={reveal?"text":"password"}
               autoComplete={register ? "new-password" : "current-password"}
               minLength={12}
               maxLength={128}
@@ -280,6 +276,7 @@ export function Access({ children }: { children: ReactNode }) {
               required
             />
           </label>
+          <label className="revealPassword"><input type="checkbox" checked={reveal} onChange={e=>showPassword(e.target.checked)}/> Show password</label>
           {error && <p role="alert">{error}</p>}
           <button className="btn-primary" disabled={busy}>
             {busy

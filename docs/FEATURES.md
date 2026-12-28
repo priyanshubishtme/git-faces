@@ -5,14 +5,16 @@
 ## Workflows
 
 - **Showcase** has 100 curated designs for each format, including 27 portfolios tagged 3D. The full galleries also retain the earlier collections.
-- **Sections** in Studio lets you filter by purpose. Choose Motion for the rover, moth and snake. Choose a card again to remove it. Use the page order controls to move it. See [the developer guide](https://git-faces.onrender.com/learn/readme-tutorial) for example embeds, cache behavior and the optional workflow.
+- **Sections** in Studio lets you filter by purpose. Select **Components** to browse stat cards and animations. On phones, find Components inside Sections. Select an active card to edit it. The trash button in Page order removes the current section. See [the developer guide](https://git-faces.onrender.com/learn/readme-tutorial) for example embeds, cache behavior and the optional workflow.
 
 - **Templates** offers 200 SVG designs, bookmarks, motion controls, code view and three repository layouts. Community illustrations preserve their original palettes.
 - **Custom studio** lets you drag or move blocks, select featured repositories, import a public or local README, and save reusable layouts. Imported content is an editable Markdown block. Review its links, relative images and license before publishing.
 - **Download for GitHub** in Studio packages README.md and its gitfaces folder. Daily refresh is enabled by default and adds a .github/workflows folder. The action refreshes SVGs and the marked repository section daily. It keeps hand-picked repositories in order or selects the top six automatically. Keep both gitfaces:projects comments intact. Review the files before using them. Copy live points to the public renderer even in local development. The ZIP uses relative paths. Download GIF saves a snapshot with fixed data. External badges and imported links may still require network access.
 - **Portfolio** provides 200 themes. You can choose up to 12 projects, override descriptions, change the project layout and add a contact address. A live link renders the public account with the selected theme, tone and goal. Download the ZIP for your custom text and visibility settings. The ZIP includes public profile data in profile.json even if some sections are hidden in index.html.
 - **My profile** lets you resume account drafts. Bookmarks and named layouts stay in the current browser. All designs are free.
-- **Tools** includes PNG avatars, an activity summary and a keyword-based Markdown generator.
+- **Tools** includes PNG avatars, [GitHub Wrapped](https://git-faces.onrender.com/tools/github-wrapped) and the [README Agent](https://git-faces.onrender.com/tools/readme-agent). Wrapped creates a 1200 × 740 PNG in your browser using the displayed profile. It captures a snapshot of the contribution calendar, streak, stars and languages. In README Agent, pick a banner to override keyword matching or leave **Match my description** selected.
+
+Both galleries let you load another batch below the current designs or jump directly to a numbered page. Portfolio search matches tags as well as names, styles and descriptions. Sort alphabetically or bring liked and saved designs to the top.
 
 ## Stats cards and design references
 
@@ -103,7 +105,8 @@ The design references were [MotionSites](https://www.motionsites.ai/templates/3d
 
 ## Editing in Custom Studio
 
-- Choose a template and open **Sections**. Drag a card onto the bottom strip to insert it or tap the card to toggle it. Select an existing section and use the arrow controls to reorder it without dragging. The trash icon removes the selected section. Undo and Redo preserve the most recent edits in the open workspace.
+- Choose a template and open **Sections**. Drag a card onto the bottom strip or tap it to add it. Select an existing section and use the arrow controls to reorder it without dragging. The trash icon removes the selected section. Undo and Redo preserve the most recent edits in the open workspace.
+- Choose a section in **Page order** to edit its title, caption and alignment. Reduce the image width to see how a smaller graphic sits inside the page. **Check alignment** takes you to the section. **Split** shows the generated markup. **Reset style** clears the presentation settings for that section. To keep these changes across devices, choose **Save draft**. Check the final result in GitHub Preview since lists, tables, code and imported HTML can apply their own alignment.
 - On desktop, hover a preview section and use its pencil to open the matching tool. **Full preview** renders the combined Markdown without controls. On phones, switch between editing and preview with the tool rail.
 - **Links** supports ten buttons. Edit the destination, title, label, color, shape and icon. For GitHub enter a username. For a portfolio use a public URL. The eye icon hides a button. Use drag or the up and down arrows to reorder. Invalid destinations stay out of the export. Badge text and styling are sent to Shields.io for rendering, so use public information only.
 - **Save draft** stores buttons and other edits with your account. **Save layout** stores a reusable preset on the current device without personal links. Existing drafts using the older website and social fields load into the new editor.

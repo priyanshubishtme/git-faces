@@ -1,10 +1,10 @@
 "use client"
-import {useState} from "react"
+import {memo,useEffect,useRef,useState} from "react"
 import type { PortfolioSkinMeta } from "@/lib/types";
 import {LiveProfile} from "./LiveProfile"
 import { buildStaticPortfolioHtml } from "@/lib/portfolio-generator";
 
-export function PortfolioMiniPreview({
+export const PortfolioMiniPreview=memo(function PortfolioMiniPreview({
   skin,
   username = "octocat",
 }: {
@@ -12,7 +12,15 @@ export function PortfolioMiniPreview({
   username?: string;
 }) {
   const [play,animate]=useState(false)
-  return <div style={{width:"100%",height:"100%"}} onMouseEnter={()=>animate(true)} onMouseLeave={()=>animate(false)}><LiveProfile username={username} mini>{profile=>(
+  const box=useRef<HTMLDivElement>(null)
+  const [visible,show]=useState(false)
+  useEffect(()=>{
+    if(!box.current||typeof IntersectionObserver==="undefined"){show(true);return}
+    const observer=new IntersectionObserver(([entry])=>show(entry.isIntersecting),{rootMargin:"500px"})
+    observer.observe(box.current)
+    return ()=>observer.disconnect()
+  },[])
+  return <div ref={box} style={{width:"100%",height:"100%"}} onMouseEnter={()=>animate(true)} onMouseLeave={()=>animate(false)}>{visible&&<LiveProfile username={username} mini>{profile=>(
     <iframe
       title={skin.name + " preview"}
       aria-hidden="true"
@@ -30,5 +38,5 @@ export function PortfolioMiniPreview({
       }}
       srcDoc={buildStaticPortfolioHtml({profile,slug:skin.slug}).replace("</style>",play?"</style>":"*{animation-play-state:paused!important}</style>")}
     />
-  )}</LiveProfile></div>
-}
+  )}</LiveProfile>}</div>
+})

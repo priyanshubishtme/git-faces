@@ -4,6 +4,12 @@ const text = z.string().max(5000),
   list = z.array(z.string().max(120)).max(100);
 export const studio = z.strictObject({
   bio:text.optional(),
+  sectionStyles:z.record(z.string().regex(/^[a-z0-9-]{1,32}$/),z.strictObject({
+    align:z.enum(["left","center","right"]).optional(),
+    width:z.number().int().min(25).max(100).optional(),
+    title:z.string().max(80).optional(),
+    caption:z.string().max(350).optional()
+  })).optional(),
   format:z.enum(["table","list","cards"]).optional(),
   heroSlug: text,
   cardColor: text,

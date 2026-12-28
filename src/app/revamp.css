@@ -53,8 +53,8 @@ html:not([data-theme=dark]) .deskHead{background:#fff}
 html:not([data-theme=dark]) .desk :is(.brand,h1,.canvasBar strong,.canvasTools button,.canvasBar button,.closeAI,.orderStrip>div:first-child>*,.panelHeading small,.briefIdeas small,.designer p,.repoPick p,.toolRail button,.micro-label,summary){color:#46433f}
 html:not([data-theme=dark]) .desk .editor>*{border-color:#dddcd6}
 html:not([data-theme=dark]) .desk .editor #preview{background:transparent}
-html:not([data-theme=dark]) .desk .deskHead form{background:#f5f4f1!important;border-color:#d9d8d4!important}
-html:not([data-theme=dark]) .desk .deskHead form button{background:#242421!important;color:#fff}
+html:not([data-theme=dark]) .desk .deskHead > form{background:#f5f4f1!important;border-color:#d9d8d4!important}
+html:not([data-theme=dark]) .desk .deskHead > form button{background:#242421!important;color:#fff}
 html:not([data-theme=dark]) .desk .deskHead .btn-green,html:not([data-theme=dark]) .desk .editor .btn-primary{background:#ff642c;color:#161410}
 html:not([data-theme=dark]) .desk .stageScroll{background:radial-gradient(#2a221626 .85px,transparent 1px) 0 0/16px 16px,#e9e7e1;border-radius:13px}
 html:not([data-theme=dark]) .desk .editor :is(input:not([type=checkbox]),textarea,select):not(dialog *),html:not([data-theme=dark]) .desk :is(.proposal,.briefIdeas button,.bannerShelf button,.editor .btn-secondary,.canvasTools option){background:#f6f5f1;color:#1c1c1a;border-color:#dddcd5}

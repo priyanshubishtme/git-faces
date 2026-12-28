@@ -1,5 +1,6 @@
 "use client";
 
+import {WrappedPoster} from "@/components/WrappedPoster";
 import { useState } from "react";
 import Link from "next/link";
 import {LiveProfile} from "@/components/LiveProfile";
@@ -50,26 +51,20 @@ function Report({data}:{data:ProfileData}){
             Explore your most used languages, projects and activity over the last year.
           </p>
         </div>
-        <form onSubmit={load} className="flex border border-[var(--ink)] rounded-[3px] overflow-hidden bg-white/85 w-full md:w-auto">
+        <form onSubmit={load} className="flex border border-[var(--ink)] rounded-[3px] overflow-hidden bg-[var(--panel-bg)] w-full md:w-auto">
           <span className="inline-flex items-center pl-3 pr-1 font-mono text-[13px] text-[var(--ink-mute)]">@</span>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="github-username"
+            aria-label="GitHub username" placeholder="github-username"
             className="flex-1 min-w-0 py-2 pr-2 font-mono text-[13px] bg-transparent focus:outline-none"
           />
-          <button type="submit" className="bg-[var(--ink)] text-white px-4 text-[13px] font-medium cursor-pointer">
+          <button disabled={loading} type="submit" className="bg-[var(--ink)] text-[var(--panel-bg)] px-4 text-[13px] font-medium cursor-pointer">
             {loading ? "Loading…" : "Generate"}
           </button>
         </form>
       </div>
-      <section className="grid gap-3">
-        <div className="flex flex-wrap gap-3 justify-between items-center">
-          <strong>@{profile.login} </strong>
-          <a className="btn-secondary" download={profile.login+"-snake.svg"} href={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`}>Download snake SVG ↓</a>
-        </div>
-        <img src={`/api/widget/snake/${profile.login}.svg?palette=dark&accent=green`} className="w-full rounded-xl" alt="Animated contribution calendar"/>
-      </section>
+      <WrappedPoster profile={profile}/>
       {error && <p role="alert">{error}</p>}
       
 

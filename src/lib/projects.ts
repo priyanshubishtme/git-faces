@@ -70,10 +70,14 @@ export function focusSection(p:ProfileData){
 }
 
 export function refreshProjects(md: string, p: ProfileData) {
-  return md.replace(/^<!-- gitfaces:focus -->\r?\n[\s\S]*?^<!-- \/gitfaces:focus -->$/gm,()=>focusSection(p)).replace(
+  function preserveHeading(previous:string, updated:string) {
+    const heading=previous.match(/^<!-- gitfaces:[^\n]+-->\r?\n\r?\n(<h3>[^<>\r\n]*<\/h3>)\r?\n/)?.[1]
+    return heading ? updated.replace(/^### .+$/m,()=>heading) : updated
+  }
+  return md.replace(/^<!-- gitfaces:focus -->\r?\n[\s\S]*?^<!-- \/gitfaces:focus -->$/gm,old=>preserveHeading(old,focusSection(p))).replace(
     /^<!-- gitfaces:projects (table|list|cards) ([\w.,*-]+) -->\r?\n[\s\S]*?^<!-- \/gitfaces:projects -->$/gm,
-    (_, layout: Layout, names: string) =>
-      projectSection(p, layout, names === "*" ? [] : names.split(",")),
+    (old, layout: Layout, names: string) =>
+      preserveHeading(old,projectSection(p, layout, names === "*" ? [] : names.split(","))),
   );
 }
 
