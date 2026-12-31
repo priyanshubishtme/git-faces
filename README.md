@@ -71,3 +71,7 @@ Open [localhost:3000](http://localhost:3000). A clean checkout uses SQLite in `.
 | [tests](tests) | Unit, export and browser regression tests |
 
 Design references include [MotionSites](https://motionsites.org/sites), [GitSkins](https://www.gitskins.com/templates), [Anurag Hazra](https://github.com/anuraghazra) and [Rahul Jain](https://github.com/rahuldkjain). See [credits and licensing](docs/FEATURES.md#design-credits).
+
+## License
+
+The [MIT license](LICENSE) covers original source code by Priyanshu Bisht. It excludes artwork, fonts, media, datasets, model files and third-party code. Those materials retain their respective terms. See the separate notices for [stats](LICENSE-stats.txt) and [artwork](src/artwork/LICENSE).
