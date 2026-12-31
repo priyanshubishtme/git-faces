@@ -2,6 +2,10 @@
 
 Build a GitHub profile README with live stats, add one animated card to an existing README, or turn your public projects into a portfolio website.
 
+**Where to start**
+
+Generate one card for a public GitHub username. Preview the image on light and dark backgrounds and add descriptive alt text before embedding it in a profile.
+
 **[Open GitFaces](https://git-faces.onrender.com/)** · [Showcase](https://git-faces.onrender.com/showcase) · [FAQs](https://git-faces.onrender.com/#faq) · [Star on GitHub](https://github.com/priyanshubishtme/git-faces) · [Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/priyanshubishtme/git-faces/issues/new/choose)
 
 [![Live Prism Steps banner for @priyanshubishtme](https://br-divine-shape-bihknyfp-svg.compute.c-5.ap-southeast-1.aws.neon.tech/api/skin/prism-steps/priyanshubishtme.svg?palette=jewel&accent=cyan)](https://git-faces.onrender.com/templates?u=priyanshubishtme)
